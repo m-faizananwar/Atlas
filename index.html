@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Atlas — autonomous software delivery, supervised by engineers." />
+    <title>Atlas / Software Delivery Control Room</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-mark">✦</span><span>atlas</span><span class="brand-version">/ 0.1</span></div>
+        <div class="workspace-label">CONTROL ROOM</div>
+        <nav class="nav-list" aria-label="Primary navigation">
+          <button class="nav-item active"><span>◈</span> Deployments <b>01</b></button>
+          <button class="nav-item"><span>⌁</span> Incidents <b class="danger-count">01</b></button>
+          <button class="nav-item"><span>⌘</span> Repositories</button>
+          <button class="nav-item"><span>◌</span> Engineering memory</button>
+        </nav>
+        <div class="sidebar-spacer"></div>
+        <div class="system-state"><span class="pulse-dot"></span><span>Demo mode</span><span class="state-tag">SAFE</span></div>
+        <div class="operator-card"><div class="avatar">FA</div><div><strong>Faizan</strong><small>operator</small></div><span class="more">···</span></div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div><span class="eyebrow">PROJECT / CHECKOUT-SERVICE</span><h1>Deployment control room</h1></div>
+          <div class="top-actions"><span class="live-pill"><span class="pulse-dot"></span> LIVE REPLAY</span><button class="icon-button" aria-label="Notifications">♧<span class="notification-dot"></span></button><button class="operator-button">FA <span>⌄</span></button></div>
+        </header>
+
+        <section class="hero-strip">
+          <div class="hero-copy"><span class="eyebrow accent">ACTIVE RELEASE</span><h2>v2.8.0 <span>·</span> Checkout cache migration</h2><p>Atlas is supervising a staged release. Something changed 11 minutes ago.</p></div>
+          <div class="hero-metric"><span>RELEASE HEALTH</span><strong id="healthValue">DEGRADED</strong><div class="health-bar"><i id="healthBar"></i></div></div>
+          <button id="deployButton" class="primary-button">Deploy release <span>↗</span></button>
+        </section>
+
+        <section class="signal-grid">
+          <article class="signal-card"><div class="card-kicker">DEPLOYMENT</div><div class="signal-value">11:42<span> UTC</span></div><div class="signal-foot"><span class="status-dot amber"></span> feature flag enabled</div></article>
+          <article class="signal-card"><div class="card-kicker">REQUEST LATENCY</div><div class="signal-value">842<span> ms</span></div><div class="signal-foot"><span class="status-dot red"></span> +318% from baseline</div></article>
+          <article class="signal-card"><div class="card-kicker">CHECKOUT ERRORS</div><div class="signal-value">7.8<span>%</span></div><div class="signal-foot"><span class="status-dot red"></span> threshold breached</div></article>
+          <article class="signal-card"><div class="card-kicker">ATLAS CONFIDENCE</div><div class="signal-value">92<span>%</span></div><div class="signal-foot"><span class="status-dot cyan"></span> evidence linked</div></article>
+        </section>
+
+        <section class="work-grid">
+          <article class="panel timeline-panel">
+            <div class="panel-heading"><div><span class="eyebrow">FLIGHT RECORDER</span><h3>Incident timeline</h3></div><button class="ghost-button">View raw events ↗</button></div>
+            <div class="timeline" id="timeline">
+              <div class="timeline-event"><div class="event-rail"><span class="event-marker cyan"></span><i></i></div><div class="event-copy"><div><strong>Release v2.8.0 deployed</strong><time>11:42:03</time></div><p>checkout-service · production · commit <code>8d41c2a</code></p><span class="event-tag cyan-tag">DEPLOY</span></div></div>
+              <div class="timeline-event"><div class="event-rail"><span class="event-marker amber"></span><i></i></div><div class="event-copy"><div><strong>checkout-cache flag enabled</strong><time>11:46:17</time></div><p>100% rollout · actor: release-bot</p><span class="event-tag amber-tag">FEATURE FLAG</span></div></div>
+              <div class="timeline-event"><div class="event-rail"><span class="event-marker amber"></span><i></i></div><div class="event-copy"><div><strong>Redis migration completed</strong><time>11:47:02</time></div><p>cache key namespace changed · 42k keys</p><span class="event-tag amber-tag">MIGRATION</span></div></div>
+              <div class="timeline-event active-event"><div class="event-rail"><span class="event-marker red"></span><i></i></div><div class="event-copy"><div><strong>Checkout latency spike detected</strong><time>11:51:44</time></div><p>p95 crossed 800 ms · error rate rising</p><span class="event-tag red-tag">ANOMALY</span></div></div>
+              <div class="timeline-event muted-event"><div class="event-rail"><span class="event-marker"></span></div><div class="event-copy"><div><strong>Rollback or patch required</strong><time>now</time></div><p>Awaiting operator decision</p></div></div>
+            </div>
+          </article>
+
+          <article class="panel investigator-panel">
+            <div class="panel-heading"><div><span class="eyebrow">PRODUCTION INVESTIGATOR</span><h3>Atlas has a theory</h3></div><span class="confidence-badge">92% confidence</span></div>
+            <div class="theory-box"><div class="theory-icon">✦</div><div><strong>Cache namespace mismatch</strong><p>The migration changed the key prefix before the new reader was deployed. Cache misses are forcing synchronous database reads.</p></div></div>
+            <div class="evidence-list"><div class="evidence-row"><span class="evidence-check">✓</span><span>Migration touched <code>cache/namespace.ts</code></span><span class="evidence-time">11:47</span></div><div class="evidence-row"><span class="evidence-check">✓</span><span>Miss rate rose from 3% to 89%</span><span class="evidence-time">11:49</span></div><div class="evidence-row"><span class="evidence-check">✓</span><span>Latency tracks cache misses</span><span class="evidence-time">11:51</span></div></div>
+            <div class="investigator-actions"><button id="timeshiftButton" class="secondary-button">⌁ Ask TimeShift</button><button id="patchButton" class="primary-button">Generate ProofPatch <span>→</span></button></div>
+          </article>
+        </section>
+
+        <section id="timeshiftPanel" class="panel timeshift-panel hidden">
+          <div class="panel-heading"><div><span class="eyebrow accent">TIMESHIFT / COUNTERFACTUAL</span><h3>What if the flag was never enabled?</h3></div><span class="simulated-badge">SIMULATED TIMELINE</span></div>
+          <div class="counterfactual-grid"><div class="alternate-path"><span class="path-label">OBSERVED</span><strong>Flag on → namespace mismatch → cache miss → checkout failure</strong><small>7.8% error rate · 842 ms p95</small></div><div class="path-arrow">→</div><div class="alternate-path preferred"><span class="path-label">ALTERNATE</span><strong>Flag off → legacy reader → cache stays warm → release remains healthy</strong><small>0.4% error rate · 198 ms p95</small></div></div>
+          <p class="uncertainty"><span>ⓘ</span> This is a modelled counterfactual based on the observed event sequence—not a claim about unobserved production data.</p>
+        </section>
+
+        <section id="patchPanel" class="panel patch-panel hidden">
+          <div class="panel-heading"><div><span class="eyebrow accent">PROOFPATCH</span><h3>Scoped fix ready for review</h3></div><span class="review-badge">HUMAN APPROVAL REQUIRED</span></div>
+          <div class="patch-meta"><span><b>1 file</b> · <code>cache/namespace.ts</code></span><span class="patch-safe">● low blast radius</span></div>
+          <pre><span class="line-muted">  18</span> <span class="diff-remove">- return `checkout:${id}`</span>
+<span class="line-muted">  18</span> <span class="diff-add">+ return `checkout:v2:${id}`</span>
+<span class="line-muted">  19</span> <span class="diff-add">+ // Keep namespace aligned with migration 4f92</span></pre>
+          <div class="verify-row"><div><span class="status-dot cyan"></span><strong id="verifyText">2 targeted tests generated · ready to run</strong></div><button id="verifyButton" class="secondary-button">Run verification <span>→</span></button></div>
+        </section>
+
+        <footer class="footer"><span>ATLAS / supervised autonomy</span><span>evidence-first · reversible · reviewable</span></footer>
+      </main>
+    </div>
+    <div id="toast" class="toast" role="status"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
