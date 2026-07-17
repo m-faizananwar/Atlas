@@ -1,0 +1,79 @@
+# Atlas — API & Event Spec
+
+## HTTP endpoints
+
+| Method | Path | Body | Returns | Notes |
+|---|---|---|---|---|
+| POST | `/api/deploy` | `{scenarioId: "flag-rollout"}` | `{deployId}` | Starts virtual clock + scenario |
+| GET | `/api/stream` | — | SSE | One connection; all events below |
+| POST | `/api/investigate` | `{incidentId}` | `{runId}` | Streams via `/api/stream` |
+| POST | `/api/counterfactual` | `{incidentId, question}` | `{runId}` | TimeShift |
+| POST | `/api/patch` | `{incidentId}` | `{patchId}` | ProofPatch → Verifier pipeline |
+| POST | `/api/rollback` | `{incidentId, plan: "rollback"\|"redeploy", apply: true}` | `{ok}` | Requires prior approval click |
+| GET | `/api/postmortem/:id` | — | markdown | Export |
+| POST | `/api/demo/reset` | — | `{ok}` | Dev/demo only; also a hotkey |
+
+## SSE `AtlasEvent` union (shared client/server type)
+
+```ts
+type AtlasEvent =
+  // scenario / world
+  | { type: "deploy.status";     stage: string; progress: number }
+  | { type: "metrics.tick";      series: string; point: {t: number; v: number} }  // 1Hz
+  | { type: "logs.line";         level: string; service: string; msg: string; ts: number }
+  | { type: "flag.changed";      flag: string; enabled: boolean; actor: string }
+  | { type: "incident.detected"; incidentId: string; summary: string; severity: string;
+                                 breached: {metric: string; value: number; threshold: number}[] }
+  | { type: "scenario.recovered" }
+  // agents (mapped from Agents SDK stream events)
+  | { type: "agent.started";     agent: AgentName }
+  | { type: "agent.thought";     agent: AgentName; textDelta: string }
+  | { type: "agent.tool_call";   agent: AgentName; tool: string; args: unknown }
+  | { type: "agent.tool_result"; agent: AgentName; tool: string; summary: string }
+  | { type: "agent.handoff";     from: AgentName; to: AgentName }
+  | { type: "risk.report";       report: RiskReport }
+  | { type: "timeline.updated";  steps: TimelineStep[]; edges: CausalEdge[] }
+  | { type: "counterfactual.result"; result: CounterfactualResult }
+  // codex pipeline
+  | { type: "codex.file_change"; path: string; kind: "edit"|"add"|"delete" }
+  | { type: "codex.progress";    textDelta: string }
+  | { type: "patch.ready";       diff: string; summary: PatchSummary }
+  | { type: "verify.output";     line: string }
+  | { type: "verify.result";     passed: boolean; tests: {name: string; status: "pass"|"fail"}[] }
+  // postmortem
+  | { type: "postmortem.delta";  textDelta: string }
+  | { type: "postmortem.ready";  id: string };
+```
+
+## Core data contracts (zod schemas in `lib/agents/schemas.ts`)
+
+```ts
+RiskReport         { riskScore: number; level: "LOW"|"MEDIUM"|"HIGH";
+                     riskFactors: {factor: string; evidence: EvidenceRef}[];
+                     watchlist: string[]; safeguards: string[] }
+
+TimelineStep       { time: string; finding: string; evidenceRefs: EvidenceRef[] }
+CausalEdge         { from: string; to: string; label: string;
+                     kind: "observed"|"inferred"|"uncertain"; evidenceRef?: EvidenceRef }
+RootCause          { statement: string; confidence: number; evidenceRefs: EvidenceRef[] }
+
+EvidenceRef        { kind: "commit"|"log"|"metric_window"|"flag_event"|"deploy_event";
+                     ref: string;              // sha | logId | seriesId@t1..t2 | flagName | eventId
+                     label: string }
+
+CounterfactualResult { premise: string; removedEdges: string[];
+                       alteredTimeline: TimelineStep[];
+                       verdict: "prevented"|"reduced"|"unchanged";
+                       confidence: number; reasoning: string;
+                       counterfactualSeries: string }   // seriesId for green overlay
+
+PatchSummary       { filesChanged: string[]; testNames: string[];
+                     summary: string; blastRadius: string }
+```
+
+## Conventions
+
+- SSE responses set `Content-Type: text/event-stream`, `Cache-Control: no-cache`, immediate flush, 15s heartbeat comments.
+- Every event carries a monotonically increasing `seq` and `ts` (added by the bus) — recordings preserve inter-event timing for realistic replay.
+- Evidence refs are resolvable by the UI: `commit` → diff drawer (real `git show`), `metric_window` → chart region highlight, `log` → log excerpt drawer, `flag_event` → flight-recorder entry.
+- All agent outputs are validated against zod schemas server-side; invalid output → one retry with validation error appended → fall back to recording.

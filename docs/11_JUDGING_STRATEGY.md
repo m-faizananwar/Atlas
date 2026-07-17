@@ -1,0 +1,54 @@
+# Atlas — Judging Strategy
+
+Judges: Thibault Sottiaux (Head of Product & Platform), Kath Korevec, Tara Seshan (Product Staff), Leah Belsky (VP Education), Peter Steinberger (Technical Staff). Mostly product-minded people at OpenAI — they will value a coherent product experience and *real, visible* Codex/GPT-5.6 usage over raw feature count. Peter Steinberger in particular will smell a fake demo instantly — the honesty split (real AI reasoning over deterministic fixtures, labeled as such) is our defense.
+
+Stage One is a viability screen (fits theme, uses required tools). Stage Two weights four criteria equally.
+
+## Criterion 1 — Technological Implementation
+*"How thoroughly and skillfully does the project use Codex? Does the code reflect genuine effort and a working, non-trivial implementation?"*
+
+What we show:
+- ✅ **Codex used twice-over:** (a) the app itself is built inside Codex (build log + `/feedback` session ID), and (b) **Codex is embedded in the product** via `@openai/codex-sdk` — it generates the patch + tests live, streamed into the UI. Almost no competitor project will have Codex *inside* the product.
+- ✅ Multi-agent orchestration with the official OpenAI Agents SDK (handoffs, streamed run items, tracing dashboard screenshots as evidence).
+- ✅ GPT-5.6 structured outputs (zod-validated risk, timeline, counterfactual contracts) — not free-text prompting.
+- ✅ Real sandboxed verification: vitest actually runs; test results are real.
+- ✅ Record/replay engineering (judges can run the full experience with no API key).
+
+## Criterion 2 — Design
+*"A complete, coherent product experience — not just a technical proof of concept."*
+
+What we show:
+- ✅ One continuous product loop with a clear start (Deploy), middle (investigation), and end (recovered + postmortem) — not a chatbox.
+- ✅ Control-room UI with intentional loading/empty/error states; streaming checklists instead of spinners; animated state transitions.
+- ✅ Evidence drawers, approval gates, autonomy framing — the product looks *safe*, not reckless.
+- ✅ Runnable by a judge in <5 min from README, no API key needed in replay mode.
+
+## Criterion 3 — Potential Impact
+*"A credible, specific case for solving a real problem for a real audience."*
+
+What we show:
+- ✅ Specific audience: on-call engineers and platform teams; personas in [02_PRD.md](02_PRD.md).
+- ✅ Quantified pain: investigation dominates MTTR; downtime $5k–9k/min; postmortems skipped.
+- ✅ The demo *demonstrates* the claim end-to-end rather than asserting it: hours → minutes, shown live.
+- ✅ Market validation without self-sabotage: "this category raised $500M+ in 18 months (Resolve.ai at $1B) — and none of them close the loop" (see [COMPETITIVE-LANDSCAPE.md](COMPETITIVE-LANDSCAPE.md)).
+
+## Criterion 4 — Quality of the Idea
+*"How creative and novel is the concept and does the project differ from existing concepts?"*
+
+Our differentiation script (backed by the competitive research):
+1. **The closed loop is unclaimed.** Sentry owns fix, Harness owns rollback, Traversal owns RCA, incident.io owns postmortem — nobody owns the row. Atlas demos the entire row in one unbroken recording.
+2. **Verified fixes, not drafted fixes.** Failing test that reproduces the incident → patch → green run, all shown. Nobody ships this.
+3. **TimeShift counterfactual replay.** No shipping incident-response product lets you ask "what if we never enabled the flag?" and see the alternate timeline.
+4. **Risk wired to investigation.** "We flagged this deploy HIGH risk pre-release — for exactly the reason that broke."
+
+## Anti-patterns to avoid (things that lose points)
+
+- ❌ Claiming we out-investigate Datadog/Traversal — concede it; our wedge is the loop.
+- ❌ Hiding the simulation — label synthetic telemetry; judges respect honesty and punish fakery.
+- ❌ Feature sprawl — every screen not in the 3-minute demo is wasted effort.
+- ❌ A chat interface as the primary surface — chat is 2024; workflow is the story.
+- ❌ Unexplained Codex usage — the README must show *where* Codex accelerated us and where humans decided (explicit submission requirement).
+
+## Evaluation fixtures (rigor evidence)
+
+Five incident fixtures (flag cache stampede, bad migration, N+1 regression, dependency bump, config typo). Scored on: event-extraction completeness, causal-ordering accuracy, unsupported-claim rate (target 0), counterfactual consistency, patch-matches-root-cause, time-to-brief. Deterministic schema/evidence-ref checks + small human rubric. Publishing our own eval mirrors what Datadog does with Bits AI — rigor as a feature.

@@ -1,0 +1,35 @@
+# Decision log
+
+## 2026-07-18 — Product direction: Atlas closed loop, TimeShift as a feature
+
+**Decision:** Build **Atlas** — the AI Operating System for Software Delivery — as the closed loop: deploy → risk prediction → anomaly → evidence-linked investigation → counterfactual (TimeShift) → verified fix (ProofPatch) → recovery → postmortem. TimeShift (the earlier working direction as a standalone product) becomes Atlas's signature counterfactual feature rather than the whole product.
+
+**Reason:** Competitive research across 22 products (see [COMPETITIVE-LANDSCAPE.md](COMPETITIVE-LANDSCAPE.md)) shows root-cause investigation alone is saturated (Resolve.ai, Datadog Bits, Traversal, etc.), but no product owns the full loop, verified fixes are unclaimed, and counterfactual replay in incident response doesn't exist. The closed loop is also the strongest fit for the "one story, 30-second comprehension" demo strategy.
+
+**Status:** Active.
+
+## 2026-07-18 — Track: Developer Tools
+
+**Decision:** Submit under Developer Tools (not Work & Productivity).
+
+**Reason:** DevOps/CI-CD/incident-response tooling is the track's explicit description; judging expectations for dev tools (testable by judges, installation instructions) match our replay-mode design.
+
+## 2026-07-18 — Stack
+
+**Decision:** Single Next.js 15 App Router app, TypeScript, OpenAI Agents SDK (TS) for orchestration, `@openai/codex-sdk` for in-product patch generation, SSE transport, shadcn/ui, SQLite/in-memory, run locally via `next start`. Record/replay middleware from day 1 (`ATLAS_MODE=live|replay|hybrid`).
+
+**Reason:** One process = fewest demo-day failure modes; Codex SDK requires a local long-lived Node process anyway; Agents SDK stream events map 1:1 to the investigation-feed UI; replay mode satisfies the "judges test without rebuilding" requirement with zero API key. Full rationale in [04_TECHNICAL_DESIGN.md](04_TECHNICAL_DESIGN.md).
+
+## 2026-07-18 — Repo restructure
+
+**Decision:** Consolidated the earlier `upstream/` workspace: its doc stubs were superseded by the full `docs/00–14` suite; its static UI mock kept as `/prototype` (design reference for the control-room aesthetic). Root docs renumbered into one suite.
+
+## 2026-07-18 — Honesty split
+
+**Decision:** All AI reasoning is real model output; all telemetry/world state is deterministic fixtures, labeled synthetic. No fabricated "production" claims.
+
+**Reason:** Judges (esp. technical staff) punish fakery; determinism guarantees the demo; the split is itself a defensible engineering story.
+
+## 2026-07-18 — Upstream repository attached
+
+**Decision:** `https://github.com/m-faizananwar/Atlas.git` is `origin`; the GitHub repo is empty, so this workspace's history becomes the initial push (branch `main`).

@@ -1,0 +1,25 @@
+# deps / build
+node_modules/
+.next/
+dist/
+out/
+*.tsbuildinfo
+
+# env / secrets
+.env
+.env.local
+.env*.local
+
+# db / state
+*.sqlite
+*.db
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# logs
+*.log
+npm-debug.log*
