@@ -39,7 +39,7 @@ const NAV = [
   { name: "Engineering Memory", icon: BrainCircuit },
 ];
 
-export function ControlRoom() {
+export function ControlRoom({ workspaceMode = false, identityLabel = "Guest operator" }: { workspaceMode?: boolean; identityLabel?: string }) {
   const [runId, setRunId] = useState<string | null>(null);
   const [health, setHealth] = useState<Health>("READY");
   const [flight, setFlight] = useState<FlightEvent[]>(initialFlight);
@@ -238,7 +238,7 @@ export function ControlRoom() {
       {/* Sidebar */}
       <aside className="border-border/60 bg-card/40 hidden w-[220px] shrink-0 flex-col border-r backdrop-blur-sm lg:flex">
         <div className="border-border/60 flex h-14 items-center border-b px-4">
-          <Link href="/" className="flex items-baseline gap-1.5 tracking-tight">
+          <Link href={workspaceMode ? "/app" : "/"} className="flex items-baseline gap-1.5 tracking-tight">
             <span className="text-signal text-lg leading-none">✦</span>
             <span className="font-display text-[15px] font-semibold">atlas</span>
             <span className="text-muted-foreground/60 font-mono text-[10px]">/ 0.1</span>
@@ -268,7 +268,7 @@ export function ControlRoom() {
           <div className="border-warn/25 bg-warn/[0.06] flex items-center gap-2 rounded-md border px-2.5 py-2">
             <Dot tone="warn" />
             <span className="text-warn font-mono text-[10px] tracking-wider">
-              DEMO MODE
+              {workspaceMode ? "WORKSPACE" : "DEMO MODE"}
             </span>
             <span className="text-warn/60 ml-auto font-mono text-[10px]">SAFE</span>
           </div>
@@ -277,7 +277,7 @@ export function ControlRoom() {
               YOU
             </div>
             <div className="leading-tight">
-              <p className="text-[12px] font-medium">Current session</p>
+              <p className="max-w-[125px] truncate text-[12px] font-medium">{identityLabel}</p>
               <p className="text-muted-foreground font-mono text-[9px]">{runId ? runId.slice(0, 8) : "connecting"}</p>
             </div>
           </div>

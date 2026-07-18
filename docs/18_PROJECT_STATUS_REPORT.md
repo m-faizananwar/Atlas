@@ -23,7 +23,7 @@ observe → detect pain → investigate → evidence-linked cause → TimeShift
 → patched redeploy → measured recovery → Engineering Memory
 ```
 
-The repository currently contains a polished landing page, a runnable deterministic replay MVP, and compiled live GPT-5.6/Codex adapters. The live adapters still require a credentialed insurance run; the hosted target is not yet implemented.
+The repository currently contains a polished landing page, a Supabase-ready account/workspace product, a runnable no-login deterministic replay MVP, and compiled live GPT-5.6/Codex adapters. The auth code is locally build/browser validated but still requires a remote run with rotated credentials and applied migrations. The live AI adapters also require a credentialed insurance run; the hosted target is not yet implemented.
 
 ## 2. Problem and audience
 
@@ -89,6 +89,8 @@ The run-scoped event log is the single source of truth. Scenario events, agent o
 ```
 judge browser
   └─ Atlas: long-lived Next.js container
+       ├─ public judge sandbox at /demo
+       ├─ Supabase Auth + protected /app workspace
        ├─ API actions + run-scoped SSE
        ├─ bounded Map<runId, RunState>
        ├─ GPT-5.6 Agents SDK graph
@@ -106,6 +108,8 @@ Each browser creates an opaque run ID. Every action, event log, SSE subscription
 
 ### Storage
 
+- Supabase Auth provides account identity and cookie-backed sessions for `/app`.
+- Supabase tables store profiles, workspaces, memberships, and project metadata under RLS.
 - Live event delivery remains in memory for latency and reliability.
 - `ATLAS_STORAGE=memory` is the no-credential judge/local default.
 - `ATLAS_STORAGE=supabase` asynchronously persists incidents and Engineering Memory.
@@ -136,6 +140,7 @@ Atlas offers no rollback action. Recovery requires:
 | Repair | `@openai/codex-sdk` 0.144.6 in a scoped writable sandbox |
 | Verification | Temporary fixture copy + real Node test execution |
 | Persistence | Memory adapter plus optional Supabase adapter |
+| Product identity | Supabase Auth SSR sessions plus RLS-protected workspaces/projects |
 | Hosted target | Separate long-lived controlled checkout-service container |
 | Source artifact | Public controlled fixture repository / optional PR |
 | Deployment | Container hosting; never serverless for the full Atlas process |
@@ -144,7 +149,11 @@ Atlas offers no rollback action. Recovery requires:
 
 ### Implemented and exercised
 
-- Next.js landing page at `/` and control room at `/demo`.
+- Next.js landing page at `/`, no-login control room at `/demo`, and protected product at `/app`.
+- Email/password signup, sign-in, password recovery/update, sign-out, and PKCE auth callback.
+- Supabase SSR browser/server clients with cookie refresh and server-validated protected routes.
+- Professional workspace shell with account identity, workspace/project overview, and authenticated control-room entry.
+- Workspace migration with profiles, workspaces, memberships, projects, RLS policies, and automatic starter-workspace provisioning.
 - Responsive control-room interface and design system.
 - Typed `AtlasEvent` union.
 - Run-scoped SSE stream and API actions.
@@ -159,7 +168,7 @@ Atlas offers no rollback action. Recovery requires:
 - Human-approved patched redeploy flow; no rollback UI/API.
 - Synthetic incident and postmortem artifacts.
 - Production build on Next.js 15.5.16.
-- Supabase SQL migration scaffold with RLS and no anonymous policies.
+- Supabase SQL migrations for account/workspace metadata and optional Engineering Memory, with RLS and no anonymous privileged policies.
 - Live/replay/hybrid runtime selection with non-secret `/api/runtime` status.
 - GPT Investigator with commit, deploy, flag, metric, and log evidence tools.
 - Zod v4 structured investigation output with evidence classification.
@@ -171,7 +180,8 @@ Atlas offers no rollback action. Recovery requires:
 
 ### Scaffolded or not yet exercised
 
-- Supabase environment contract and database schema.
+- Remote Supabase signup/login/recovery and RLS behavior: application and schema implemented, not credential-tested or migrated remotely.
+- Persistent Engineering Memory Supabase adapter: schema exists, application adapter does not.
 - Hosted topology and acceptance plan.
 - Live GPT/Codex adapters: implemented and build-validated, not credential-validated.
 - `record` mode contract: recognized, but JSONL persistence is not implemented yet.
@@ -201,13 +211,16 @@ Atlas offers no rollback action. Recovery requires:
 | Temporary sandbox after candidate | Pass observed |
 | Two judge run isolation | Pass: B received no A events |
 | Credential scan | No credentials found in repository at last check |
+| Auth UI without Supabase | Pass: clear unavailable state; no credential submission |
+| Protected `/app` without session | Pass: redirects to `/login` |
+| Guest `/demo` without account | Pass: remains available and isolated |
 | Supabase remote connection | Intentionally not attempted; exposed credentials require rotation |
 | Recovery before proof | Rejected with HTTP 409 |
 | Recovery after proof | Accepted with HTTP 200; recovery and postmortem events observed |
 | Browser replay journey | Pass through approved recovery |
 | Live GPT/Codex call | Not run: no project OpenAI credential configured |
 
-This evidence does not make the live adapters credential-verified, nor the hosted target, Supabase adapter, recorder, or automated E2E suite complete.
+This evidence does not make remote Supabase auth, the live AI adapters, hosted target, Engineering Memory adapter, recorder, or automated E2E suite complete.
 
 ## 9. Competitive position
 
@@ -261,8 +274,9 @@ The closest relevant patterns include Datadog Bits, Resolve AI, Sentry Seer, Har
 3. Live GPT-5.6 TimeShift and postmortem generation if the first insurance run is stable.
 4. Evidence drawer, metric visualization, and proof/recovery polish.
 5. Controlled hosted checkout-service with measured synthetic traffic.
-6. Supabase `AtlasStore` and one visible similar-incident memory.
-7. Automated clean-clone, isolation, failure, and E2E tests.
-8. Hosted deployment, screenshots, video, README/submission finalization.
+6. Rotate Supabase credentials, apply both migrations, and complete one fresh-account/RLS/recovery browser run.
+7. Supabase `AtlasStore` and one visible similar-incident memory if the core demo is already stable.
+8. Automated clean-clone, isolation, failure, and E2E tests.
+9. Hosted deployment, screenshots, video, README/submission finalization.
 
 The detailed execution sequence and stop/go gates are in [19_FINAL_SETUP_PLAN.md](19_FINAL_SETUP_PLAN.md).

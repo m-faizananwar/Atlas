@@ -166,7 +166,8 @@ The MVP is one control-room application, not a collection of separate dashboards
 - Single Next.js App Router application running as a long-lived Node process.
 - TypeScript shared across UI, scenario engine, event contracts, and agent outputs.
 - SSE from the server to one client-side event reducer.
-- No database for the hackathon build: in-memory event state plus committed JSON/Markdown artifacts.
+- Supabase Auth and relational workspace/project metadata for the professional product entrance; the no-login judge sandbox and live event stream remain database-independent.
+- In-memory, run-scoped event state plus committed JSON/Markdown artifacts keep replay deterministic even if Supabase is unavailable.
 
 ### AI and coding agents
 

@@ -10,6 +10,7 @@ This directory is the product and delivery source of truth. Start with the three
 | [Project status report](18_PROJECT_STATUS_REPORT.md) | What exists now, what is planned, architecture, risks, and readiness |
 | [Final setup plan](19_FINAL_SETUP_PLAN.md) | Exact path from fresh clone to hosted judge demo and submission |
 | [Hosted demo and testing](17_HOSTED_DEMO_AND_TESTING.md) | Hosted target topology, Supabase role, security, and acceptance matrix |
+| [Professional MVP and auth](20_PROFESSIONAL_MVP_AND_AUTH.md) | Account routes, Supabase setup, protected workspace, and verification matrix |
 
 ## Product
 
@@ -33,6 +34,7 @@ This directory is the product and delivery source of truth. Start with the three
 | 08 | [UI/UX specification](08_UI_UX.md) |
 | 15 | [Executable build specification](15_BUILD_SPEC.md) |
 | 17 | [Hosted demo and final testing](17_HOSTED_DEMO_AND_TESTING.md) |
+| 20 | [Professional MVP, authentication, and workspaces](20_PROFESSIONAL_MVP_AND_AUTH.md) |
 
 ## Hackathon delivery
 

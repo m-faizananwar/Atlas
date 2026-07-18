@@ -118,44 +118,70 @@ ATLAS_MODE=hybrid  # live hosted demo with fallback
 
 **Acceptance:** replay completes 10/10 consecutive runs with no API key and inside the narrated video budget.
 
-## 5. Supabase Engineering Memory setup
+## 5. Supabase account, workspace, and Engineering Memory setup
 
-Supabase is optional for local/replay use and enabled for the hosted demo only after credential rotation.
+Supabase now has two separate responsibilities:
 
-### Apply schema
+1. **Professional MVP identity:** email/password Auth plus profile, workspace, membership, and project metadata. Required for `/app`; not required for `/demo`.
+2. **Engineering Memory persistence:** optional server-side storage for incidents and reusable learning. Never part of the live SSE critical path.
 
-- Review `supabase/migrations/202607190001_atlas_memory.sql`.
-- Apply it through the Supabase CLI or dashboard SQL Editor.
-- Verify RLS is enabled on every table.
-- Verify no anonymous write policy exists.
-- Do not use the database password in application runtime configuration.
+Do not begin this section until the security gate in section 0 is complete.
 
-### Server environment
+### Browser-safe environment
+
+```env
+APP_URL=http://localhost:3000
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_ROTATED_PUBLISHABLE_KEY
+```
+
+Set the exact hosted origin in `APP_URL` for production. The browser-safe publishable key is constrained by authentication and RLS. Do not put a service-role key or database password in a `NEXT_PUBLIC_*` variable.
+
+### Apply schemas in order
+
+1. Review and apply `supabase/migrations/202607190001_atlas_memory.sql`.
+2. Review and apply `supabase/migrations/202607190002_auth_workspaces.sql`.
+3. Verify RLS on all public Atlas tables and verify that the anonymous role has no privileged write access.
+4. Create one test account and confirm automatic creation of its profile, personal workspace, owner membership, and starter project.
+
+### Configure Auth
+
+- Enable Email signup in the Supabase dashboard.
+- Set the Site URL to the exact Atlas origin.
+- Allow `<origin>/auth/callback` for local and hosted environments.
+- Decide whether hosted signup requires confirmation before recording the demo.
+- Configure custom SMTP before depending on invitation, confirmation, or recovery emails for judges.
+
+Full route behavior, dashboard steps, security boundaries, and the test matrix are in [20_PROFESSIONAL_MVP_AND_AUTH.md](20_PROFESSIONAL_MVP_AND_AUTH.md).
+
+### Professional account gate
+
+- [x] Auth pages, callback, SSR cookie clients, protected middleware, and workspace shell exist.
+- [x] `/demo` remains complete with Supabase disabled.
+- [x] `/app` redirects signed-out visitors to `/login`.
+- [ ] Fresh signup and email confirmation land on `/app` using rotated credentials.
+- [ ] Password reset and sign-out pass from a clean browser.
+- [ ] Two accounts cannot read or mutate one another's workspace/project rows.
+
+### Optional Engineering Memory adapter
 
 ```env
 ATLAS_STORAGE=supabase
-SUPABASE_URL=SET_IN_HOST
-SUPABASE_ANON_KEY=SET_IN_HOST
-SUPABASE_SERVICE_ROLE_KEY=SET_SERVER_ONLY
+SUPABASE_SERVICE_ROLE_KEY=SET_SERVER_ONLY_IF_REQUIRED
 ```
 
-### Implement storage adapters
-
-- Define the `AtlasStore` interface.
-- Keep the existing bounded memory implementation.
+- Define the `AtlasStore` interface and retain the bounded memory implementation.
 - Add a server-only Supabase adapter.
-- Persist event batches asynchronously.
-- Persist incident, evidence, patch, verification, approval, postmortem, and extracted memories.
+- Persist incident, evidence, patch, verification, approval, postmortem, and extracted memories asynchronously.
 - Add one deterministic similar-incident lookup suitable for the demo.
 - Fall back immediately to memory on timeout/error and show “Memory running locally.”
 
-### Supabase gate
+### Persistent-memory gate
 
 - [ ] A completed run survives an Atlas process restart.
 - [ ] A later run retrieves one relevant prior memory.
 - [ ] Anonymous clients cannot write privileged rows.
-- [ ] Session A cannot read/mutate Session B through Atlas routes.
-- [ ] Disabling Supabase does not break the full workflow.
+- [ ] Disabling persistence does not break the full workflow.
 
 ## 6. Controlled hosted checkout-service
 
