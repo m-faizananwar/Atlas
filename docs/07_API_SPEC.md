@@ -15,6 +15,15 @@ Every request is scoped by an opaque browser run ID (`?run=<id>`; `x-atlas-run-i
 | GET | `/api/postmortem/:id` | — | markdown | Export |
 | POST | `/api/demo/reset` | — | `{ok}` | Dev/demo only; also a hotkey |
 
+Hosted-target adapter endpoints (internal/private network only):
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/internal/releases/:version/activate` | Activate healthy, injured, or repaired target behavior for an isolated run |
+| GET | `/internal/telemetry?run=<id>` | Read measured synthetic latency, errors, cache misses, and recent logs |
+| POST | `/internal/traffic/start` | Start bounded synthetic checkout traffic for a run |
+| POST | `/internal/traffic/stop` | Stop and clean up traffic for a run |
+
 ## SSE `AtlasEvent` union (shared client/server type)
 
 ```ts

@@ -49,6 +49,8 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 - Keep replay as the default judge path until a successful recorded live run exists.
 - Isolate every browser with an opaque run ID and a bounded `Map<runId, RunState>` so concurrent judges cannot leak events or resets into one another's demo.
 - Treat Atlas's persona as a projection of evidence and system state: body/senses/voice/immune-response metaphors improve comprehension, but never authorize unsupported claims or autonomous production changes.
+- Added the final hosted topology and acceptance matrix: Atlas supervises a controlled checkout-service receiving measured synthetic traffic, with local replay as the mandatory fallback.
+- Added an optional Supabase Engineering Memory schema with RLS enabled and no anonymous policies. No remote connection was attempted because credentials shared in chat must be rotated before use.
 
 ## Day 2 — Mon Jul 20 (investigation core)
 

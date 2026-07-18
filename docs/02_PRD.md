@@ -6,6 +6,7 @@
 2. Make GPT-5.6 and Codex usage visible, real, and non-trivial (judging criterion #1).
 3. Ship a runnable project a judge can start from the README with seeded data and zero private infrastructure.
 4. Every AI claim in the UI is evidence-linked and labeled observed / inferred / uncertain.
+5. Provide a hosted judge path where Atlas supervises a controlled checkout service receiving synthetic traffic, while preserving a zero-credential replay path.
 
 ## Non-goals (hackathon)
 
@@ -78,6 +79,18 @@
 - FR10.1 `ATLAS_MODE=replay` runs the entire scenario off recorded AI outputs with realistic streaming pacing — zero network dependency, zero live-API failure risk.
 - FR10.2 `ATLAS_MODE=live` makes real GPT-5.6/Codex calls with cached fallback on error.
 
+### FR11 — Hosted target environment
+- FR11.1 Run Atlas and a controlled `checkout-service` as separate long-lived containers.
+- FR11.2 Generate real synthetic checkout requests and derive latency/error telemetry from those requests.
+- FR11.3 Support healthy `v2.7.9`, injured `v2.8.0`, and verified repaired `v2.8.1` target states.
+- FR11.4 Never accept arbitrary public repositories or arbitrary commands in the hosted ProofPatch sandbox.
+
+### FR12 — Persistent Engineering Memory
+- FR12.1 Default to bounded in-memory run state when no database is configured.
+- FR12.2 With `ATLAS_STORAGE=supabase`, persist incidents, evidence, patches, verification, approvals, postmortems, and reusable memories.
+- FR12.3 Supabase failure must not interrupt live SSE, investigation, verification, or local replay.
+- FR12.4 Surface at least one previous similar incident in the final hosted demo; otherwise database persistence is not considered demo-complete.
+
 ## Non-functional requirements
 
 - **NFR1 Reliability of demo:** the seeded scenario must complete end-to-end 10/10 runs in replay mode.
@@ -85,6 +98,9 @@
 - **NFR3 Latency perception:** every AI step shows streamed progress within 500ms of starting; no unexplained waits.
 - **NFR4 Honesty:** synthetic data labeled "Demo mode / simulated telemetry" persistently in the UI.
 - **NFR5 Code quality:** typed contracts between agents and UI; fixtures validated against JSON schemas; core logic covered by at least smoke tests.
+- **NFR6 Isolation:** two simultaneous judge runs never share events, resets, sandboxes, approvals, or postmortems.
+- **NFR7 Hosted safety:** fixed fixture only; sandbox resource/time limits; no arbitrary repository execution; secrets remain server-side.
+- **NFR8 Graceful persistence:** hosted storage failures fall back to bounded memory with an explicit non-blocking status indicator.
 
 ## Success metrics (hackathon)
 

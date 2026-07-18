@@ -15,6 +15,7 @@
 - [ ] README highlights **where Codex accelerated the workflow, where key decisions were made, and how GPT-5.6 and Codex were used**.
 - [ ] **`/feedback` Codex Session ID** from the session where the majority of core functionality was built — entered in the submission form. ⚠️ Do most of the build in ONE long-running Codex session so this ID is representative.
 - [ ] Developer-tool extras: installation instructions, supported platforms, and a way for judges to test **without rebuilding** — our answer: `ATLAS_MODE=replay` needs no API key; document it prominently.
+- [ ] Hosted demo URL tested from a clean browser; each new tab/session receives an isolated run.
 
 ## Quality items
 
@@ -22,6 +23,9 @@
 - [ ] Architecture diagram image (export from docs).
 - [ ] MIT license file.
 - [ ] Demo reproducibility: `npm run demo:reset` documented; 10/10 clean replay runs verified.
+- [ ] Hosted checkout target produces measured synthetic traffic; UI does not imply it is an enterprise production system.
+- [ ] Supabase persistence is optional; hosted outage test proves the complete flow continues in memory.
+- [ ] Secret scan passes; no database passwords, service-role keys, OpenAI keys, or GitHub tokens in Git history, screenshots, logs, or video.
 - [ ] No unlicensed music/trademarks/private data/copied proprietary assets in video or repo.
 - [ ] Rules & Devpost page re-checked immediately before submitting (they can change).
 

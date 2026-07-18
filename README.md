@@ -51,6 +51,8 @@ The user-facing results and telemetry are intentionally seeded and labeled synth
 
 Every browser receives an opaque run ID and its own bounded in-memory event log. Multiple judges can use the same running instance without seeing or resetting one another's incident stream; a judge running a fresh clone is isolated by process as well.
 
+The final hosted judge path runs Atlas beside a controlled `checkout-service` target receiving real synthetic requests. Supabase optionally persists Engineering Memory across runs; the event stream and no-key local replay remain independent of the database. See [Hosted Demo and Final Testing](docs/17_HOSTED_DEMO_AND_TESTING.md).
+
 ## Atlas as a living software system
 
 Atlas gives a software system an evidence-grounded operational persona: telemetry is its senses, the event bus its nervous system, agent orchestration its brain, Engineering Memory its memory, ProofPatch and verification its immune response, and approval-gated actions its hands. When the system is hurt it says what signal breached and asks for the next permission; it never invents feelings, hides uncertainty, or acts without approval. See [System Persona](docs/16_SYSTEM_PERSONA.md).

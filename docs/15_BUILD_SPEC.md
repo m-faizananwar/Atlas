@@ -8,7 +8,7 @@ Concrete, decided, buildable. Hand this to Codex. Narrative rationale lives in [
 |---|---|
 | App shape | ONE Next.js 15 App Router app, long-lived Node process (`next dev` / `next start`). Never serverless. |
 | Language | TypeScript everywhere. Shared types between server and client. |
-| Database | **None.** In-memory event log + JSON/Markdown artifacts on disk. See §DB. |
+| Persistence | Dual adapter: bounded in-memory run store by default; optional Supabase for hosted Engineering Memory. See §Storage. |
 | Transport | SSE, one `EventSource`, one event union. |
 | Orchestration | `@openai/agents` (TS Agents SDK), streamed runs. |
 | Patch engine | `@openai/codex-sdk`, `sandboxMode: "workspace-write"`, scoped to the fixture repo. |
@@ -67,6 +67,9 @@ atlas/
 │   │   ├── codex.ts                # ProofPatch + Verifier
 │   │   └── replay.ts               # record/replay middleware
 │   └── github.ts                   # Octokit PR creation (optional path)
+│   └── storage/                    # AtlasStore + memory/supabase adapters
+├── demo-target/                    # hosted checkout-service + synthetic load source
+├── supabase/migrations/            # persistent Engineering Memory schema
 ├── fixtures/checkout-service/      # REAL git repo, built by scripts/seed-repo.ts
 ├── sample-data/
 │   ├── recordings/*.jsonl          # known-good runs (committed)
@@ -75,14 +78,20 @@ atlas/
 └── scripts/{seed-repo,record-run,reset-demo}.ts
 ```
 
-## DB: why there isn't one
+## Storage: fast live state plus persistent memory
 
-No SQLite, no Postgres, no ORM. Rationale:
+The live path remains in-process. Supabase is an optional persistence adapter, never a dependency between an agent and the browser:
 
-1. **Single process, many isolated demo runs, one scenario per run.** `Map<runId, RunState>` provides the required concurrency boundary without account or tenancy complexity. Idle runs expire and the map is size-bounded.
-2. **State reset is a feature**, not a problem to engineer around.
-3. **`better-sqlite3` is a native module** — node-gyp build failures on a judge's machine are a real disqualification risk for "clone and run."
-4. **Artifacts on disk beat rows in a DB for judging.** A committed `sample-data/incidents/inc-001.json` and `postmortems/inc-001.md` are browsable on GitHub *without running anything*. That is strictly better than data a judge can't see.
+```
+agent / target / scenario → run-scoped event bus → SSE → browser
+                                └─ async batch → AtlasStore → Supabase (hosted)
+```
+
+1. `ATLAS_STORAGE=memory` is the default clone-and-run path and requires no credentials.
+2. `ATLAS_STORAGE=supabase` persists runs, incidents, evidence, patches, verification, postmortems, and extracted memories for the hosted demo.
+3. The browser never receives the service-role key; all persistent writes go through Next.js server code.
+4. A Supabase failure degrades to memory mode and never interrupts SSE or the proof gate.
+5. Committed JSON/Markdown fixtures remain available for repository inspection and replay.
 
 **Shape:**
 
@@ -97,9 +106,9 @@ const state = {
 // persistence = fs.writeFileSync of artifacts at phase boundaries
 ```
 
-The executable form is a bounded `Map<runId, RunState>` so each browser has this state independently. The map expires idle runs after two hours and retains at most 100 active runs.
+The executable live form is a bounded `Map<runId, RunState>` so each browser has this state independently. The map expires idle runs after two hours and retains at most 100 active runs. Persistence happens asynchronously through `AtlasStore`.
 
-If persistence ever genuinely matters, swap the internals of `store.ts`. Nothing else changes. Don't do it during the hackathon.
+Supabase is useful only when the UI demonstrates cross-run memory (for example, “I remember a similar cache namespace injury”). If hosted credentials are absent, every judge workflow must remain complete.
 
 ## Data contracts
 
@@ -171,5 +180,7 @@ Reference model IDs through env vars only. Never hardcode `gpt-5.6-*` in source.
 | 5 | TimeShift branch (one curated intervention) | Deterministic divergence on same seed |
 | 6 | Recovery approval + postmortem | Full flow inside video budget |
 | 7 | Replay recording, reset script, README, optional PR | Fresh clone runs with no API key |
+| 8 | Hosted checkout target + synthetic traffic | Atlas detects measured target degradation and measured recovery |
+| 9 | Optional Supabase Engineering Memory | Restart preserves incident/postmortem; outage falls back to memory |
 
 Slice 4 before slice 5: the verified patch is the differentiator; TimeShift is the garnish. If time runs out, a demo with red→green proof and no counterfactual still wins; the reverse does not.

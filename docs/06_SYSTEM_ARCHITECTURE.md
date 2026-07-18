@@ -38,6 +38,8 @@
                      └────────────────────┘
 ```
 
+Hosted deployment adds two non-critical-path dependencies: a private controlled `checkout-service` container producing measured synthetic telemetry, and a Supabase `AtlasStore` adapter for durable Engineering Memory. Live events still flow through the in-process bus; persistence is asynchronous and falls back to memory.
+
 ## Repository layout
 
 ```
