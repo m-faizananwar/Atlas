@@ -88,4 +88,4 @@
 
 **Security gate:** Credentials previously shared outside a secret manager must be rotated before remote migration or testing. Only the browser-safe publishable key may use a `NEXT_PUBLIC_*` variable; service-role credentials remain server-only.
 
-**Revised 2026-07-19:** Until Supabase is activated, the same account forms create a short-lived local MVP identity and enter a seeded `/app` workspace. The cookie stores no password and grants no capability beyond the public judge workflow. This keeps the dashboard testable now without disguising preview identity as durable authentication.
+**Revised 2026-07-19:** A temporary local-session approach was evaluated and removed. Every `/app` route now fails closed without a server-validated Supabase user. `/demo` is the sole public operational experience; public pages must never offer direct workspace access, preview cookies, or bypass flags.

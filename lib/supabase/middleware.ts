@@ -12,7 +12,19 @@ function redirectWithCookies(url: URL, response: NextResponse) {
 }
 
 export async function updateSession(request: NextRequest) {
-  if (!isSupabaseConfigured()) return NextResponse.next({ request });
+  const path = request.nextUrl.pathname;
+  if (!isSupabaseConfigured()) {
+    if (path.startsWith("/app")) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/login";
+      loginUrl.search = "";
+      loginUrl.searchParams.set("next", path);
+      const redirect = NextResponse.redirect(loginUrl);
+      redirect.headers.set("Cache-Control", "private, no-store");
+      return redirect;
+    }
+    return NextResponse.next({ request });
+  }
 
   let response = NextResponse.next({ request });
   const { url, key } = requireSupabaseConfig();
@@ -35,8 +47,6 @@ export async function updateSession(request: NextRequest) {
   // getUser performs a server round trip and returns a freshly validated user.
   // Never authorize from getSession(), whose cookie payload is not revalidated.
   const { data: { user } } = await supabase.auth.getUser();
-  const path = request.nextUrl.pathname;
-
   if (!user && path.startsWith("/app")) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";

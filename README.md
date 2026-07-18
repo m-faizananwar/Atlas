@@ -49,7 +49,7 @@ Start with **[PROJECT_IDEA.md](PROJECT_IDEA.md)** for the consolidated idea, wor
 
 ## Current build status
 
-Atlas now has two deliberate entrances: a **working product workspace** at `/login`, `/signup`, and `/app`, plus a **zero-credential judge sandbox** at `/demo`. Without infrastructure, account forms create a short-lived local MVP session and open a seeded, functional dashboard. When Supabase is configured, the same routes use durable email/password accounts, server-validated sessions, personal workspace provisioning, project metadata, and RLS. The sandbox streams the complete deterministic demo with no account, API key, or database.
+Atlas has two deliberate security zones: a **private product workspace** at `/app` requiring a server-validated Supabase account, and a **public evaluation sandbox** at `/demo`. Sign-in, signup, recovery, personal workspace provisioning, project metadata, and RLS belong to the private zone. The sandbox streams the complete deterministic scenario without an account, API key, or database, but it never grants workspace access.
 
 The operational workflow is a runnable replay MVP with optional live GPT-5.6 and Codex adapters. It streams the entire demo flow through real Next.js API/SSE endpoints: deploy → incident → investigation → TimeShift → ProofPatch → a real fixture red-to-green verification → operator-approved recovery → postmortem.
 
@@ -78,7 +78,7 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:3000** for the landing page, **/app** for the immediately usable MVP dashboard, or **/demo** for the no-login control room. These paths remain functional when Supabase and OpenAI are not configured.
+Open **http://localhost:3000** for the landing page or **/demo** for the no-login evaluation sandbox. `/app` and `/app/control-room` always require a valid account session; when Supabase is not configured they redirect to `/login` rather than opening a preview workspace.
 
 ### Professional account setup
 

@@ -23,7 +23,7 @@ observe → detect pain → investigate → evidence-linked cause → TimeShift
 → patched redeploy → measured recovery → Engineering Memory
 ```
 
-The repository currently contains a polished landing page, an immediately usable seeded MVP workspace, a Supabase-ready durable account/workspace upgrade, a runnable no-login deterministic replay MVP, and compiled live GPT-5.6/Codex adapters. Remote auth still requires a run with rotated credentials and applied migrations. The live AI adapters also require a credentialed insurance run; the hosted target is not yet implemented.
+The repository currently contains a polished landing page, a fail-closed private workspace architecture, a runnable no-login deterministic evaluation sandbox, and compiled live GPT-5.6/Codex adapters. Remote auth still requires a run with rotated credentials and applied migrations. The live AI adapters also require a credentialed insurance run; the hosted target is not yet implemented.
 
 ## 2. Problem and audience
 
@@ -153,7 +153,7 @@ Atlas offers no rollback action. Recovery requires:
 - Email/password signup, sign-in, password recovery/update, sign-out, and PKCE auth callback.
 - Supabase SSR browser/server clients with cookie refresh and server-validated protected routes.
 - Professional workspace shell with account identity, workspace/project overview, and authenticated control-room entry.
-- No-infrastructure MVP session fallback: signup/sign-in lead to the seeded dashboard and working control room without storing a password.
+- Fail-closed workspace routing: missing configuration or session redirects both `/app` and `/app/control-room` to sign-in.
 - Workspace migration with profiles, workspaces, memberships, projects, RLS policies, and automatic starter-workspace provisioning.
 - Responsive control-room interface and design system.
 - Typed `AtlasEvent` union.
@@ -212,8 +212,9 @@ Atlas offers no rollback action. Recovery requires:
 | Temporary sandbox after candidate | Pass observed |
 | Two judge run isolation | Pass: B received no A events |
 | Credential scan | No credentials found in repository at last check |
-| Account UI without Supabase | Pass: local MVP session enters the seeded workspace without storing a password |
-| `/app` without infrastructure | Pass: seeded dashboard and control-room entry remain available |
+| Account UI without Supabase | Pass: no fake/local session is created; submission reports account service unavailable |
+| `/app` without infrastructure | Pass: redirects to `/login` |
+| `/app/control-room` without infrastructure | Pass: redirects to `/login` |
 | Guest `/demo` without account | Pass: remains available and isolated |
 | Supabase remote connection | Intentionally not attempted; exposed credentials require rotation |
 | Recovery before proof | Rejected with HTTP 409 |

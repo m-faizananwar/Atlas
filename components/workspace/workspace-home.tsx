@@ -39,7 +39,6 @@ export function WorkspaceHome({
   role,
   projects,
   schemaReady,
-  previewMode = false,
 }: {
   email: string;
   fullName: string;
@@ -47,7 +46,6 @@ export function WorkspaceHome({
   role: string;
   projects: Project[];
   schemaReady: boolean;
-  previewMode?: boolean;
 }) {
   const project = projects[0];
   return (
@@ -66,7 +64,7 @@ export function WorkspaceHome({
               <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary/12 text-xs font-semibold text-primary">{workspaceName.slice(0, 1).toUpperCase()}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-medium text-white/80">{workspaceName}</span>
-                <span className="block font-mono text-[9px] uppercase tracking-wider text-white/30">{previewMode ? "MVP workspace" : role}</span>
+                <span className="block font-mono text-[9px] uppercase tracking-wider text-white/30">{role}</span>
               </span>
               <ChevronRight className="size-3.5 text-white/25" />
             </button>
@@ -111,13 +109,6 @@ export function WorkspaceHome({
             </div>
           )}
 
-          {previewMode && (
-            <div className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-primary/15 bg-primary/[0.035] px-4 py-3 text-xs text-primary/70">
-              <span>This local MVP workspace is ready now. Account persistence can be connected after the core product is complete.</span>
-              <span className="shrink-0 rounded-full border border-primary/20 px-2.5 py-1 font-mono text-[8px] tracking-wider uppercase">MVP session</span>
-            </div>
-          )}
-
           <section className="mt-8 grid gap-4 xl:grid-cols-[1.45fr_0.55fr]">
             <div className="grain relative overflow-hidden rounded-2xl border border-white/10 bg-[#101414] p-6 sm:p-7">
               <div aria-hidden className="absolute -top-44 -right-36 size-96 rounded-full bg-[radial-gradient(circle,rgba(138,233,208,0.18),transparent_67%)] blur-2xl" />
@@ -148,7 +139,7 @@ export function WorkspaceHome({
                 <BodyStatus label="Senses" state="online" tone="bg-ok" />
                 <BodyStatus label="Nervous system" state="streaming" tone="bg-primary" />
                 <BodyStatus label="Brain" state="watching" tone="bg-primary" />
-                <BodyStatus label="Memory" state={previewMode ? "session" : schemaReady ? "persistent" : "local"} tone="bg-warn" />
+                <BodyStatus label="Memory" state={schemaReady ? "persistent" : "local"} tone="bg-warn" />
                 <BodyStatus label="Hands" state="approval-locked" tone="bg-warn" />
               </div>
             </div>

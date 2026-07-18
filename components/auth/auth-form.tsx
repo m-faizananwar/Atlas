@@ -102,12 +102,10 @@ function Field({
 
 export function AuthForm({
   variant,
-  configured,
   next = "/app",
   externalError,
 }: {
   variant: Variant;
-  configured: boolean;
   next?: string;
   externalError?: string;
 }) {
@@ -172,19 +170,17 @@ export function AuthForm({
         <SubmitButton variant={variant} />
       </form>
 
-      <div className="mt-7 border-t border-white/8 pt-6 text-center text-xs text-white/35">
-        {variant === "login" && <>New to Atlas? <Link href="/signup" className="font-medium text-white/75 hover:text-white">Create a workspace</Link></>}
-        {variant === "signup" && <>Already have a workspace? <Link href="/login" className="font-medium text-white/75 hover:text-white">Sign in</Link></>}
-        {(variant === "forgot" || variant === "update") && <Link href="/login" className="font-medium text-white/75 hover:text-white">Back to sign in</Link>}
-      </div>
+      {(variant === "forgot" || variant === "update") && (
+        <div className="mt-7 border-t border-white/8 pt-6 text-center text-xs text-white/35">
+          <Link href="/login" className="font-medium text-white/75 hover:text-white">Back to sign in</Link>
+        </div>
+      )}
 
       {(variant === "login" || variant === "signup") && (
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          <Link href="/app" className="flex h-11 items-center justify-center rounded-xl border border-primary/20 bg-primary/[0.06] text-xs font-medium text-primary/80 transition-colors hover:bg-primary/[0.11] hover:text-primary">
-            {configured ? "Open workspace" : "Open MVP dashboard"}
-          </Link>
+        <div className="mt-7 border-t border-white/8 pt-6">
+          <p className="mb-3 text-center font-mono text-[9px] tracking-[0.14em] text-white/25 uppercase">Public evaluation path</p>
           <Link href="/demo" className="flex h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.025] text-xs font-medium text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white/80">
-            Run incident demo
+            Explore the incident demo
           </Link>
         </div>
       )}
