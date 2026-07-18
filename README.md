@@ -44,17 +44,20 @@ Start with **[PROJECT_IDEA.md](PROJECT_IDEA.md)** for the consolidated idea, wor
 | 07 | [API Spec](docs/07_API_SPEC.md) | 15 | [Build Spec](docs/15_BUILD_SPEC.md) |
 | 16 | [System Persona](docs/16_SYSTEM_PERSONA.md) | 17 | [Hosted Demo & Testing](docs/17_HOSTED_DEMO_AND_TESTING.md) |
 | 18 | [Project Status Report](docs/18_PROJECT_STATUS_REPORT.md) | 19 | [Final Setup Plan](docs/19_FINAL_SETUP_PLAN.md) |
-| — | [Competitive Landscape](docs/COMPETITIVE-LANDSCAPE.md) | — | [Decision Log](docs/DECISION-LOG.md) |
+| 20 | [Professional MVP & Auth](docs/20_PROFESSIONAL_MVP_AND_AUTH.md) | — | [Competitive Landscape](docs/COMPETITIVE-LANDSCAPE.md) |
+| — | [Decision Log](docs/DECISION-LOG.md) | — | — |
 
 ## Current build status
 
-The app is now runnable as a **deterministic replay MVP**, with optional live GPT-5.6 and Codex adapters. It streams the entire demo flow through real Next.js API/SSE endpoints with no API key: deploy → incident → investigation → TimeShift → ProofPatch → a real fixture red-to-green verification → operator-approved recovery → postmortem.
+Atlas now has two deliberate entrances: a **professional Supabase-ready product** at `/login`, `/signup`, and protected `/app`, plus a **zero-credential judge sandbox** at `/demo`. The account product includes email/password signup, sign-in, password recovery, cookie-backed server sessions, personal workspace provisioning, project metadata, and a protected control room. The sandbox streams the complete deterministic demo with no account, API key, or database.
+
+The operational workflow is a runnable replay MVP with optional live GPT-5.6 and Codex adapters. It streams the entire demo flow through real Next.js API/SSE endpoints: deploy → incident → investigation → TimeShift → ProofPatch → a real fixture red-to-green verification → operator-approved recovery → postmortem.
 
 The target telemetry is intentionally seeded and labeled synthetic. In replay mode, the investigation and candidate patch are deterministic, but the patch is applied to a temporary copy of `fixtures/checkout-service` and verified with a real native Node test that fails before and passes after. In live or hybrid mode, the Agents SDK investigator reads controlled evidence tools and Codex repairs a fresh Git sandbox. Those live paths compile, but must not be described as live-verified until a credentialed insurance run has been recorded.
 
 Every browser receives an opaque run ID and its own bounded in-memory event log. Multiple judges can use the same running instance without seeing or resetting one another's incident stream; a judge running a fresh clone is isolated by process as well.
 
-The final hosted judge path runs Atlas beside a controlled `checkout-service` target receiving real synthetic requests. Supabase optionally persists Engineering Memory across runs; the event stream and no-key local replay remain independent of the database. See [Hosted Demo and Final Testing](docs/17_HOSTED_DEMO_AND_TESTING.md).
+The final hosted judge path runs Atlas beside a controlled `checkout-service` target receiving real synthetic requests. Supabase owns product accounts/workspaces and can optionally persist Engineering Memory; the event stream and no-key local replay remain independent of the database. See [Professional MVP & Auth](docs/20_PROFESSIONAL_MVP_AND_AUTH.md) and [Hosted Demo and Final Testing](docs/17_HOSTED_DEMO_AND_TESTING.md).
 
 ## Atlas as a living software system
 
@@ -75,7 +78,24 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:3000** for the landing page, or **/demo** for the control room.
+Open **http://localhost:3000** for the landing page, or **/demo** for the no-login control room. This path is intentionally complete even when Supabase and OpenAI are not configured.
+
+### Professional account setup
+
+The account product uses Supabase Auth with server-validated, cookie-backed sessions. Rotate any key or password that has ever been pasted into chat before connecting the project.
+
+1. Set the browser-safe project URL and **publishable key** in `.env.local` before building:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_ROTATED_PUBLISHABLE_KEY
+```
+
+2. Apply the SQL migrations in filename order from `supabase/migrations/`.
+3. In Supabase Auth URL Configuration, set the Site URL to this app's origin and allow `<origin>/auth/callback` for local and hosted environments.
+4. Start Atlas, create an account at `/signup`, confirm the email if enabled, then enter the protected workspace at `/app`.
+
+The service-role key is not required for browser authentication and must never be exposed through `NEXT_PUBLIC_*`. Detailed setup, route behavior, production SMTP guidance, and acceptance checks are in [docs/20_PROFESSIONAL_MVP_AND_AUTH.md](docs/20_PROFESSIONAL_MVP_AND_AUTH.md).
 
 ### Running the demo
 

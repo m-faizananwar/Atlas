@@ -182,18 +182,18 @@ function Hero() {
           </p>
 
           <div className="animate-rise mt-9 flex flex-wrap items-center justify-center gap-3 [animation-delay:180ms]">
-            <a
-              href="#loop"
+            <Link
+              href="/signup"
               className="inline-flex h-11 items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-5 text-[15px] font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/12"
             >
-              See the loop
+              Create workspace
               <ArrowUpRight className="size-4" />
-            </a>
+            </Link>
             <Link
               href="/demo"
               className="inline-flex h-11 items-center rounded-full bg-white px-6 text-[15px] font-semibold text-black transition-colors hover:bg-white/90"
             >
-              Run the demo
+              Try guest demo
             </Link>
           </div>
         </div>
@@ -464,23 +464,23 @@ function CTA() {
           Watch a release break, then recover.
         </h2>
         <p data-animate className="relative z-10 mx-auto mt-5 max-w-xl text-white/55">
-          The full loop runs in about two minutes, in your browser, with no API key and
-          no account. Synthetic telemetry, real test execution.
+          Create a persistent workspace for your team, or run the complete judge-safe
+          sandbox without an account. Synthetic telemetry, real test execution.
         </p>
         <div data-animate className="relative z-10 mt-8 flex flex-wrap justify-center gap-3">
           <Link
-            href="/demo"
+            href="/signup"
             className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-black transition-colors hover:bg-white/90"
           >
-            Open the control room
+            Create your workspace
             <ArrowUpRight className="size-4" />
           </Link>
-          <a
-            href="https://github.com/m-faizananwar/Atlas"
+          <Link
+            href="/demo"
             className="inline-flex h-11 items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-5 text-[15px] font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/12"
           >
-            Read the source
-          </a>
+            Open guest sandbox
+          </Link>
         </div>
       </div>
     </section>

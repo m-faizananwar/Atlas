@@ -22,7 +22,7 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 **Human decisions**
 - Track: Developer Tools. Product: the closed loop (deploy → risk → investigate → verified fix → recover → postmortem) with TimeShift counterfactual as signature feature.
 - Honesty split: real AI reasoning over deterministic fixture world; synthetic telemetry labeled.
-- Stack: single Next.js 15 process, TypeScript, Agents SDK, Codex SDK, SSE, shadcn/ui, in-memory event log + JSON/Markdown artifacts; no database.
+- Stack at kickoff: single Next.js 15 process, TypeScript, Agents SDK, Codex SDK, SSE, shadcn/ui, in-memory event log + JSON/Markdown artifacts. This was later extended with Supabase Auth/workspace metadata while preserving the database-independent judge path.
 - Record/replay is a day-1 feature, not an afterthought.
 
 ---
@@ -61,6 +61,26 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 - Production build passed. HTTP/SSE smoke testing produced 36 ordered events from deploy to postmortem; recovery returned 409 before proof and 200 after proof. In-app browser QA completed the full operator journey.
 
 **Live verification note:** no OpenAI key was available in this build environment, so the new live adapters are compiled but not yet credential-tested. Replay remains the truthful default until an insurance run is recorded.
+
+### Professional MVP account layer
+
+**Built**
+- Added Supabase SSR clients, cookie refresh middleware, and fresh server-side user validation for protected product routes.
+- Added polished sign-up, sign-in, password recovery, password update, callback, and sign-out flows with accessible validation and intentional unconfigured states.
+- Added protected `/app` and `/app/control-room` surfaces while preserving `/demo` as the no-login judge path.
+- Added profiles, workspaces, memberships, projects, RLS policies, and automatic starter-workspace provisioning in a second migration.
+- Updated landing navigation, environment contract, README, setup plan, status report, and a dedicated professional-MVP runbook.
+- Production build and local browser checks passed for auth UI, unconfigured failure handling, protected redirects, and guest-demo access.
+
+**Codex**
+- Designed and implemented the server/client auth boundary, the workspace onboarding surface, RLS migration, security hardening, documentation, and verification passes.
+
+**Human decisions**
+- Keep both entrances: zero-friction `/demo` for judges and authenticated `/app` for a credible professional product.
+- Treat every credential previously shared outside a secret manager as compromised; block remote migration and credentialed testing until rotation.
+- Keep operational event delivery in memory even after adding Supabase so database availability cannot break the demo.
+
+**Verification note:** remote signup, confirmation, recovery, and cross-user RLS remain unverified until rotated Supabase credentials are installed and both migrations are applied.
 
 ## Day 2 — Mon Jul 20 (investigation core)
 

@@ -22,6 +22,8 @@
 
 **Reason:** One process = fewest demo-day failure modes; Codex SDK requires a local long-lived Node process anyway; Agents SDK stream events map 1:1 to the investigation-feed UI; replay mode satisfies the "judges test without rebuilding" requirement with zero API key. Full rationale in [04_TECHNICAL_DESIGN.md](04_TECHNICAL_DESIGN.md).
 
+**Revised 2026-07-19:** Supabase Auth and workspace/project metadata were added for the professional `/app` entrance. The original reliability boundary remains: `/demo`, the run-scoped event stream, replay, and proof gate do not require the database.
+
 ## 2026-07-18 — Repo restructure
 
 **Decision:** Consolidated the earlier `upstream/` workspace: its doc stubs were superseded by the full `docs/00–14` suite; its static UI mock kept as `/prototype` (design reference for the control-room aesthetic). Root docs renumbered into one suite.
@@ -77,3 +79,11 @@
 **Decision:** Atlas emits `patch.candidate` before/while presenting verification and emits `patch.ready` only after failure-before/pass-after proof. The recovery route independently checks the run log for a passing proof and returns HTTP 409 otherwise.
 
 **Reason:** Hiding a button is not a safety boundary. The product's central trust claim must remain true for direct API callers as well as UI users.
+
+## 2026-07-19 — Professional accounts coexist with the judge sandbox
+
+**Decision:** Add Supabase email/password authentication, RLS-protected workspace/project metadata, and protected `/app` routes while keeping `/demo` complete and available without login.
+
+**Reason:** A professional MVP needs durable user and workspace identity, but forcing judges through email confirmation before seeing Atlas creates avoidable evaluation risk. The authenticated product and frictionless sandbox serve different audiences and share the same operational control room. Supabase is not placed in the run-event critical path.
+
+**Security gate:** Credentials previously shared outside a secret manager must be rotated before remote migration or testing. Only the browser-safe publishable key may use a `NEXT_PUBLIC_*` variable; service-role credentials remain server-only.
