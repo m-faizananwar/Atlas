@@ -1,6 +1,6 @@
 # Atlas — Professional MVP, Authentication, and Workspaces
 
-**Status:** application code implemented and locally build/browser validated; remote Supabase signup is pending credential rotation and migration application.
+**Status:** the account-to-dashboard journey works immediately through a local MVP session and upgrades to Supabase when configured. Remote Supabase signup is pending credential rotation and migration application.
 
 ## 1. Product decision
 
@@ -24,7 +24,7 @@ The guest path is not the final product and the authenticated path is not allowe
 - Email/password sign-in.
 - Password-reset email and authenticated password update.
 - Sign-out and server-side route protection.
-- Intentional unavailable state when Supabase has not been configured; no broken blank screen.
+- Local MVP session fallback when Supabase has not been configured; signup/sign-in still enter a working seeded dashboard.
 
 ### Workspace lifecycle
 
@@ -35,7 +35,7 @@ When Supabase creates an `auth.users` row, a database trigger provisions:
 3. An owner membership.
 4. A starter synthetic `checkout-service` project for the judge scenario.
 
-The protected `/app` surface reads this metadata under Row Level Security (RLS), shows account identity and project state, and opens `/app/control-room`. If the auth tables have not yet been migrated, the UI reports that setup state instead of pretending persistence works.
+With Supabase, the protected `/app` surface reads this metadata under Row Level Security (RLS), shows account identity and project state, and opens `/app/control-room`. Without Supabase, it renders a seeded `checkout-service` workspace and uses a short-lived HttpOnly cookie only to personalize the local preview. The preview cookie grants no capability that is not already available through `/demo`.
 
 ## 3. Architecture and trust boundaries
 
@@ -43,6 +43,7 @@ The protected `/app` surface reads this metadata under Row Level Security (RLS),
 browser
   ├─ public /demo ────────────────> run-scoped in-memory Atlas event bus
   └─ /login, /signup, /app
+       ├─ no Supabase ────────────> local MVP identity + seeded workspace
        ├─ server actions ─────────> Supabase Auth
        ├─ HttpOnly session cookie <─ Supabase SSR client
        ├─ middleware ─────────────> fresh server-side user validation
@@ -58,6 +59,7 @@ Security rules:
 - Middleware validates the user with a fresh server call and refreshes cookie state; application code does not authorize from an unverified local session object.
 - Auth responses and callback redirects are private and non-cacheable.
 - RLS limits profiles to their owner and workspace/project rows to members with the required role.
+- The local MVP cookie is interface personalization, not authentication or authorization, and stores no password.
 - Operational actions remain approval-gated. Authentication does not grant Atlas permission to deploy a patch automatically.
 - The public demo accepts no arbitrary repository or shell input.
 
@@ -122,8 +124,10 @@ Use the official [redirect URL guide](https://supabase.com/docs/guides/auth/redi
 ### Without Supabase
 
 - [x] `/demo` opens and completes the full replay without authentication.
-- [x] `/app` redirects to `/login`.
-- [x] Auth forms show a clear configuration message instead of sending credentials nowhere.
+- [x] `/app` opens a seeded workspace dashboard.
+- [x] Signup and sign-in create a short-lived local MVP session and open `/app`.
+- [x] The dashboard opens `/app/control-room`, which runs the operational workflow.
+- [x] No password is stored in the local MVP cookie.
 - [x] No Supabase secret is present in the client bundle or repository.
 
 ### With rotated Supabase configuration
@@ -167,4 +171,4 @@ Recommended line:
 
 ## 8. Current readiness statement
 
-As of 2026-07-19, the auth routes, SSR clients, session middleware, protected workspace, RLS migration, guest fallback, unavailable state, and production build are implemented. Local browser checks cover the unconfigured auth state, protected redirect, and guest demo. A real remote signup/login/recovery run is not yet complete because exposed credentials must be rotated first. Do not claim credential-verified Supabase authentication until every unchecked item in the configured matrix passes.
+As of 2026-07-19, the auth routes, local MVP session, seeded dashboard, SSR clients, session middleware, protected Supabase workspace, RLS migration, and guest fallback are implemented. A real remote signup/login/recovery run is not yet complete because exposed credentials must be rotated first. Describe the current no-infrastructure path as an MVP preview session—not durable authentication—and do not claim credential-verified Supabase authentication until every unchecked item in the configured matrix passes.
