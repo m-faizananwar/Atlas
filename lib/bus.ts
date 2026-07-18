@@ -56,4 +56,16 @@ export function subscribe(runId: string, listener: (event: AtlasEvent) => void) 
 }
 
 export function history(runId: string) { return [...stateFor(runId).log]; }
+export function hasPassingProof(runId: string) {
+  const events = history(runId);
+  let latestVerification = -1;
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    if (events[index].type === "verify.result") {
+      latestVerification = index;
+      break;
+    }
+  }
+  if (latestVerification < 0 || events[latestVerification].payload.passed !== true) return false;
+  return events.slice(latestVerification + 1).some((event) => event.type === "patch.ready");
+}
 export function resetBus(runId: string) { runs.delete(runId); }

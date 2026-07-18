@@ -9,7 +9,7 @@ const FIXTURE = path.join(process.cwd(), "fixtures", "checkout-service");
 const BUG = "return cache.get(`checkout:v2:${id}`);";
 const FIX = "return cache.get(`checkout:v2:${id}`) ?? cache.get(`checkout:${id}`);";
 
-async function runTest(cwd: string) {
+export async function runFixtureTest(cwd: string) {
   try {
     const { stdout, stderr } = await exec(process.execPath, ["--test", "test/cache.test.js"], { cwd });
     return { ok: true, output: `${stdout}${stderr}`.trim() };
@@ -23,14 +23,24 @@ export async function verifyCandidatePatch() {
   const sandbox = await mkdtemp(path.join(tmpdir(), "atlas-proofpatch-"));
   try {
     await cp(FIXTURE, sandbox, { recursive: true });
-    const before = await runTest(sandbox);
+    const before = await runFixtureTest(sandbox);
     const sourcePath = path.join(sandbox, "src", "cache.js");
     const source = await readFile(sourcePath, "utf8");
     if (!source.includes(BUG)) throw new Error("Fixture no longer contains the expected cache namespace bug.");
     await writeFile(sourcePath, source.replace(BUG, FIX));
-    const after = await runTest(sandbox);
+    const after = await runFixtureTest(sandbox);
     return { failedBefore: !before.ok, passedAfter: after.ok, before: before.output, after: after.output };
   } finally {
     await rm(sandbox, { recursive: true, force: true });
   }
+}
+
+export async function createFixtureSandbox(prefix = "atlas-proofpatch-") {
+  const sandbox = await mkdtemp(path.join(tmpdir(), prefix));
+  await cp(FIXTURE, sandbox, { recursive: true });
+  return sandbox;
+}
+
+export async function removeFixtureSandbox(sandbox: string) {
+  await rm(sandbox, { recursive: true, force: true });
 }

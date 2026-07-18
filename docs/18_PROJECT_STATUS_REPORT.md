@@ -5,7 +5,7 @@
 **Track:** Developer Tools  
 **Deadline:** July 21, 2026 at 5:00 PM PT  
 **Current branch:** `main`  
-**Baseline commit when this report was prepared:** `08275e3`
+**Baseline commit when this report was prepared:** working tree after `40dfd5c`
 
 ## 1. Executive summary
 
@@ -23,7 +23,7 @@ observe → detect pain → investigate → evidence-linked cause → TimeShift
 → patched redeploy → measured recovery → Engineering Memory
 ```
 
-The repository currently contains a polished landing page and a runnable deterministic replay MVP. It does not yet contain the final live GPT-5.6/Codex implementation or hosted target.
+The repository currently contains a polished landing page, a runnable deterministic replay MVP, and compiled live GPT-5.6/Codex adapters. The live adapters still require a credentialed insurance run; the hosted target is not yet implemented.
 
 ## 2. Problem and audience
 
@@ -132,8 +132,8 @@ Atlas offers no rollback action. Recovery requires:
 | Streaming | SSE over Next.js route handlers |
 | Runtime state | Process-global, run-scoped bounded event registry |
 | Validation | Zod at AI and data boundaries |
-| Live reasoning | OpenAI Agents SDK with GPT-5.6 models (planned, not installed yet) |
-| Repair | `@openai/codex-sdk` in a scoped writable sandbox (planned, not installed yet) |
+| Live reasoning | OpenAI Agents SDK 0.13.5; GPT-5.6 Investigator with controlled tools |
+| Repair | `@openai/codex-sdk` 0.144.6 in a scoped writable sandbox |
 | Verification | Temporary fixture copy + real Node test execution |
 | Persistence | Memory adapter plus optional Supabase adapter |
 | Hosted target | Separate long-lived controlled checkout-service container |
@@ -160,20 +160,26 @@ Atlas offers no rollback action. Recovery requires:
 - Synthetic incident and postmortem artifacts.
 - Production build on Next.js 15.5.16.
 - Supabase SQL migration scaffold with RLS and no anonymous policies.
+- Live/replay/hybrid runtime selection with non-secret `/api/runtime` status.
+- GPT Investigator with commit, deploy, flag, metric, and log evidence tools.
+- Zod v4 structured investigation output with evidence classification.
+- Codex ProofPatch adapter using a fresh temporary Git workspace, disabled network, and one-file allowlist.
+- Dynamic root-cause, confidence, causal timeline, patch source, file list, and diff rendering.
+- Strict candidate → verification → ready lifecycle; approval appears only after proof.
+- Server-side recovery proof gate (409 before proof, 200 after proof).
+- Full HTTP/SSE and in-app browser replay smoke tests.
 
-### Scaffolded but not connected
+### Scaffolded or not yet exercised
 
-- Zod agent schema file.
 - Supabase environment contract and database schema.
 - Hosted topology and acceptance plan.
-- Replay/live/hybrid mode design.
-- OpenAI/Codex model environment variables.
+- Live GPT/Codex adapters: implemented and build-validated, not credential-validated.
+- `record` mode contract: recognized, but JSONL persistence is not implemented yet.
 
 ### Not yet implemented
 
-- OpenAI Agents SDK dependency and live GPT-5.6 Investigator/TimeShift/Postmortem.
-- Codex SDK dependency and genuinely Codex-generated patch/test.
-- Agent tools for commits, logs, metrics, flags, and deployment evidence.
+- Live GPT-5.6 TimeShift and Postmortem agents.
+- Credentialed GPT/Codex insurance run and committed replay recording.
 - Full evidence drawer and resolvable causal edges in the UI.
 - Record/replay JSONL middleware and known-good recordings.
 - Hosted checkout-service target and real synthetic traffic generator.
@@ -196,8 +202,12 @@ Atlas offers no rollback action. Recovery requires:
 | Two judge run isolation | Pass: B received no A events |
 | Credential scan | No credentials found in repository at last check |
 | Supabase remote connection | Intentionally not attempted; exposed credentials require rotation |
+| Recovery before proof | Rejected with HTTP 409 |
+| Recovery after proof | Accepted with HTTP 200; recovery and postmortem events observed |
+| Browser replay journey | Pass through approved recovery |
+| Live GPT/Codex call | Not run: no project OpenAI credential configured |
 
-This evidence does not make the live AI, hosted target, Supabase adapter, or full E2E test suite complete.
+This evidence does not make the live adapters credential-verified, nor the hosted target, Supabase adapter, recorder, or automated E2E suite complete.
 
 ## 9. Competitive position
 
@@ -246,9 +256,9 @@ The closest relevant patterns include Datadog Bits, Resolve AI, Sentry Seer, Har
 
 ## 13. Remaining priority order
 
-1. Live evidence tools and GPT-5.6 Investigator with validated output.
-2. Real Codex SDK ProofPatch and test generation.
-3. JSONL recorder/replay/hybrid middleware with three known-good runs.
+1. Run and tune the GPT-5.6 Investigator and Codex ProofPatch with project credentials.
+2. JSONL recorder/replay/hybrid middleware with at least one known-good insurance run.
+3. Live GPT-5.6 TimeShift and postmortem generation if the first insurance run is stable.
 4. Evidence drawer, metric visualization, and proof/recovery polish.
 5. Controlled hosted checkout-service with measured synthetic traffic.
 6. Supabase `AtlasStore` and one visible similar-incident memory.

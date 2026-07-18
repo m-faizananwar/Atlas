@@ -12,6 +12,7 @@ Every request is scoped by an opaque browser run ID (`?run=<id>`; `x-atlas-run-i
 | POST | `/api/counterfactual` | `{incidentId, question}` | `{runId}` | TimeShift |
 | POST | `/api/patch` | `{incidentId}` | `{patchId}` | ProofPatch → Verifier pipeline |
 | POST | `/api/recover` | `{incidentId, plan: "patched_redeploy", apply: true}` | `{ok}` | Requires passing proof gate and explicit approval click; no rollback action |
+| GET | `/api/runtime` | — | `{mode, openAIConfigured, codexConfigured, storage}` | Non-secret capability status only |
 | GET | `/api/postmortem/:id` | — | markdown | Export |
 | POST | `/api/demo/reset` | — | `{ok}` | Dev/demo only; also a hotkey |
 
@@ -46,8 +47,12 @@ type AtlasEvent =
   | { type: "timeline.updated";  steps: TimelineStep[]; edges: CausalEdge[] }
   | { type: "counterfactual.result"; result: CounterfactualResult }
   // codex pipeline
+  | { type: "runtime.status";    requestedMode: "replay"|"live"|"hybrid"|"record";
+                                  activeMode: "replay"|"live"; provider: "fixture"|"gpt-5.6"|"codex";
+                                  message: string }
   | { type: "codex.file_change"; path: string; kind: "edit"|"add"|"delete" }
   | { type: "codex.progress";    textDelta: string }
+  | { type: "patch.candidate";   diff: string; summary: PatchSummary }
   | { type: "patch.ready";       diff: string; summary: PatchSummary }
   | { type: "verify.output";     line: string }
   | { type: "verify.result";     passed: boolean; tests: {name: string; status: "pass"|"fail"}[] }
@@ -89,3 +94,4 @@ PatchSummary       { filesChanged: string[]; testNames: string[];
 - Event IDs and sequences are monotonic within a run. Different browser runs never share an emitter or event log.
 - Evidence refs are resolvable by the UI: `commit` → diff drawer (real `git show`), `metric_window` → chart region highlight, `log` → log excerpt drawer, `flag_event` → flight-recorder entry.
 - All agent outputs are validated against zod schemas server-side; invalid output → one retry with validation error appended → fall back to recording.
+- `patch.ready` is emitted only after a failing pre-test and passing post-test. `/api/recover` independently requires a passing `verify.result` in that run and returns HTTP 409 otherwise.

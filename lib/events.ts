@@ -9,7 +9,10 @@ export type EventKind =
   | "agent.step"
   | "timeline.updated"
   | "counterfactual.result"
+  | "runtime.status"
   | "codex.progress"
+  | "codex.file_change"
+  | "patch.candidate"
   | "patch.ready"
   | "verify.output"
   | "verify.result"
@@ -26,6 +29,13 @@ export type AtlasEvent = {
 export type AtlasVoice = {
   message: string;
   tone: "calm" | "pain" | "thinking" | "request" | "recovered";
+};
+
+export type RuntimeStatus = {
+  requestedMode: "replay" | "live" | "hybrid" | "record";
+  activeMode: "replay" | "live";
+  provider: "fixture" | "gpt-5.6" | "codex";
+  message: string;
 };
 
 export type FlightEvent = {

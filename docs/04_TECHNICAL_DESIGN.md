@@ -22,7 +22,7 @@ A **single Next.js 15 App Router app** (one process, one language, TypeScript ev
 | Orchestration | `@openai/agents` (TS Agents SDK) with handoffs + `stream: true` | `run_item_stream_event`s (tool_called, tool_output, handoff_occurred) map 1:1 onto the live investigation feed. Built-in tracing dashboard = extra judge evidence of real multi-agent work. |
 | Codegen | `@openai/codex-sdk`: `startThread({workingDirectory: FIXTURE_REPO, sandboxMode: "workspace-write"})`, `thread.runStreamed(prompt)`, `outputSchema` for the machine-readable patch summary, thread resume for the Verifier | Real agentic patching with streamed file-change events. Docs explicitly bless embedding Codex in CI/internal tools — our use is legitimate, not a hack. |
 | Transport | SSE (`ReadableStream` route handler + in-process EventEmitter bus) | One `EventSource`, auto-reconnect, trivially replayable. No WebSocket server to babysit. |
-| Storage | No database: run-scoped in-memory event logs + JSON/Markdown artifacts | Concurrent browser runs are isolated by opaque run ID; state reset is a feature and committed artifacts are judge-readable. |
+| Storage | Run-scoped in-memory event logs on the critical path; optional Supabase Engineering Memory | Concurrent browsers are isolated by opaque run ID. Database persistence is optional and never blocks the judge journey. |
 | UI | shadcn/ui + Tailwind, dark theme (visual system from `/prototype`) | Fastest credible ops-console look. |
 | Charts | shadcn charts (Recharts) — area charts with `ReferenceLine` deploy/flag markers | The "chart heals itself" recovery moment. |
 | Diff view | `react-diff-viewer-continued` or Shiki unified diff | Patch reveal moment. |
@@ -53,18 +53,18 @@ Ship the repo with 3 known-good recordings. `scripts/reset-demo.ts` resets fixtu
 ## Codex invocation (ProofPatch/Verifier core)
 
 ```ts
-const codex = new Codex();
+const codex = new Codex({ apiKey: process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY });
 const thread = codex.startThread({
   workingDirectory: FIXTURE_REPO,
   sandboxMode: "workspace-write",
+  approvalPolicy: "never",
+  networkAccessEnabled: false,
 });
 const { events } = await thread.runStreamed(patchPrompt);
 for await (const ev of events) bus.emit(mapCodexEvent(ev));
-const summary = await thread.run("Summarize the change", {
-  outputSchema: zodToJsonSchema(PatchSummary, { target: "openAi" }),
-});
-// Verifier resumes the SAME thread: "run the test suite and report"
-// + independent real `npm test` via child_process, output streamed live.
+// Atlas then independently enforces a file allowlist and runs the immutable
+// incident regression test. Recovery remains locked unless it failed before
+// and passes after the Codex change.
 ```
 
 The patch prompt embeds the Investigator's root-cause JSON and scopes tightly ("guard the flag path / add timeout+fallback in processor.ts; add a regression test; touch nothing else").

@@ -13,7 +13,7 @@ import {
   Sparkles,
   TriangleAlert,
 } from "lucide-react";
-import type { AtlasEvent, AtlasVoice, FlightEvent } from "@/lib/events";
+import type { AtlasEvent, AtlasVoice, FlightEvent, RuntimeStatus } from "@/lib/events";
 import { initialFlight, timelineNodes } from "@/lib/events";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -23,6 +23,14 @@ import { cn } from "@/lib/utils";
 
 type Health = "READY" | "DEPLOYING" | "DEGRADED" | "RECOVERED";
 type Tone = "signal" | "warn" | "fail" | "ok";
+type RootCauseView = { title: string; statement: string; confidence: number };
+type PatchView = { summary: string; diff: string; files: string[]; source: "codex" | "replay" };
+type RuntimeView = {
+  mode: "replay" | "live" | "hybrid" | "record";
+  activeMode: "replay" | "live";
+  provider: "fixture" | "gpt-5.6" | "codex";
+  message: string;
+};
 
 const NAV = [
   { name: "Deployments", icon: Boxes },
@@ -36,10 +44,13 @@ export function ControlRoom() {
   const [health, setHealth] = useState<Health>("READY");
   const [flight, setFlight] = useState<FlightEvent[]>(initialFlight);
   const [steps, setSteps] = useState<string[]>([]);
-  const [rootCause, setRootCause] = useState(false);
+  const [rootCause, setRootCause] = useState<RootCauseView | null>(null);
+  const [causalNodes, setCausalNodes] = useState<string[]>(timelineNodes);
   const [timeShift, setTimeShift] = useState(false);
-  const [patch, setPatch] = useState(false);
-  const [verification, setVerification] = useState<"idle" | "running" | "passed">("idle");
+  const [patch, setPatch] = useState<PatchView | null>(null);
+  const [patchSteps, setPatchSteps] = useState<string[]>([]);
+  const [approvalReady, setApprovalReady] = useState(false);
+  const [verification, setVerification] = useState<"idle" | "running" | "passed" | "failed">("idle");
   const [recovered, setRecovered] = useState(false);
   const [terminal, setTerminal] = useState<string[]>([]);
   const [postmortem, setPostmortem] = useState(false);
@@ -48,12 +59,27 @@ export function ControlRoom() {
     tone: "calm",
     message: "I’m awake. My senses are online and my hands are approval-locked.",
   });
+  const [runtime, setRuntime] = useState<RuntimeView>({
+    mode: "replay",
+    activeMode: "replay",
+    provider: "fixture",
+    message: "Deterministic judge-safe replay",
+  });
 
   useEffect(() => {
     const existing = window.sessionStorage.getItem("atlas-run-id");
     const id = existing ?? crypto.randomUUID().replaceAll("-", "");
     window.sessionStorage.setItem("atlas-run-id", id);
     setRunId(id);
+  }, []);
+
+  useEffect(() => {
+    void fetch("/api/runtime", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((configuration: { mode: RuntimeView["mode"] }) => {
+        setRuntime((current) => ({ ...current, mode: configuration.mode }));
+      })
+      .catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -80,22 +106,51 @@ export function ControlRoom() {
           setSteps((old) => [...old, String(event.payload.text)]);
           break;
         case "timeline.updated":
-          setRootCause(true);
+          {
+            const result = event.payload as {
+              title?: string;
+              rootCause?: { statement?: string; confidence?: number };
+              timeline?: Array<{ label?: string }>;
+            };
+            setRootCause({
+              title: result.title ?? "Evidence-linked root cause",
+              statement: result.rootCause?.statement ?? "Atlas connected the deployment change to the production anomaly.",
+              confidence: result.rootCause?.confidence ?? 0,
+            });
+            const labels = result.timeline?.map((node) => node.label).filter((label): label is string => Boolean(label));
+            if (labels?.length) setCausalNodes(labels);
+          }
           setBusy(null);
           break;
         case "counterfactual.result":
           setTimeShift(true);
           setBusy(null);
           break;
-        case "patch.ready":
-          setPatch(true);
+        case "runtime.status":
+          {
+            const status = event.payload as unknown as RuntimeStatus;
+            setRuntime({ mode: status.requestedMode, activeMode: status.activeMode, provider: status.provider, message: status.message });
+          }
+          break;
+        case "codex.progress":
+          setPatchSteps((old) => [...old, String(event.payload.text)]);
+          break;
+        case "codex.file_change":
+          setPatchSteps((old) => [...old, `Changed ${String(event.payload.path)}`]);
+          break;
+        case "patch.candidate":
+          setPatch(event.payload as unknown as PatchView);
           setVerification("running");
+          break;
+        case "patch.ready":
+          setPatch(event.payload as unknown as PatchView);
+          setApprovalReady(true);
           break;
         case "verify.output":
           setTerminal((old) => [...old, String(event.payload.line)]);
           break;
         case "verify.result":
-          setVerification("passed");
+          setVerification(event.payload.passed === true ? "passed" : "failed");
           setBusy(null);
           break;
         case "scenario.recovered":
@@ -148,10 +203,18 @@ export function ControlRoom() {
     ];
   }, [health, recovered]);
 
-  async function act(path: string, key: string) {
+  async function act(path: string, key: string, body?: Record<string, unknown>) {
     if (!runId) return;
     setBusy(key);
-    await fetch(`${path}?run=${encodeURIComponent(runId)}`, { method: "POST" });
+    const response = await fetch(`${path}?run=${encodeURIComponent(runId)}`, {
+      method: "POST",
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!response.ok) {
+      setBusy(null);
+      setVoice({ tone: "pain", message: "That action stayed locked because its safety precondition was not satisfied." });
+    }
   }
 
   async function reset() {
@@ -232,7 +295,8 @@ export function ControlRoom() {
           </div>
           <div className="flex items-center gap-3">
             <span className="text-signal flex items-center gap-2 font-mono text-[10px] tracking-wider">
-              <Dot tone="signal" /> LIVE REPLAY
+              <Dot tone={runtime.activeMode === "live" ? "ok" : "signal"} />
+              {runtime.activeMode === "live" ? `LIVE ${runtime.provider.toUpperCase()}` : "VERIFIED REPLAY"}
             </span>
             <Button variant="outline" size="sm" onClick={reset}>
               <RotateCcw /> Reset demo
@@ -300,8 +364,7 @@ export function ControlRoom() {
         </Card>
 
         <p className="text-warn/80 mb-5 font-mono text-[10px] tracking-wider">
-          SYNTHETIC TELEMETRY · Evidence and system behavior are seeded for a
-          reproducible, no-key demo.
+          SYNTHETIC TARGET · {runtime.message.toUpperCase()} · AI MODE: {runtime.mode.toUpperCase()}
         </p>
 
         <div className="mb-5 grid gap-3 xl:grid-cols-[1.15fr_0.85fr]">
@@ -331,7 +394,7 @@ export function ControlRoom() {
               <BodyPart label="Nervous system" state="streaming" tone="signal" />
               <BodyPart label="Brain" state={busy ? "active" : "watching"} tone={busy ? "warn" : "signal"} />
               <BodyPart label="Memory" state="recording" tone="signal" />
-              <BodyPart label="Immune system" state={verification === "passed" ? "proof ready" : "standby"} tone={verification === "passed" ? "ok" : "signal"} />
+              <BodyPart label="Immune system" state={verification === "passed" ? "proof ready" : verification === "failed" ? "candidate rejected" : "standby"} tone={verification === "passed" ? "ok" : verification === "failed" ? "fail" : "signal"} />
               <BodyPart label="Hands" state="approval locked" tone="warn" />
             </div>
           </Card>
@@ -357,7 +420,7 @@ export function ControlRoom() {
           ))}
           <Signal
             label="Atlas confidence"
-            value={rootCause ? "92" : "—"}
+            value={rootCause ? String(rootCause.confidence) : "—"}
             unit={rootCause ? "%" : ""}
             note={rootCause ? "evidence linked" : "awaiting investigation"}
             tone="signal"
@@ -396,7 +459,7 @@ export function ControlRoom() {
           <Panel
             eyebrow="Production investigator"
             title={rootCause ? "Atlas has a theory" : "Awaiting evidence"}
-            badge={rootCause ? "92% confidence" : undefined}
+            badge={rootCause ? `${rootCause.confidence}% confidence` : undefined}
           >
             {!rootCause ? (
               <>
@@ -422,10 +485,9 @@ export function ControlRoom() {
                 <div className="border-warn/30 bg-warn/[0.06] flex gap-3 rounded-lg border p-4">
                   <Sparkles className="text-warn mt-0.5 size-4 shrink-0" />
                   <div>
-                    <p className="text-[13px] font-semibold">Cache namespace mismatch</p>
+                    <p className="text-[13px] font-semibold">{rootCause.title}</p>
                     <p className="text-muted-foreground mt-1.5 text-xs leading-relaxed">
-                      The new reader uses a v2 namespace before the migration has warmed
-                      it. Cache misses force synchronous database reads.
+                      {rootCause.statement}
                     </p>
                   </div>
                 </div>
@@ -433,17 +495,17 @@ export function ControlRoom() {
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button
                     variant="secondary"
-                    disabled={busy === "cf"}
+                    disabled={busy === "cf" || timeShift}
                     onClick={() => act("/api/counterfactual", "cf")}
                   >
-                    <GitFork /> {busy === "cf" ? "Branching…" : "Ask TimeShift"}
+                    <GitFork /> {timeShift ? "Timeline ready" : busy === "cf" ? "Branching…" : "Ask TimeShift"}
                   </Button>
                   <Button
-                    disabled={busy === "patch"}
+                    disabled={busy === "patch" || Boolean(patch)}
                     onClick={() => act("/api/patch", "patch")}
                   >
                     <ShieldCheck />
-                    {busy === "patch" ? "Generating…" : "Generate ProofPatch"}
+                    {patch ? "Proof ready" : busy === "patch" ? "Generating…" : "Generate ProofPatch"}
                   </Button>
                 </div>
               </>
@@ -460,7 +522,7 @@ export function ControlRoom() {
             badge="Observed + inferred"
           >
             <div className="flex flex-wrap items-center gap-2">
-              {timelineNodes.map((node, index) => (
+              {causalNodes.map((node, index) => (
                 <div key={node} className="animate-draw flex items-center gap-2">
                   <div className="border-signal/30 bg-signal/[0.07] rounded-md border px-3 py-1.5 text-xs">
                     <span className="text-signal mr-2 font-mono text-[10px]">
@@ -468,7 +530,7 @@ export function ControlRoom() {
                     </span>
                     {node}
                   </div>
-                  {index < timelineNodes.length - 1 && (
+                  {index < causalNodes.length - 1 && (
                     <ArrowRight className="text-muted-foreground/50 size-3.5" />
                   )}
                 </div>
@@ -528,19 +590,17 @@ export function ControlRoom() {
             <div className="grid gap-5 lg:grid-cols-[1.3fr_0.7fr]">
               <div>
                 <p className="text-muted-foreground font-mono text-[10px]">
-                  <span className="text-foreground font-semibold">2 files</span> · low
-                  blast radius · replay candidate, Codex adapter next
+                  <span className="text-foreground font-semibold">{patch.files.length} file{patch.files.length === 1 ? "" : "s"}</span> · low
+                  blast radius · {patch.source === "codex" ? "generated by Codex" : "deterministic replay candidate"}
                 </p>
                 <pre className="border-border bg-background/80 mt-3 overflow-auto rounded-lg border p-4 font-mono text-[11px] leading-relaxed">
-                  <code>
-                    <span className="bg-fail/15 text-fail block px-1">
-                      {"- return cache.get(`checkout:v2:${id}`)"}
+                  <code>{patch.diff.split("\n").map((line, index) => (
+                    <span key={`${index}-${line}`} className={cn("block px-1", line.startsWith("+") && !line.startsWith("+++") && "bg-ok/15 text-ok", line.startsWith("-") && !line.startsWith("---") && "bg-fail/15 text-fail")}>
+                      {line || " "}
                     </span>
-                    <span className="bg-ok/15 text-ok block px-1">
-                      {"+ return cache.get(`checkout:v2:${id}`) ?? cache.get(`checkout:${id}`)"}
-                    </span>
-                  </code>
+                  ))}</code>
                 </pre>
+                {patchSteps.length > 0 && <Checklist steps={patchSteps} />}
               </div>
               <div className="border-border bg-background/80 rounded-lg border p-4">
                 <Eyebrow>Sandbox verification</Eyebrow>
@@ -563,7 +623,7 @@ export function ControlRoom() {
                     ))
                   )}
                 </div>
-                {verification === "passed" ? (
+                {verification === "passed" && approvalReady ? (
                   <>
                     <p className="text-ok mt-3 font-mono text-[11px] font-semibold">
                       ✓ Real fixture red → green proof complete
@@ -571,11 +631,15 @@ export function ControlRoom() {
                     <Button
                       className="mt-3 w-full"
                       disabled={busy === "recover"}
-                      onClick={() => act("/api/recover", "recover")}
+                      onClick={() => act("/api/recover", "recover", { plan: "patched_redeploy", apply: true })}
                     >
                       {busy === "recover" ? "Recovering…" : "Approve patched redeploy"}
                     </Button>
                   </>
+                ) : verification === "failed" ? (
+                  <p className="text-fail mt-3 font-mono text-[10px]">
+                    Candidate rejected. Recovery remains locked.
+                  </p>
                 ) : (
                   <p className="text-muted-foreground mt-3 font-mono text-[10px]">
                     Proof gate runs automatically before approval.

@@ -16,7 +16,7 @@ This is the operational checklist from the current repository to the final judge
 
 ### Prerequisites
 
-- Node.js 20 or 22 LTS.
+- Node.js 22 or newer (required by the installed Agents SDK).
 - npm.
 - Git.
 - Docker only when beginning the hosted-target phase.
@@ -46,20 +46,32 @@ ATLAS_STORAGE=memory
 
 ## 2. Live OpenAI agent setup
 
-### Install/connect
+### Implemented connection
 
-- Add the OpenAI Agents SDK dependency approved in the technical design.
-- Implement read-only tools over the fixture's commits, deploy events, metrics, logs, and flag history.
-- Implement Release Commander, Investigator, TimeShift, and Postmortem agents.
+- [x] Add the OpenAI Agents SDK dependency approved in the technical design.
+- [x] Implement read-only tools over fixture commits, deploy events, metrics, logs, and flag history.
+- [x] Implement the structured Production Investigator.
+- [ ] Implement live Release Commander, TimeShift, and Postmortem agents only after the core insurance run is stable.
 - Reference model IDs only through environment variables.
 - Validate every final result with Zod before emitting UI events.
 - Map agent stream events into the existing run-scoped `AtlasEvent` contract.
+
+### Credentialed insurance run
+
+1. Put `OPENAI_API_KEY` directly in untracked `.env.local` or the host secret manager.
+2. Set `ATLAS_MODE=live` for the first diagnostic run.
+3. Complete deploy → investigate and confirm the header changes to `LIVE GPT-5.6`.
+4. Generate ProofPatch and confirm the header changes to `LIVE CODEX`.
+5. Confirm Codex changes only `src/cache.js`, the pre-test fails, the post-test passes, and approval appears afterward.
+6. Repeat with `ATLAS_MODE=hybrid`, deliberately invalidate a credential, and verify the visible replay fallback.
+
+**Current gate:** implementation and production build pass; this credentialed run is still required before recording or claiming live execution in the submission.
 
 ### Environment
 
 ```env
 OPENAI_API_KEY=SET_LOCALLY
-OPENAI_MODEL_REASONING=gpt-5.6-sol
+OPENAI_MODEL_REASONING=gpt-5.6
 OPENAI_MODEL_FAST=gpt-5.6-terra
 ATLAS_MODE=live
 ```
@@ -75,12 +87,12 @@ ATLAS_MODE=live
 
 ## 3. Real Codex ProofPatch setup
 
-- Add `@openai/codex-sdk`.
+- [x] Add `@openai/codex-sdk`.
 - Ensure `fixtures/checkout-service` is a controlled Git repository/worktree.
 - Create a fresh temporary workspace for every run.
 - Pass Codex the validated root cause, evidence, allowed files, and acceptance test objective.
 - Stream Codex progress/file changes through the existing event contract.
-- Generate an incident-derived regression test.
+- Use the committed incident-derived regression test as an immutable proof oracle; Codex may not weaken or edit it.
 - Run the test before the candidate and require failure.
 - Apply the candidate in the temporary workspace.
 - Run the same test and full fixture suite; require success.

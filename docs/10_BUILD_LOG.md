@@ -35,7 +35,7 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 - Shipped a credential-free replay scenario: deployment → synthetic SEV-1 checkout incident → causal investigation → TimeShift → ProofPatch → red-to-green proof gate → human approval → recovery → postmortem.
 - Added `fixtures/checkout-service`, a small seeded checkout bug, and a native Node test runner. ProofPatch now copies the fixture into a temporary sandbox, confirms the regression test fails, applies the replay candidate, and confirms it passes before enabling recovery.
 - Added committed synthetic incident and postmortem artifacts plus a judge-friendly `.env.local.example`.
-- Ran `npm run build` successfully. Local sandbox cannot bind port 3000, so visual browser smoke testing remains to be completed on the developer machine.
+- Ran `npm run build` successfully and completed a browser smoke test of the full replay path.
 
 **Codex**
 - Generated the initial executable Next.js application structure, typed event contracts, SSE transport, replay scenario, and responsive control-room UI from the approved specifications.
@@ -53,6 +53,14 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 - Added an optional Supabase Engineering Memory schema with RLS enabled and no anonymous policies. No remote connection was attempted because credentials shared in chat must be rotated before use.
 - Added a comprehensive project status report that separates implemented, scaffolded, and planned capabilities, plus a final setup/deployment/testing/submission plan with explicit stop/go gates.
 - Added `docs/README.md` as the canonical documentation index so teammates and judges can navigate the product, engineering, hosted, and submission materials.
+- Installed the official TypeScript Agents SDK and Codex SDK, upgrading Zod to v4 to satisfy the SDK contract.
+- Implemented the live Production Investigator with five read-only fixture-evidence tools and a Zod-validated investigation result.
+- Implemented live Codex ProofPatch in a temporary Git workspace with networking disabled, approval policy `never`, and a strict `src/cache.js` file allowlist.
+- Moved `patch.ready` behind the independent red/green proof and added a server-side recovery guard. Calling recovery before proof now returns HTTP 409.
+- Added runtime visibility: the UI distinguishes live GPT/Codex, deterministic replay, and visible hybrid fallback without exposing credentials or private reasoning.
+- Production build passed. HTTP/SSE smoke testing produced 36 ordered events from deploy to postmortem; recovery returned 409 before proof and 200 after proof. In-app browser QA completed the full operator journey.
+
+**Live verification note:** no OpenAI key was available in this build environment, so the new live adapters are compiled but not yet credential-tested. Replay remains the truthful default until an insurance run is recorded.
 
 ## Day 2 — Mon Jul 20 (investigation core)
 

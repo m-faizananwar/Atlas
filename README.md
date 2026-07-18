@@ -17,7 +17,7 @@ The engineer supervises. Not debugs.
 | Before deploy | **Release Commander** | Predicts deployment risk from the diff, migration surface, and flag changes |
 | During deploy | **Flight Recorder** | Records every deployment event with timestamps and evidence |
 | Incident | **Production Investigator + TimeShift** | Reconstructs the causal timeline; simulates counterfactual timelines ("what if the flag was never enabled?") |
-| Remediation | **ProofPatch** | Codex generates a scoped patch + regression tests, verified in a sandbox before human review |
+| Remediation | **ProofPatch** | Codex generates a scoped patch against an incident-derived regression test, verified in a sandbox before human review |
 | After | **Engineering Memory** | Explains *why* with evidence; writes the postmortem |
 
 ## Why it's different
@@ -48,9 +48,9 @@ Start with **[PROJECT_IDEA.md](PROJECT_IDEA.md)** for the consolidated idea, wor
 
 ## Current build status
 
-The app is now runnable as a **deterministic replay MVP**. It streams the entire demo flow through real Next.js API/SSE endpoints with no API key: deploy → incident → investigation → TimeShift → ProofPatch → a real fixture red-to-green verification → operator-approved recovery → postmortem.
+The app is now runnable as a **deterministic replay MVP**, with optional live GPT-5.6 and Codex adapters. It streams the entire demo flow through real Next.js API/SSE endpoints with no API key: deploy → incident → investigation → TimeShift → ProofPatch → a real fixture red-to-green verification → operator-approved recovery → postmortem.
 
-The user-facing results and telemetry are intentionally seeded and labeled synthetic. The candidate patch is deterministic in this slice, but it is applied to a temporary copy of `fixtures/checkout-service` and verified with a real native Node test that fails before and passes after. The replay adapters establish the exact contracts where live GPT-5.6 and Codex SDK runners will be connected; do not describe the current replay text or patch as live model output until those adapters are enabled and recorded.
+The target telemetry is intentionally seeded and labeled synthetic. In replay mode, the investigation and candidate patch are deterministic, but the patch is applied to a temporary copy of `fixtures/checkout-service` and verified with a real native Node test that fails before and passes after. In live or hybrid mode, the Agents SDK investigator reads controlled evidence tools and Codex repairs a fresh Git sandbox. Those live paths compile, but must not be described as live-verified until a credentialed insurance run has been recorded.
 
 Every browser receives an opaque run ID and its own bounded in-memory event log. Multiple judges can use the same running instance without seeing or resetting one another's incident stream; a judge running a fresh clone is isolated by process as well.
 
@@ -60,10 +60,10 @@ The final hosted judge path runs Atlas beside a controlled `checkout-service` ta
 
 Atlas gives a software system an evidence-grounded operational persona: telemetry is its senses, the event bus its nervous system, agent orchestration its brain, Engineering Memory its memory, ProofPatch and verification its immune response, and approval-gated actions its hands. When the system is hurt it says what signal breached and asks for the next permission; it never invents feelings, hides uncertainty, or acts without approval. See [System Persona](docs/16_SYSTEM_PERSONA.md).
 
-## Planned live AI stack
+## Live AI stack
 
-- **GPT-5.6** (Responses API via the OpenAI Agents SDK, TypeScript): release risk prediction, causal investigation with tools, TimeShift counterfactual reasoning, postmortem generation — all structured outputs, all streamed.
-- **Codex** (`@openai/codex-sdk`, sandboxed `workspace-write`): will generate the fix and its regression tests against the seeded repo, inside the product. Codex is also being used to build the app — see the [build log](docs/10_BUILD_LOG.md) and add the primary `/feedback` session ID before submission.
+- **GPT-5.6** (OpenAI Agents SDK, TypeScript): the implemented live Investigator uses five read-only evidence tools and a Zod-validated structured result. Live TimeShift and postmortem generation remain follow-up work.
+- **Codex** (`@openai/codex-sdk`, sandboxed `workspace-write`): the implemented ProofPatch adapter repairs a fresh fixture Git workspace with networking disabled and a one-file allowlist. Atlas independently checks the failing test before and passing test after. Codex is also being used to build the app—see the [build log](docs/10_BUILD_LOG.md) and add the primary `/feedback` session ID before submission.
 - **Deterministic scenario engine**: virtual clock + seeded metrics + a real git fixture repo. The AI's *reasoning* is live; the world it observes is reproducible. Synthetic telemetry is always labeled.
 
 ## Getting started
@@ -90,18 +90,31 @@ Open **http://localhost:3000** for the landing page, or **/demo** for the contro
 
 `npm run build && npm start` for a production build.
 
+### Runtime modes
+
+```env
+# Always works with no credentials
+ATLAS_MODE=replay
+
+# Use GPT/Codex; show a real failure if either is unavailable
+ATLAS_MODE=live
+
+# Use GPT/Codex, then visibly fall back to verified replay on failure
+ATLAS_MODE=hybrid
+```
+
+For `live` or `hybrid`, set `OPENAI_API_KEY`. A hosted Codex run can use the same key or a server-only `CODEX_API_KEY`; a developer machine may use its existing Codex login. Never put keys in `NEXT_PUBLIC_*` variables.
+
 ### What is real vs. seeded
 
 | Real | Seeded |
 |---|---|
 | The git fixture repo (`fixtures/checkout-service`) | Metrics, logs, deploy events |
 | The regression test, executed in a temp sandbox | Anomaly onset and detection |
-| The red→green gate — `verify.result` requires both | Agent narration (replay data) |
+| The red→green gate and server-side recovery lock | Investigation + patch only in replay mode |
+| GPT evidence tools and Codex sandbox in live/hybrid mode | The controlled checkout-service world |
 
-Synthetic telemetry is labelled as such in the interface. Live GPT-5.6 and Codex
-adapters are wired behind the same event contract but are **not** presented as complete
-— see [docs/15_BUILD_SPEC.md](docs/15_BUILD_SPEC.md). A static design prototype of the
-original concept is in [`prototype/`](prototype/).
+Synthetic telemetry is labelled as such in the interface. Live GPT-5.6 and Codex adapters are wired behind the same event contract but have not yet been exercised with project credentials. A static design prototype of the original concept is in [`prototype/`](prototype/).
 
 ## Demo
 
