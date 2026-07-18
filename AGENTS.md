@@ -12,7 +12,7 @@ Recovery has one product path: a human approves a verified patched redeploy. Atl
 
 Each browser gets an isolated `runId`; never publish events into a global run. The in-memory store is `Map<runId, RunState>` with TTL/size bounds so multiple judges can use a shared instance without seeing one another's events.
 
-Keep both product entrances: `/demo` is the no-login judge sandbox; `/login`, `/signup`, and `/app` open a local MVP session immediately and upgrade to the professional Supabase-backed workspace when configured. The local cookie is preview identity only and never an authorization boundary. Never put the service-role key in browser code or a `NEXT_PUBLIC_*` variable.
+Keep the access boundary absolute: `/demo` is the only no-login product experience. `/app` and every `/app/*` route require a server-validated Supabase user; never add preview sessions, bypass links, query flags, or unconfigured fallbacks into private workspace routes. Never put the service-role key in browser code or a `NEXT_PUBLIC_*` variable.
 
 ## Working agreements
 

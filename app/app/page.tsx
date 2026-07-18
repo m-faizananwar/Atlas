@@ -2,32 +2,12 @@ import { redirect } from "next/navigation";
 import { WorkspaceHome } from "@/components/workspace/workspace-home";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
-import { getMvpSession } from "@/lib/mvp-session";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Workspace · Atlas" };
 
 export default async function WorkspacePage() {
-  if (!isSupabaseConfigured()) {
-    const preview = await getMvpSession();
-    const fullName = preview?.fullName || "Atlas Operator";
-    return (
-      <WorkspaceHome
-        email={preview?.email || "operator@atlas.local"}
-        fullName={fullName}
-        workspaceName={`${fullName}'s workspace`}
-        role="operator"
-        projects={[{
-          id: "checkout-service-preview",
-          name: "checkout-service",
-          service_name: "checkout-service",
-          repository_url: "Controlled synthetic target · release v2.8.0 staged",
-        }]}
-        schemaReady
-        previewMode
-      />
-    );
-  }
+  if (!isSupabaseConfigured()) redirect("/login?next=/app");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/app");
