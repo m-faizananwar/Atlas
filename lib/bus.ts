@@ -8,7 +8,13 @@ type RunState = {
   touchedAt: number;
 };
 
-const runs = new Map<string, RunState>();
+const atlasRuntime = globalThis as typeof globalThis & {
+  __atlasRuns?: Map<string, RunState>;
+};
+
+// Next.js may evaluate route modules in separate bundles during development.
+// Keep the registry on the long-lived Node runtime so every route sees the same runs.
+const runs = atlasRuntime.__atlasRuns ??= new Map<string, RunState>();
 const MAX_RUNS = 100;
 const RUN_TTL_MS = 2 * 60 * 60 * 1000;
 
