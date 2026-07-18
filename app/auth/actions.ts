@@ -6,6 +6,12 @@ import type { Route } from "next";
 import { z } from "zod";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+import {
+  registerLocalAccount,
+  signInLocalAccount,
+  signOutLocalAccount,
+  updateLocalAccountPassword,
+} from "@/lib/auth/local";
 
 export type AuthActionState = {
   status: "idle" | "error" | "success";
@@ -20,7 +26,7 @@ const fullNameSchema = z.string().trim().min(2, "Enter your name.").max(80);
 function unavailable(fields?: AuthActionState["fields"]): AuthActionState {
   return {
     status: "error",
-    message: "Account services are not available in this environment yet. You can still run the public incident demo.",
+    message: "Email recovery is available when the hosted identity provider is connected. For this local MVP, create a new account.",
     fields,
   };
 }
@@ -49,7 +55,14 @@ export async function signIn(
   if (!parsed.success) {
     return { status: "error", message: parsed.error.issues[0]?.message, fields: { email } };
   }
-  if (!isSupabaseConfigured()) return unavailable({ email });
+  if (!isSupabaseConfigured()) {
+    const signedIn = await signInLocalAccount(parsed.data);
+    if (!signedIn) {
+      return { status: "error", message: "We couldn’t sign you in. Check your email and password.", fields: { email } };
+    }
+    revalidatePath("/", "layout");
+    redirect(safeNext(formData.get("next")));
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
@@ -71,7 +84,20 @@ export async function signUp(
   if (!parsed.success) {
     return { status: "error", message: parsed.error.issues[0]?.message, fields: { email, fullName } };
   }
-  if (!isSupabaseConfigured()) return unavailable({ email, fullName });
+  if (!isSupabaseConfigured()) {
+    const result = await registerLocalAccount(parsed.data);
+    if (!result.ok) {
+      return {
+        status: "error",
+        message: result.reason === "exists"
+          ? "An account already uses that email. Sign in instead."
+          : "We couldn’t create the account. Please try again.",
+        fields: { email, fullName },
+      };
+    }
+    revalidatePath("/", "layout");
+    redirect("/app");
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -120,7 +146,12 @@ export async function updatePassword(
   const password = String(formData.get("password") || "");
   const parsed = passwordSchema.safeParse(password);
   if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message };
-  if (!isSupabaseConfigured()) return unavailable();
+  if (!isSupabaseConfigured()) {
+    const updated = await updateLocalAccountPassword(parsed.data);
+    if (!updated) return { status: "error", message: "Your recovery session has expired. Sign in and try again." };
+    revalidatePath("/", "layout");
+    redirect("/app");
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: parsed.data });
@@ -133,6 +164,8 @@ export async function signOut() {
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     await supabase.auth.signOut();
+  } else {
+    await signOutLocalAccount();
   }
   revalidatePath("/", "layout");
   redirect("/login");

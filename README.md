@@ -49,7 +49,9 @@ Start with **[PROJECT_IDEA.md](PROJECT_IDEA.md)** for the consolidated idea, wor
 
 ## Current build status
 
-Atlas has two deliberate security zones: a **private product workspace** at `/app` requiring a server-validated Supabase account, and a **public evaluation sandbox** at `/demo`. Sign-in, signup, recovery, personal workspace provisioning, project metadata, and RLS belong to the private zone. The sandbox streams the complete deterministic scenario without an account, API key, or database, but it never grants workspace access.
+Atlas has two deliberate security zones: a **private product workspace** at `/app` requiring a validated account, and a **public evaluation sandbox** at `/demo`. A persistent SQLite identity provider makes signup/sign-in work immediately during local MVP development; configured hosted environments use Supabase Auth and RLS. Both providers create real accounts and server-validated sessions—neither is a workspace bypass. The sandbox streams the deterministic scenario without an account but never grants workspace access.
+
+The authenticated workspace is a complete product shell rather than a static dashboard. Overview, Deployments, Incidents, Repositories, Engineering Memory, Settings, and the control room are protected routes. Repository connections and workspace settings persist through the active data provider, incident and deployment records are inspectable, and every visible primary action leads to a working surface.
 
 The operational workflow is a runnable replay MVP with optional live GPT-5.6 and Codex adapters. It streams the entire demo flow through real Next.js API/SSE endpoints: deploy → incident → investigation → TimeShift → ProofPatch → a real fixture red-to-green verification → operator-approved recovery → postmortem.
 
@@ -78,7 +80,7 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:3000** for the landing page or **/demo** for the no-login evaluation sandbox. `/app` and `/app/control-room` always require a valid account session; when Supabase is not configured they redirect to `/login` rather than opening a preview workspace.
+Open **http://localhost:3000**, create an account at **/signup**, and Atlas will provision a persistent local workspace and starter project. `/app` and `/app/control-room` always require a validated account session. `/demo` remains the separate no-login evaluation sandbox.
 
 ### Professional account setup
 

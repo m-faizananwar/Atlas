@@ -1,6 +1,6 @@
 # Atlas — Professional MVP, Authentication, and Workspaces
 
-**Status:** private workspace access is enforced in middleware and protected server pages. Remote Supabase signup remains pending credential rotation and migration application; until then only the public `/demo` evaluation path is usable.
+**Status:** private workspace access is enforced in middleware and protected server pages. Persistent SQLite signup/sign-in makes the full product usable locally without external credentials. Remote Supabase signup remains pending credential rotation and migration application.
 
 ## 1. Product decision
 
@@ -9,7 +9,7 @@ Atlas has two entrances because the audiences have different needs:
 | Entrance | Audience | Authentication | Purpose |
 |---|---|---|---|
 | `/demo` | Hackathon judges and first-time visitors | None | Complete, deterministic, zero-setup incident journey |
-| `/login` and `/signup` | Real operators and teams | Supabase email/password | Account creation and secure session management |
+| `/login` and `/signup` | Real operators and teams | Persistent local identity or Supabase email/password | Account creation and secure session management |
 | `/app` | Authenticated operators | Required | Workspace, projects, engineering identity, and control-room entry |
 | `/app/control-room` | Authenticated operators | Required | The operational Atlas experience inside a persistent workspace |
 
@@ -24,7 +24,8 @@ The guest path is not the final product and the authenticated path is not allowe
 - Email/password sign-in.
 - Password-reset email and authenticated password update.
 - Sign-out and server-side route protection.
-- Fail-closed behavior when Supabase has not been configured: private routes redirect to sign-in and account actions return an unavailable response.
+- Zero-setup local identity when Supabase is not configured: passwords are scrypt-hashed, sessions are token-hashed and HttpOnly, and account/workspace data persists in an ignored SQLite database.
+- Fail-closed behavior in every provider mode: private routes redirect to sign-in when no valid server-side session exists.
 
 ### Workspace lifecycle
 
@@ -35,7 +36,9 @@ When Supabase creates an `auth.users` row, a database trigger provisions:
 3. An owner membership.
 4. A starter synthetic `checkout-service` project for the judge scenario.
 
-The protected `/app` surface reads this metadata under Row Level Security (RLS), shows account identity and project state, and opens `/app/control-room`. Without Supabase—or without a valid user—it redirects to `/login`. The only public operational surface is `/demo`, which has isolated run state and no workspace membership or durable account data.
+The protected `/app` surface reads this metadata through the active provider, shows account identity and project state, and opens `/app/control-room`. Without a valid user it redirects to `/login`. The only public operational surface is `/demo`, which has isolated run state and no workspace membership or durable account data.
+
+The authenticated product includes dedicated Overview, Deployments, Incidents, Repositories, Engineering Memory, Settings, and control-room routes. Repository connections and workspace identity updates are server actions backed by the active provider; they are not decorative controls.
 
 ## 3. Architecture and trust boundaries
 
@@ -43,8 +46,9 @@ The protected `/app` surface reads this metadata under Row Level Security (RLS),
 browser
   ├─ public /demo ────────────────> run-scoped in-memory Atlas event bus
   └─ /login, /signup, /app
-       ├─ server actions ─────────> Supabase Auth
-       ├─ HttpOnly session cookie <─ Supabase SSR client
+       ├─ local mode ─────────────> SQLite identity + workspace records
+       ├─ hosted mode ────────────> Supabase Auth + RLS records
+       ├─ HttpOnly session cookie <─ selected identity provider
        ├─ middleware ─────────────> fresh server-side user validation
        └─ protected server reads ─> profiles/workspaces/projects under RLS
 
@@ -67,7 +71,13 @@ Implementation follows Supabase's official Next.js SSR pattern using `@supabase/
 
 ## 4. Local setup
 
-### Mandatory security step
+### Local MVP mode
+
+No Supabase or OpenAI key is required to evaluate the professional product shell. With Supabase variables absent, creating an account provisions a persistent SQLite user, personal workspace, starter project, release ledger, incident, and Engineering Memory record. The database is stored under `.atlas/`, which is ignored by Git.
+
+Local mode is a real server-validated identity path, not a preview cookie or direct-workspace bypass. It is intended for local development and judge cloning; Supabase remains the hosted multi-user provider.
+
+### Mandatory security step for Supabase
 
 Credentials previously pasted into chat or another non-secret channel are compromised. Before Atlas connects to the project:
 
@@ -124,10 +134,13 @@ Use the official [redirect URL guide](https://supabase.com/docs/guides/auth/redi
 ### Without Supabase
 
 - [x] `/demo` opens and completes the full replay without authentication.
-- [x] `/app` redirects to `/login`.
-- [x] `/app/control-room` redirects to `/login`.
-- [x] Account forms do not create local or fake sessions.
-- [x] The login screen exposes only account actions and the clearly labelled public incident demo.
+- [x] Local signup creates a persistent account, workspace, membership, and starter project.
+- [x] Local sign-in creates a server-validated HttpOnly session.
+- [x] Signed-out `/app` and `/app/control-room` access redirects to `/login`.
+- [x] Sign-out invalidates the server-side session.
+- [x] Overview, Deployments, Incidents, Repositories, Engineering Memory, Settings, and control room all require authentication and render for a valid local account.
+- [x] Repository connection and workspace settings persist in SQLite.
+- [x] The login screen exposes account actions and the clearly labelled public incident demo.
 - [x] No Supabase secret is present in the client bundle or repository.
 
 ### With rotated Supabase configuration
@@ -171,4 +184,4 @@ Recommended line:
 
 ## 8. Current readiness statement
 
-As of 2026-07-19, auth routes, SSR clients, fail-closed middleware, protected workspace pages, the RLS migration, and the public judge sandbox are implemented. No local-session or workspace-preview bypass exists. A real remote signup/login/recovery run is not yet complete because exposed credentials must be rotated first; do not claim credential-verified Supabase authentication until every configured-mode check passes.
+As of 2026-07-19, persistent local authentication, Supabase auth routes and SSR clients, fail-closed middleware, all protected workspace pages, persistent repository/settings actions, the RLS migration, and the public judge sandbox are implemented. The local identity path is server-validated and durable; no workspace-preview bypass exists. A real remote Supabase signup/login/recovery run is not yet complete because exposed credentials must be rotated first; do not claim credential-verified Supabase authentication until every configured-mode check passes.

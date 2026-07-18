@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured, requireSupabaseConfig } from "@/lib/supabase/config";
+import { LOCAL_SESSION_COOKIE } from "@/lib/auth/constants";
 
 const AUTH_PAGES = new Set(["/login", "/signup"]);
 
@@ -14,7 +15,7 @@ function redirectWithCookies(url: URL, response: NextResponse) {
 export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (!isSupabaseConfigured()) {
-    if (path.startsWith("/app")) {
+    if (path.startsWith("/app") && !request.cookies.get(LOCAL_SESSION_COOKIE)?.value) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = "/login";
       loginUrl.search = "";
@@ -23,7 +24,9 @@ export async function updateSession(request: NextRequest) {
       redirect.headers.set("Cache-Control", "private, no-store");
       return redirect;
     }
-    return NextResponse.next({ request });
+    const response = NextResponse.next({ request });
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
   }
 
   let response = NextResponse.next({ request });

@@ -84,9 +84,26 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 
 **Access-boundary correction**
 - Kept Sign in/Create account as a prominent segmented choice and removed duplicated account navigation.
-- Removed the direct dashboard link and deleted the temporary local-session implementation.
-- Made middleware, `/app`, and `/app/control-room` independently fail closed when Supabase or a validated user is absent.
+- Replaced the temporary preview path with persistent SQLite identity for zero-setup local evaluation: scrypt-hashed passwords, token-hashed sessions, HttpOnly cookies, and durable workspace provisioning.
+- Made middleware, `/app`, and `/app/control-room` independently fail closed whenever a validated provider session is absent.
 - Kept `/demo` as the single explicitly public evaluation path and labelled it as such on the account surface.
+
+### Complete authenticated workspace
+
+**Built**
+- Added protected Overview, Deployments, Incidents, Repositories, Engineering Memory, Settings, and control-room routes inside one responsive workspace shell.
+- Added persistent local operational records and central workspace loading across SQLite and Supabase provider modes.
+- Wired repository connection and workspace identity forms to server actions; removed disabled primary actions and placeholder navigation.
+- Added release supervision, evidence-linked incident detail, proof policy, confidence-labelled Engineering Memory, storage/provider status, and account security state.
+
+**Codex**
+- Implemented the shared data contracts, persistence tables, route surfaces, active navigation, server actions, and browser verification pass.
+- Exercised all six workspace routes, persisted a repository connection and workspace identity update, followed the incident handoff into the control room, and reran the production build.
+
+**Human decisions**
+- Keep the workspace useful without making the judge demo depend on Supabase availability.
+- Treat local identity as a real development provider, not an authentication bypass; preserve Supabase as the hosted production provider.
+- Require every prominent visible dashboard action to resolve to a working route or persistent mutation.
 
 ## Day 2 — Mon Jul 20 (investigation core)
 
