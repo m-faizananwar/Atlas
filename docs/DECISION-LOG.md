@@ -35,3 +35,9 @@
 ## 2026-07-18 — Upstream repository attached
 
 **Decision:** `https://github.com/m-faizananwar/Atlas.git` is `origin`; the GitHub repo is empty, so this workspace's history becomes the initial push (branch `main`).
+
+## 2026-07-19 — Replay-first executable slice
+
+**Decision:** Ship the first runnable slice as a deterministic event-stream implementation before attaching live OpenAI runners.
+
+**Reason:** It makes the complete demo path available to a judge with no API key, validates the event-log architecture, and prevents the README/demo from overstating prototype behavior. Live Agents SDK and Codex SDK adapters must preserve the same validated event contracts and be recorded before they are described as live in the product.

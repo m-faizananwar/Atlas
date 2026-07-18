@@ -43,27 +43,54 @@ Start with **[PROJECT_IDEA.md](PROJECT_IDEA.md)** for the consolidated idea, wor
 | 06 | [System Architecture](docs/06_SYSTEM_ARCHITECTURE.md) | 14 | [User Journey](docs/14_USER_JOURNEY.md) |
 | 07 | [API Spec](docs/07_API_SPEC.md) | — | [Competitive Landscape](docs/COMPETITIVE-LANDSCAPE.md) · [Decision Log](docs/DECISION-LOG.md) |
 
-## AI stack
+## Current build status
+
+The app is now runnable as a **deterministic replay MVP**. It streams the entire demo flow through real Next.js API/SSE endpoints with no API key: deploy → incident → investigation → TimeShift → ProofPatch → a real fixture red-to-green verification → operator-approved recovery → postmortem.
+
+The user-facing results and telemetry are intentionally seeded and labeled synthetic. The candidate patch is deterministic in this slice, but it is applied to a temporary copy of `fixtures/checkout-service` and verified with a real native Node test that fails before and passes after. The replay adapters establish the exact contracts where live GPT-5.6 and Codex SDK runners will be connected; do not describe the current replay text or patch as live model output until those adapters are enabled and recorded.
+
+## Planned live AI stack
 
 - **GPT-5.6** (Responses API via the OpenAI Agents SDK, TypeScript): release risk prediction, causal investigation with tools, TimeShift counterfactual reasoning, postmortem generation — all structured outputs, all streamed.
-- **Codex** (`@openai/codex-sdk`, sandboxed `workspace-write`): generates the fix and its regression tests against the seeded repo, inside the product. Codex also built the app itself — see the [build log](docs/10_BUILD_LOG.md) and the `/feedback` session ID in our submission.
+- **Codex** (`@openai/codex-sdk`, sandboxed `workspace-write`): will generate the fix and its regression tests against the seeded repo, inside the product. Codex is also being used to build the app — see the [build log](docs/10_BUILD_LOG.md) and add the primary `/feedback` session ID before submission.
 - **Deterministic scenario engine**: virtual clock + seeded metrics + a real git fixture repo. The AI's *reasoning* is live; the world it observes is reproducible. Synthetic telemetry is always labeled.
 
 ## Getting started
 
-> Implementation lands during Build Week (see [daily milestones](docs/13_HACKATHON_STRATEGY.md)). The commands below are the target contract.
+**No API key required.** The full loop runs on seeded fixtures.
 
 ```bash
-cp .env.example .env.local     # add OPENAI_API_KEY for live mode — or don't:
 npm install
-ATLAS_MODE=replay npm run dev  # full demo experience, no API key required
+npm run dev
 ```
 
-- `ATLAS_MODE=replay` — judges' mode: streams recorded AI runs with realistic pacing; zero network.
-- `ATLAS_MODE=live` — real GPT-5.6 + Codex calls against the seeded scenario.
-- `npm run demo:reset` — reset the scenario between runs.
+Open **http://localhost:3000** for the landing page, or **/demo** for the control room.
 
-A static design prototype of the control room is in [`prototype/`](prototype/) — open `prototype/index.html` directly.
+### Running the demo
+
+1. **Deploy release** — v2.8.0 ships a cache migration and enables `cache_v2`.
+2. Metrics degrade; Atlas opens an incident (deterministic threshold code, not AI).
+3. **Investigate incident** — streamed investigation steps, then the causal timeline.
+4. **Ask TimeShift** — the counterfactual branch: what if the flag had stayed off?
+5. **Generate ProofPatch** — the regression test runs for real in a temporary sandbox:
+   it **fails** on the unpatched fixture, then **passes** on the patched one.
+6. **Approve patched redeploy** — recovery, then the postmortem.
+7. **Reset demo** (top right) — returns to a clean, reproducible starting state.
+
+`npm run build && npm start` for a production build.
+
+### What is real vs. seeded
+
+| Real | Seeded |
+|---|---|
+| The git fixture repo (`fixtures/checkout-service`) | Metrics, logs, deploy events |
+| The regression test, executed in a temp sandbox | Anomaly onset and detection |
+| The red→green gate — `verify.result` requires both | Agent narration (replay data) |
+
+Synthetic telemetry is labelled as such in the interface. Live GPT-5.6 and Codex
+adapters are wired behind the same event contract but are **not** presented as complete
+— see [docs/15_BUILD_SPEC.md](docs/15_BUILD_SPEC.md). A static design prototype of the
+original concept is in [`prototype/`](prototype/).
 
 ## Demo
 

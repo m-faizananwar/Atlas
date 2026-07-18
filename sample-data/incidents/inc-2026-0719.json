@@ -1,0 +1,7 @@
+{
+  "id": "inc-2026-0719",
+  "scenario": "flag-rollout",
+  "synthetic": true,
+  "rootCause": "Cold v2 cache keys caused synchronous database reads after cache_v2 was enabled.",
+  "verification": { "failedBefore": true, "passedAfter": true }
+}
