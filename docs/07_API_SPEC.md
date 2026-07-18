@@ -9,7 +9,7 @@
 | POST | `/api/investigate` | `{incidentId}` | `{runId}` | Streams via `/api/stream` |
 | POST | `/api/counterfactual` | `{incidentId, question}` | `{runId}` | TimeShift |
 | POST | `/api/patch` | `{incidentId}` | `{patchId}` | ProofPatch → Verifier pipeline |
-| POST | `/api/rollback` | `{incidentId, plan: "rollback"\|"redeploy", apply: true}` | `{ok}` | Requires prior approval click |
+| POST | `/api/recover` | `{incidentId, plan: "patched_redeploy", apply: true}` | `{ok}` | Requires passing proof gate and explicit approval click; no rollback action |
 | GET | `/api/postmortem/:id` | — | markdown | Export |
 | POST | `/api/demo/reset` | — | `{ok}` | Dev/demo only; also a hotkey |
 

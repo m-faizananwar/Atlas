@@ -43,7 +43,7 @@ atlas/
 │       ├── investigate/route.ts    # POST run Investigator
 │       ├── counterfactual/route.ts # POST TimeShift
 │       ├── patch/route.ts          # POST ProofPatch + Verifier
-│       ├── recover/route.ts        # POST rollback | redeploy
+│       ├── recover/route.ts        # POST approved patched redeploy only
 │       ├── pr/route.ts             # POST open real GitHub PR (optional)
 │       └── reset/route.ts          # POST reset demo state
 ├── components/

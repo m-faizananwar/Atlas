@@ -12,7 +12,7 @@ Every feature ships with: clear input, structured output, loading state, failure
 | ProofPatch + Verification | ★★★★★ | Not started |
 | TimeShift counterfactual | ★★★★★ (signature moment) | Not started |
 | Incident Timeline visualization | ★★★★★ | Not started |
-| Recovery (rollback/redeploy) | ★★★★ | Not started |
+| Recovery (verified patched redeploy) | ★★★★ | Runnable replay slice |
 | Engineering Memory / postmortem | ★★★★ | Not started |
 | Release Commander risk card | ★★★ | Not started |
 | Demo Mode (replay engine) | ★★★★★ (infrastructure) | Not started |
@@ -85,7 +85,7 @@ Every feature ships with: clear input, structured output, loading state, failure
 ## 8. Recovery Engine
 
 - **Problem:** Even with a fix in hand, recovery is ad-hoc.
-- **Solution:** Two proposals: instant rollback (flag off + revert) vs patched redeploy; each with steps and blast radius. Approval replays recovery in the simulator; metrics visibly return to baseline.
+- **Solution:** One proposal: a verified patched redeploy with steps, test proof, and blast radius. Explicit approval replays recovery in the simulator; metrics visibly return to baseline. Atlas does not offer an automatic rollback action.
 - **Outputs:** Recovery plan JSON; `deployment.recovered` event; dashboard → RECOVERED.
 
 ## 9. Engineering Memory (postmortem)

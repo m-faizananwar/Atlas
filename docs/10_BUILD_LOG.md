@@ -22,7 +22,7 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 **Human decisions**
 - Track: Developer Tools. Product: the closed loop (deploy → risk → investigate → verified fix → recover → postmortem) with TimeShift counterfactual as signature feature.
 - Honesty split: real AI reasoning over deterministic fixture world; synthetic telemetry labeled.
-- Stack: single Next.js 15 process, TypeScript, Agents SDK, Codex SDK, SSE, shadcn/ui, SQLite/in-memory.
+- Stack: single Next.js 15 process, TypeScript, Agents SDK, Codex SDK, SSE, shadcn/ui, in-memory event log + JSON/Markdown artifacts; no database.
 - Record/replay is a day-1 feature, not an afterthought.
 
 ---

@@ -11,6 +11,8 @@
   "dependencies": {
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "gsap": "^3.15.0",
+    "locomotive-scroll": "^5.0.1",
     "lucide-react": "^1.25.0",
     "next": "15.5.16",
     "react": "19.1.0",

@@ -1,39 +1,51 @@
+"use client";
+
+import * as React from "react";
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
+import { ArrowUpRight, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function SiteNav() {
+  const [scrolled, setScrolled] = React.useState(false);
+
+  React.useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
-    <header className="border-border/60 bg-background/80 sticky top-0 z-50 border-b backdrop-blur-xl">
-      <nav className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
-        <Link href="/" className="flex items-baseline gap-1.5 font-bold tracking-tight">
-          <span className="text-signal text-lg leading-none">✦</span>
-          <span className="text-[15px]">atlas</span>
-          <span className="text-muted-foreground/60 font-mono text-[10px]">/ 0.1</span>
-        </Link>
-        <div className="text-muted-foreground ml-auto hidden items-center gap-6 text-[13px] sm:flex">
-          <a href="#loop" className="hover:text-foreground transition-colors">
+    <header className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-4 sm:pt-4">
+      <nav
+        className={cn(
+          "glass-pill relative flex items-center gap-8 rounded-full py-2 pr-2 pl-4 transition-shadow duration-500 sm:gap-12",
+          scrolled ? "is-scrolled" : "shadow-none"
+        )}
+      >
+        <a href="#top" className="flex shrink-0 items-center gap-2.5">
+          <span className="font-display flex size-7 items-center justify-center rounded-[0.5rem] bg-white text-base font-bold text-black shadow-[0_2px_10px_-2px_rgba(255,255,255,0.35)]">
+            ✦
+          </span>
+          <span className="font-display text-lg font-bold tracking-tight">atlas</span>
+        </a>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <a
+            href="#loop"
+            className="text-muted-foreground hover:text-foreground hidden h-8 items-center rounded-full px-3 text-sm font-medium transition-colors sm:inline-flex"
+          >
             The loop
           </a>
-          <a href="#proof" className="hover:text-foreground transition-colors">
-            Proof
-          </a>
-          <a href="#honesty" className="hover:text-foreground transition-colors">
-            Honesty
-          </a>
-          <a
-            href="https://github.com/m-faizananwar/Atlas"
-            className="hover:text-foreground transition-colors"
+          <Link
+            href="/demo"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-black transition-colors hover:bg-white/90"
           >
-            GitHub
-          </a>
+            <Play className="size-3.5 fill-current" />
+            Run the demo
+            <ArrowUpRight className="size-4" />
+          </Link>
         </div>
-        <Link
-          href="/demo"
-          className={cn(buttonVariants({ size: "sm" }), "ml-auto sm:ml-0")}
-        >
-          Open control room →
-        </Link>
       </nav>
     </header>
   );
