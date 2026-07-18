@@ -1,0 +1,273 @@
+# Atlas — Final Setup, Deployment, Testing, and Submission Plan
+
+This is the operational checklist from the current repository to the final judge experience. It distinguishes mandatory work from optional work and defines the exact acceptance gate for every phase.
+
+## 0. Security gate before infrastructure work
+
+- [ ] Rotate the Supabase database password shared outside a secret manager.
+- [ ] Rotate the exposed service-role/server key; rotate dependent public keys if the Supabase project requires it.
+- [ ] Store replacements directly in local/hosting environment variables—never chat, Git, screenshots, or logs.
+- [ ] Keep `.env.local` untracked.
+- [ ] Run a repository and Git-history secret scan before making the repository public.
+
+**Stop gate:** do not connect Atlas, run remote migrations, or seed the database until exposed credentials are rotated.
+
+## 1. Developer workstation setup
+
+### Prerequisites
+
+- Node.js 20 or 22 LTS.
+- npm.
+- Git.
+- Docker only when beginning the hosted-target phase.
+- Supabase CLI or SQL Editor only when applying the optional hosted schema.
+- OpenAI API access and Codex authentication for live/record mode.
+
+### Fresh clone path
+
+```bash
+git clone https://github.com/m-faizananwar/Atlas.git
+cd Atlas
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Open `http://localhost:3000` and select the demo, or navigate to `/demo` directly.
+
+### Zero-credential environment
+
+```env
+ATLAS_MODE=replay
+ATLAS_STORAGE=memory
+```
+
+**Acceptance:** a clean clone reaches the control room and completes the replay without OpenAI, Supabase, GitHub, or hosting credentials.
+
+## 2. Live OpenAI agent setup
+
+### Install/connect
+
+- Add the OpenAI Agents SDK dependency approved in the technical design.
+- Implement read-only tools over the fixture's commits, deploy events, metrics, logs, and flag history.
+- Implement Release Commander, Investigator, TimeShift, and Postmortem agents.
+- Reference model IDs only through environment variables.
+- Validate every final result with Zod before emitting UI events.
+- Map agent stream events into the existing run-scoped `AtlasEvent` contract.
+
+### Environment
+
+```env
+OPENAI_API_KEY=SET_LOCALLY
+OPENAI_MODEL_REASONING=gpt-5.6-sol
+OPENAI_MODEL_FAST=gpt-5.6-terra
+ATLAS_MODE=live
+```
+
+### Agent gate
+
+- [ ] Investigator returns the expected root cause on the submission fixture.
+- [ ] Every causal edge resolves to evidence.
+- [ ] Claims are observed, inferred, or uncertain.
+- [ ] Invalid structured output retries once and then falls back safely.
+- [ ] UI receives named progress steps within 500 ms.
+- [ ] Voice narration is evidence-grounded and contains no private chain-of-thought.
+
+## 3. Real Codex ProofPatch setup
+
+- Add `@openai/codex-sdk`.
+- Ensure `fixtures/checkout-service` is a controlled Git repository/worktree.
+- Create a fresh temporary workspace for every run.
+- Pass Codex the validated root cause, evidence, allowed files, and acceptance test objective.
+- Stream Codex progress/file changes through the existing event contract.
+- Generate an incident-derived regression test.
+- Run the test before the candidate and require failure.
+- Apply the candidate in the temporary workspace.
+- Run the same test and full fixture suite; require success.
+- Delete the workspace after success, failure, cancellation, or timeout.
+- Keep recovery locked unless the complete proof gate passes.
+
+**Acceptance:** the visible candidate is genuinely generated during a recorded Codex run, touches only permitted files, fails before, passes after, and does not modify the source fixture.
+
+## 4. Record, replay, and hybrid reliability
+
+- Put every GPT and Codex call behind one recorder interface.
+- Persist run-scoped events as JSONL with inter-event timing.
+- Record at least three known-good complete runs.
+- Replay uses the same SSE/UI path as live mode.
+- Hybrid mode applies per-stage timeouts and resumes from the last completed stage without duplicating events.
+- Redact secrets, raw auth data, and machine paths before writing recordings.
+
+```env
+ATLAS_MODE=record  # create known-good artifacts
+ATLAS_MODE=replay  # judge/local default
+ATLAS_MODE=hybrid  # live hosted demo with fallback
+```
+
+**Acceptance:** replay completes 10/10 consecutive runs with no API key and inside the narrated video budget.
+
+## 5. Supabase Engineering Memory setup
+
+Supabase is optional for local/replay use and enabled for the hosted demo only after credential rotation.
+
+### Apply schema
+
+- Review `supabase/migrations/202607190001_atlas_memory.sql`.
+- Apply it through the Supabase CLI or dashboard SQL Editor.
+- Verify RLS is enabled on every table.
+- Verify no anonymous write policy exists.
+- Do not use the database password in application runtime configuration.
+
+### Server environment
+
+```env
+ATLAS_STORAGE=supabase
+SUPABASE_URL=SET_IN_HOST
+SUPABASE_ANON_KEY=SET_IN_HOST
+SUPABASE_SERVICE_ROLE_KEY=SET_SERVER_ONLY
+```
+
+### Implement storage adapters
+
+- Define the `AtlasStore` interface.
+- Keep the existing bounded memory implementation.
+- Add a server-only Supabase adapter.
+- Persist event batches asynchronously.
+- Persist incident, evidence, patch, verification, approval, postmortem, and extracted memories.
+- Add one deterministic similar-incident lookup suitable for the demo.
+- Fall back immediately to memory on timeout/error and show “Memory running locally.”
+
+### Supabase gate
+
+- [ ] A completed run survives an Atlas process restart.
+- [ ] A later run retrieves one relevant prior memory.
+- [ ] Anonymous clients cannot write privileged rows.
+- [ ] Session A cannot read/mutate Session B through Atlas routes.
+- [ ] Disabling Supabase does not break the full workflow.
+
+## 6. Controlled hosted checkout-service
+
+### Target service
+
+Create a separate `demo-target` service with:
+
+- Healthy `v2.7.9` behavior.
+- Injured `v2.8.0` cache namespace behavior.
+- Verified repaired `v2.8.1` behavior.
+- `/health`, `/metrics`, checkout, release activation, and bounded traffic endpoints.
+- Run-scoped target state and cleanup.
+
+### Synthetic traffic
+
+- Generate actual bounded checkout requests.
+- Measure latency, errors, and cache misses from those requests.
+- Label all traffic and resulting telemetry synthetic.
+- Stop traffic automatically when a run expires.
+
+### Network and safety
+
+- Host Atlas and the target as separate long-lived containers.
+- Put target control endpoints on the host's private network.
+- Authenticate internal control calls with a server-only secret.
+- Accept no arbitrary repository, image, command, or package input.
+- Rate-limit public scenario starts.
+
+### Hosted-target gate
+
+- [ ] Healthy target does not trigger an incident.
+- [ ] Activating `v2.8.0` creates measured degradation.
+- [ ] Target disconnection produces an explicit disconnected state.
+- [ ] Patched activation creates measured recovery.
+- [ ] Atlas says “stable again” only after healthy measurements arrive.
+
+## 7. Container and hosting setup
+
+- Add a production Dockerfile for Atlas.
+- Add a production Dockerfile for `demo-target`.
+- Pin Node and dependency versions.
+- Configure health checks and restart policies.
+- Configure Atlas and target private networking.
+- Configure hosted environment variables in the platform secret manager.
+- Set resource, timeout, and concurrency limits for temporary patch workspaces.
+- Deploy the target first, then Atlas.
+- Run migrations before enabling `ATLAS_STORAGE=supabase`.
+- Never deploy the full Atlas process to serverless infrastructure.
+
+**Acceptance:** a clean-browser judge can open the public URL, receives an isolated run, and completes the workflow without credentials or setup.
+
+## 8. Automated and manual final tests
+
+### Automated minimum
+
+- Unit: run ID validation, deterministic metrics, detector thresholds, schemas, proof gate.
+- Integration: API action → run-scoped bus → SSE event history.
+- Isolation: deploy/reset two simultaneous runs with no leakage.
+- Verifier: failure before, pass after, original fixture unchanged.
+- Storage: memory/Supabase contract tests and outage fallback.
+- E2E: complete replay from deploy to postmortem.
+
+### Manual matrix
+
+Execute every checklist in [17_HOSTED_DEMO_AND_TESTING.md](17_HOSTED_DEMO_AND_TESTING.md), including:
+
+- 10/10 replay runs.
+- Two-browser isolation.
+- Clean clone under five minutes.
+- Hosted measured injury and recovery.
+- Supabase restart persistence and outage fallback.
+- OpenAI timeout fallback.
+- Codex failure keeps recovery locked.
+- SSE reconnect restores only the caller's run.
+- Secret scan over files and Git history.
+
+## 9. Three-minute demo preparation
+
+Use [09_DEMO_SCRIPT.md](09_DEMO_SCRIPT.md) as the timing authority.
+
+- Record at 1280×800 or another clear 16:10 viewport.
+- Use the hosted hybrid run only after recording a known-good fallback.
+- Keep a complete replay video as insurance.
+- Show the system body and voice, measured injury, evidence timeline, TimeShift, Codex diff, red/green proof, approval, measured recovery, and memory.
+- Voiceover must explicitly explain how GPT-5.6 and Codex are used.
+- Do not show secrets, dashboards containing keys, terminal history, or misleading enterprise claims.
+- Keep final YouTube video under three minutes and public.
+
+## 10. Submission setup
+
+- Freeze features before final recording.
+- Complete README setup, supported platforms, hosted URL, sample-data explanation, and real-vs-seeded table.
+- Add screenshots and exported architecture diagram.
+- Verify repository is public with MIT license, or share private access with required judge accounts.
+- Run `/feedback` in the primary Codex build task and save its session ID.
+- Fill Devpost category, description, video, repository, hosted URL, and session ID.
+- Submit by the internal 3:00 PM PT target, leaving two hours of buffer.
+- Reopen the submitted entry and verify every URL from a signed-out browser.
+
+## 11. Final go/no-go gate
+
+### Required to submit
+
+- [ ] Complete replay works from a clean clone without credentials.
+- [ ] GPT-5.6 and Codex usage shown honestly in the product/video.
+- [ ] Real incident-derived red/green verification.
+- [ ] Recovery remains approval-gated and rollback-free.
+- [ ] Every causal claim shown in the video links to evidence.
+- [ ] Synthetic telemetry is labelled.
+- [ ] No secrets in repository or media.
+- [ ] Video, repository, README, `/feedback` ID, and submission form are complete.
+
+### Required for the hosted claim
+
+- [ ] Controlled target receives real synthetic requests.
+- [ ] Degradation and recovery are measured from the target.
+- [ ] Concurrent judge runs are isolated.
+- [ ] Hosted URL works from a clean browser.
+
+### Required for the persistent-memory claim
+
+- [ ] Supabase adapter is connected after credential rotation.
+- [ ] Completed memory survives restart.
+- [ ] Similar prior incident is retrieved in the UI.
+- [ ] Database outage demonstrably falls back to memory.
+
+If a claim's gate is not satisfied, remove that claim from the video and submission rather than presenting planned architecture as implemented.
