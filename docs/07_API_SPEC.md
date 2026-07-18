@@ -2,6 +2,8 @@
 
 ## HTTP endpoints
 
+Every request is scoped by an opaque browser run ID (`?run=<id>`; `x-atlas-run-id` is also accepted for non-EventSource clients). The SSE stream, actions, history, and reset operate only on that run.
+
 | Method | Path | Body | Returns | Notes |
 |---|---|---|---|---|
 | POST | `/api/deploy` | `{scenarioId: "flag-rollout"}` | `{deployId}` | Starts virtual clock + scenario |
@@ -75,5 +77,6 @@ PatchSummary       { filesChanged: string[]; testNames: string[];
 
 - SSE responses set `Content-Type: text/event-stream`, `Cache-Control: no-cache`, immediate flush, 15s heartbeat comments.
 - Every event carries a monotonically increasing `seq` and `ts` (added by the bus) — recordings preserve inter-event timing for realistic replay.
+- Event IDs and sequences are monotonic within a run. Different browser runs never share an emitter or event log.
 - Evidence refs are resolvable by the UI: `commit` → diff drawer (real `git show`), `metric_window` → chart region highlight, `log` → log excerpt drawer, `flag_event` → flight-recorder entry.
 - All agent outputs are validated against zod schemas server-side; invalid output → one retry with validation error appended → fall back to recording.

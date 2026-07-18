@@ -1,22 +1,53 @@
 import { EventEmitter } from "node:events";
 import type { AtlasEvent, EventKind } from "@/lib/events";
 
-const emitter = new EventEmitter();
-emitter.setMaxListeners(100);
-let sequence = 0;
-const log: AtlasEvent[] = [];
+type RunState = {
+  emitter: EventEmitter;
+  sequence: number;
+  log: AtlasEvent[];
+  touchedAt: number;
+};
 
-export function emit(type: EventKind, payload: Record<string, unknown> = {}) {
-  const event: AtlasEvent = { id: `atlas-${++sequence}`, type, ts: Date.now(), payload };
-  log.push(event);
-  emitter.emit("atlas", event);
+const runs = new Map<string, RunState>();
+const MAX_RUNS = 100;
+const RUN_TTL_MS = 2 * 60 * 60 * 1000;
+
+function pruneRuns() {
+  const now = Date.now();
+  for (const [runId, state] of runs) {
+    if (now - state.touchedAt > RUN_TTL_MS) runs.delete(runId);
+  }
+  if (runs.size < MAX_RUNS) return;
+  const oldest = [...runs.entries()].sort((a, b) => a[1].touchedAt - b[1].touchedAt)[0];
+  if (oldest) runs.delete(oldest[0]);
+}
+
+function stateFor(runId: string) {
+  let state = runs.get(runId);
+  if (!state) {
+    pruneRuns();
+    const emitter = new EventEmitter();
+    emitter.setMaxListeners(20);
+    state = { emitter, sequence: 0, log: [], touchedAt: Date.now() };
+    runs.set(runId, state);
+  }
+  state.touchedAt = Date.now();
+  return state;
+}
+
+export function emit(runId: string, type: EventKind, payload: Record<string, unknown> = {}) {
+  const state = stateFor(runId);
+  const event: AtlasEvent = { id: `${runId}-${++state.sequence}`, type, ts: Date.now(), payload };
+  state.log.push(event);
+  state.emitter.emit("atlas", event);
   return event;
 }
 
-export function subscribe(listener: (event: AtlasEvent) => void) {
-  emitter.on("atlas", listener);
-  return () => emitter.off("atlas", listener);
+export function subscribe(runId: string, listener: (event: AtlasEvent) => void) {
+  const state = stateFor(runId);
+  state.emitter.on("atlas", listener);
+  return () => state.emitter.off("atlas", listener);
 }
 
-export function history() { return [...log]; }
-export function resetBus() { log.splice(0); sequence = 0; }
+export function history(runId: string) { return [...stateFor(runId).log]; }
+export function resetBus(runId: string) { runs.delete(runId); }

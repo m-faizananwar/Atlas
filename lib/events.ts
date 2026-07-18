@@ -4,6 +4,7 @@ export type EventKind =
   | "flight.event"
   | "metrics.tick"
   | "incident.detected"
+  | "atlas.voice"
   | "agent.started"
   | "agent.step"
   | "timeline.updated"
@@ -20,6 +21,11 @@ export type AtlasEvent = {
   type: EventKind;
   ts: number;
   payload: Record<string, unknown>;
+};
+
+export type AtlasVoice = {
+  message: string;
+  tone: "calm" | "pain" | "thinking" | "request" | "recovered";
 };
 
 export type FlightEvent = {

@@ -1,2 +1,3 @@
 import { runRecovery } from "@/lib/scenario";
-export async function POST() { void runRecovery(); return Response.json({ ok: true }); }
+import { runIdFromRequest } from "@/lib/run";
+export async function POST(request: Request) { const runId = runIdFromRequest(request); void runRecovery(runId); return Response.json({ ok: true, runId }); }

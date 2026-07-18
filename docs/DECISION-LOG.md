@@ -47,3 +47,15 @@
 **Decision:** Atlas exposes no rollback action in the hackathon product. Recovery requires a red-to-green verification result and an explicit human approval before a patched redeploy.
 
 **Reason:** One forward-recovery path is clearer in the three-minute story, makes ProofPatch the actual gate rather than an optional decoration, and avoids unsafe or misleading automatic operational behavior. Competitor research may still discuss rollback products as prior art; Atlas itself does not execute rollback.
+
+## 2026-07-19 — Concurrent judge isolation without accounts
+
+**Decision:** Each browser creates an opaque run ID. The server stores a separate event emitter, sequence, and event log in a TTL- and size-bounded `Map<runId, RunState>`.
+
+**Reason:** Judges running their own clone are naturally isolated, while judges sharing a hosted demo must not receive or reset another person's events. Accounts and a database are unnecessary for this boundary and would add friction to the judge path.
+
+## 2026-07-19 — Atlas has an evidence-grounded system persona
+
+**Decision:** Present Atlas as the software system's observable body and voice: senses, nervous system, brain, memory, immune response, and approval-locked hands. Voice messages are generated only from typed events and evidence.
+
+**Reason:** This makes autonomy legible and emotionally memorable while preserving technical trust. The persona may describe measured pain and request permission; it may not fabricate emotions, claim unsupported causality, or bypass human approval.

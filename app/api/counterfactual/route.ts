@@ -1,2 +1,3 @@
 import { runCounterfactual } from "@/lib/scenario";
-export async function POST() { void runCounterfactual(); return Response.json({ ok: true, runId: "timeshift-0719" }); }
+import { runIdFromRequest } from "@/lib/run";
+export async function POST(request: Request) { const runId = runIdFromRequest(request); void runCounterfactual(runId); return Response.json({ ok: true, counterfactualId: "timeshift-0719", runId }); }

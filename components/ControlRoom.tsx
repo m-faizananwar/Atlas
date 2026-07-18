@@ -13,7 +13,7 @@ import {
   Sparkles,
   TriangleAlert,
 } from "lucide-react";
-import type { AtlasEvent, FlightEvent } from "@/lib/events";
+import type { AtlasEvent, AtlasVoice, FlightEvent } from "@/lib/events";
 import { initialFlight, timelineNodes } from "@/lib/events";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -24,8 +24,6 @@ import { cn } from "@/lib/utils";
 type Health = "READY" | "DEPLOYING" | "DEGRADED" | "RECOVERED";
 type Tone = "signal" | "warn" | "fail" | "ok";
 
-const post = (path: string) => fetch(path, { method: "POST" });
-
 const NAV = [
   { name: "Deployments", icon: Boxes },
   { name: "Incidents", icon: TriangleAlert },
@@ -34,6 +32,7 @@ const NAV = [
 ];
 
 export function ControlRoom() {
+  const [runId, setRunId] = useState<string | null>(null);
   const [health, setHealth] = useState<Health>("READY");
   const [flight, setFlight] = useState<FlightEvent[]>(initialFlight);
   const [steps, setSteps] = useState<string[]>([]);
@@ -45,9 +44,21 @@ export function ControlRoom() {
   const [terminal, setTerminal] = useState<string[]>([]);
   const [postmortem, setPostmortem] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [voice, setVoice] = useState<AtlasVoice>({
+    tone: "calm",
+    message: "I’m awake. My senses are online and my hands are approval-locked.",
+  });
 
   useEffect(() => {
-    const stream = new EventSource("/api/stream");
+    const existing = window.sessionStorage.getItem("atlas-run-id");
+    const id = existing ?? crypto.randomUUID().replaceAll("-", "");
+    window.sessionStorage.setItem("atlas-run-id", id);
+    setRunId(id);
+  }, []);
+
+  useEffect(() => {
+    if (!runId) return;
+    const stream = new EventSource(`/api/stream?run=${encodeURIComponent(runId)}`);
     stream.onmessage = (message) => {
       const event = JSON.parse(message.data) as AtlasEvent;
       switch (event.type) {
@@ -61,6 +72,9 @@ export function ControlRoom() {
         case "incident.detected":
           setHealth("DEGRADED");
           setBusy(null);
+          break;
+        case "atlas.voice":
+          setVoice(event.payload as unknown as AtlasVoice);
           break;
         case "agent.step":
           setSteps((old) => [...old, String(event.payload.text)]);
@@ -95,7 +109,7 @@ export function ControlRoom() {
       }
     };
     return () => stream.close();
-  }, []);
+  }, [runId]);
 
   const metrics = useMemo(() => {
     if (health === "DEGRADED") {
@@ -135,12 +149,14 @@ export function ControlRoom() {
   }, [health, recovered]);
 
   async function act(path: string, key: string) {
+    if (!runId) return;
     setBusy(key);
-    await post(path);
+    await fetch(`${path}?run=${encodeURIComponent(runId)}`, { method: "POST" });
   }
 
   async function reset() {
-    await post("/api/demo/reset");
+    if (!runId) return;
+    await fetch(`/api/demo/reset?run=${encodeURIComponent(runId)}`, { method: "POST" });
     window.location.reload();
   }
 
@@ -157,16 +173,16 @@ export function ControlRoom() {
   return (
     <div className="flex min-h-screen">
       {/* Sidebar */}
-      <aside className="border-border/60 bg-card/40 hidden w-56 shrink-0 flex-col border-r p-4 backdrop-blur-sm lg:flex">
-        <Link
-          href="/"
-          className="flex items-baseline gap-1.5 px-2 pb-8 font-bold tracking-tight"
-        >
-          <span className="text-signal text-lg leading-none">✦</span>
-          <span className="text-[15px]">atlas</span>
-          <span className="text-muted-foreground/60 font-mono text-[10px]">/ 0.1</span>
-        </Link>
-        <Eyebrow className="px-2 pb-2">Control room</Eyebrow>
+      <aside className="border-border/60 bg-card/40 hidden w-[220px] shrink-0 flex-col border-r backdrop-blur-sm lg:flex">
+        <div className="border-border/60 flex h-14 items-center border-b px-4">
+          <Link href="/" className="flex items-baseline gap-1.5 tracking-tight">
+            <span className="text-signal text-lg leading-none">✦</span>
+            <span className="font-display text-[15px] font-semibold">atlas</span>
+            <span className="text-muted-foreground/60 font-mono text-[10px]">/ 0.1</span>
+          </Link>
+        </div>
+        <nav className="flex-1 space-y-0.5 p-2">
+        <Eyebrow className="px-3 pt-2 pb-2">Control room</Eyebrow>
         {NAV.map((item, i) => (
           <button
             key={item.name}
@@ -184,7 +200,8 @@ export function ControlRoom() {
             )}
           </button>
         ))}
-        <div className="mt-auto space-y-3">
+        </nav>
+        <div className="border-border/60 space-y-3 border-t p-3">
           <div className="border-warn/25 bg-warn/[0.06] flex items-center gap-2 rounded-md border px-2.5 py-2">
             <Dot tone="warn" />
             <span className="text-warn font-mono text-[10px] tracking-wider">
@@ -194,11 +211,11 @@ export function ControlRoom() {
           </div>
           <div className="border-border/60 flex items-center gap-2.5 border-t pt-3">
             <div className="bg-warn text-background grid size-7 place-items-center rounded-full font-mono text-[10px] font-bold">
-              FA
+              YOU
             </div>
             <div className="leading-tight">
-              <p className="text-[12px] font-medium">Faizan</p>
-              <p className="text-muted-foreground font-mono text-[10px]">operator</p>
+              <p className="text-[12px] font-medium">Current session</p>
+              <p className="text-muted-foreground font-mono text-[9px]">{runId ? runId.slice(0, 8) : "connecting"}</p>
             </div>
           </div>
         </div>
@@ -209,7 +226,7 @@ export function ControlRoom() {
         <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div>
             <Eyebrow>Project / checkout-service</Eyebrow>
-            <h1 className="mt-1.5 text-2xl font-semibold tracking-tight">
+            <h1 className="font-display mt-1.5 text-2xl font-semibold tracking-tight">
               Deployment control room
             </h1>
           </div>
@@ -229,7 +246,7 @@ export function ControlRoom() {
         >
           <div className="min-w-64 flex-1">
             <Eyebrow className="text-signal">Active release</Eyebrow>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight">
+            <h2 className="font-display mt-2 text-xl font-semibold tracking-tight">
               v2.8.0 <span className="text-muted-foreground">·</span> Checkout cache
               migration
             </h2>
@@ -286,6 +303,39 @@ export function ControlRoom() {
           SYNTHETIC TELEMETRY · Evidence and system behavior are seeded for a
           reproducible, no-key demo.
         </p>
+
+        <div className="mb-5 grid gap-3 xl:grid-cols-[1.15fr_0.85fr]">
+          <Card
+            className={cn(
+              "animate-rise flex items-start gap-4 p-4",
+              voice.tone === "pain" && "border-fail/40 bg-fail/[0.06]",
+              voice.tone === "recovered" && "border-ok/40 bg-ok/[0.06]",
+              voice.tone === "request" && "border-warn/40 bg-warn/[0.06]"
+            )}
+          >
+            <div className="bg-signal/10 text-signal grid size-9 shrink-0 place-items-center rounded-full">
+              <Sparkles className="size-4" />
+            </div>
+            <div>
+              <Eyebrow>Atlas voice / evidence-grounded</Eyebrow>
+              <p className="mt-2 text-[13px] leading-relaxed">“{voice.message}”</p>
+            </div>
+          </Card>
+          <Card className="p-4">
+            <div className="flex items-center justify-between gap-3">
+              <Eyebrow>System body</Eyebrow>
+              <span className="text-muted-foreground font-mono text-[9px]">ISOLATED RUN</span>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-[10px] sm:grid-cols-3 xl:grid-cols-2">
+              <BodyPart label="Senses" state={health === "DEGRADED" ? "pain detected" : "online"} tone={health === "DEGRADED" ? "fail" : "ok"} />
+              <BodyPart label="Nervous system" state="streaming" tone="signal" />
+              <BodyPart label="Brain" state={busy ? "active" : "watching"} tone={busy ? "warn" : "signal"} />
+              <BodyPart label="Memory" state="recording" tone="signal" />
+              <BodyPart label="Immune system" state={verification === "passed" ? "proof ready" : "standby"} tone={verification === "passed" ? "ok" : "signal"} />
+              <BodyPart label="Hands" state="approval locked" tone="warn" />
+            </div>
+          </Card>
+        </div>
 
         {/* Signals */}
         <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -565,6 +615,16 @@ function toneOf(tone: string): Tone {
   return "ok";
 }
 
+function BodyPart({ label, state, tone }: { label: string; state: string; tone: Tone }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Dot tone={tone} />
+      <span className="text-foreground/80">{label}</span>
+      <span className="text-muted-foreground ml-auto">{state}</span>
+    </div>
+  );
+}
+
 function Signal({
   label,
   value,
@@ -636,7 +696,7 @@ function Panel({
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
           <Eyebrow>{eyebrow}</Eyebrow>
-          <h3 className="mt-1.5 text-base font-semibold tracking-tight">{title}</h3>
+          <h3 className="font-display mt-1.5 text-base font-semibold tracking-tight">{title}</h3>
         </div>
         {badge && <Badge tone="signal">{badge}</Badge>}
       </div>
