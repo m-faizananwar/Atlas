@@ -24,10 +24,11 @@ Last reviewed: 2026-07-18. Deadline: **Jul 21, 5:00 PM PT** (Jul 22, 5:00 AM GMT
 5. Recovery + auto-postmortem
 6. Record/replay demo mode (no-API-key judge experience)
 7. Beautiful UI (prototype's control-room aesthetic)
+8. Hosted judge path: Atlas supervises our controlled `checkout-service` target receiving synthetic traffic; each judge gets an isolated run.
 
 ## Nice-to-have (only if ahead of schedule)
 
-Release Commander live call (else static risk card) · free-text counterfactuals · architecture graph · eval fixture harness · Agents SDK tracing screenshots in README.
+Supabase-backed cross-run Engineering Memory (memory fallback remains mandatory) · Release Commander live call (else static risk card) · free-text counterfactuals · architecture graph · eval fixture harness · Agents SDK tracing screenshots in README.
 
 ## Explicitly NOT building
 
@@ -54,6 +55,8 @@ Auth, billing, orgs, settings, permissions, mobile, real GitHub App, real observ
 | `/feedback` session unrepresentative | Med | Do the bulk of the build in ONE long Codex session from Day 1 |
 | Demo overruns 3:00 | Med | Rehearse ≥5×; counterfactual beat is skippable live |
 | Devpost/upload failures at deadline | Low | Submit by 3:00 PM PT, 2h buffer |
+| Hosted target or Supabase is unavailable | Med | Local replay remains a complete judge path; Atlas event streaming never depends on Supabase |
+| Public sandbox is abused | Med | Fixed fixture only, per-run temp workspace, command allowlist, limits, TTL cleanup, no arbitrary repo input |
 
 ## Codex discipline (submission-critical)
 

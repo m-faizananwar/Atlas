@@ -59,3 +59,9 @@
 **Decision:** Present Atlas as the software system's observable body and voice: senses, nervous system, brain, memory, immune response, and approval-locked hands. Voice messages are generated only from typed events and evidence.
 
 **Reason:** This makes autonomy legible and emotionally memorable while preserving technical trust. The persona may describe measured pain and request permission; it may not fabricate emotions, claim unsupported causality, or bypass human approval.
+
+## 2026-07-19 — Hosted controlled target and optional Supabase memory
+
+**Decision:** The final hosted judge path supervises an Atlas-owned `checkout-service` receiving bounded synthetic traffic. Supabase persists Engineering Memory through an optional server-side `AtlasStore`; bounded memory remains the zero-credential default and SSE critical path.
+
+**Reason:** A measured failure in a real hosted target is stronger than a browser-only animation, while using an enterprise's production environment would be unsafe and non-reproducible. Persistent memory supports the living-system thesis only when the demo retrieves a relevant prior incident. Database availability must never determine whether a judge can complete the workflow.
