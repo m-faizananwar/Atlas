@@ -23,7 +23,7 @@ observe → detect pain → investigate → evidence-linked cause → TimeShift
 → patched redeploy → measured recovery → Engineering Memory
 ```
 
-The repository currently contains a polished landing page, a fail-closed private workspace architecture, a runnable no-login deterministic evaluation sandbox, and compiled live GPT-5.6/Codex adapters. Remote auth still requires a run with rotated credentials and applied migrations. The live AI adapters also require a credentialed insurance run; the hosted target is not yet implemented.
+The repository currently contains a polished landing page, a fail-closed private workspace with persistent local accounts, a runnable no-login deterministic evaluation sandbox, and compiled live GPT-5.6/Codex adapters. The workspace now includes functional deployment, incident, repository, memory, settings, and control-room surfaces. Remote Supabase auth still requires a run with rotated credentials and applied migrations. The live AI adapters also require a credentialed insurance run; the hosted target is not yet implemented.
 
 ## 2. Problem and audience
 
@@ -90,7 +90,8 @@ The run-scoped event log is the single source of truth. Scenario events, agent o
 judge browser
   └─ Atlas: long-lived Next.js container
        ├─ public judge sandbox at /demo
-       ├─ Supabase Auth + protected /app workspace
+       ├─ persistent SQLite auth locally / Supabase Auth when configured
+       ├─ protected /app workspace and operational pages
        ├─ API actions + run-scoped SSE
        ├─ bounded Map<runId, RunState>
        ├─ GPT-5.6 Agents SDK graph
@@ -108,7 +109,8 @@ Each browser creates an opaque run ID. Every action, event log, SSE subscription
 
 ### Storage
 
-- Supabase Auth provides account identity and cookie-backed sessions for `/app`.
+- Persistent SQLite identity provides zero-setup local accounts using scrypt password hashes, token-hashed sessions, and HttpOnly cookies.
+- Supabase Auth provides hosted account identity and cookie-backed sessions for `/app` when configured.
 - Supabase tables store profiles, workspaces, memberships, and project metadata under RLS.
 - Live event delivery remains in memory for latency and reliability.
 - `ATLAS_STORAGE=memory` is the no-credential judge/local default.
@@ -140,7 +142,7 @@ Atlas offers no rollback action. Recovery requires:
 | Repair | `@openai/codex-sdk` 0.144.6 in a scoped writable sandbox |
 | Verification | Temporary fixture copy + real Node test execution |
 | Persistence | Memory adapter plus optional Supabase adapter |
-| Product identity | Supabase Auth SSR sessions plus RLS-protected workspaces/projects |
+| Product identity | Persistent SQLite local identity; Supabase Auth SSR sessions plus RLS-protected workspaces/projects when configured |
 | Hosted target | Separate long-lived controlled checkout-service container |
 | Source artifact | Public controlled fixture repository / optional PR |
 | Deployment | Container hosting; never serverless for the full Atlas process |
@@ -150,9 +152,13 @@ Atlas offers no rollback action. Recovery requires:
 ### Implemented and exercised
 
 - Next.js landing page at `/`, no-login control room at `/demo`, and protected product at `/app`.
-- Email/password signup, sign-in, password recovery/update, sign-out, and PKCE auth callback.
+- Persistent local email/password signup and sign-in, scrypt password hashing, token-hashed HttpOnly sessions, and server-side sign-out invalidation.
+- Supabase email/password signup, sign-in, password recovery/update, sign-out, and PKCE auth callback when configured.
 - Supabase SSR browser/server clients with cookie refresh and server-validated protected routes.
 - Professional workspace shell with account identity, workspace/project overview, and authenticated control-room entry.
+- Protected Overview, Deployments, Incidents, Repositories, Engineering Memory, and Settings routes with active navigation and responsive layout.
+- Persistent repository connection and workspace identity forms through the selected SQLite or Supabase provider.
+- Inspectable release ledger, incident evidence, proof gates, and Engineering Memory records.
 - Fail-closed workspace routing: missing configuration or session redirects both `/app` and `/app/control-room` to sign-in.
 - Workspace migration with profiles, workspaces, memberships, projects, RLS policies, and automatic starter-workspace provisioning.
 - Responsive control-room interface and design system.
@@ -212,9 +218,12 @@ Atlas offers no rollback action. Recovery requires:
 | Temporary sandbox after candidate | Pass observed |
 | Two judge run isolation | Pass: B received no A events |
 | Credential scan | No credentials found in repository at last check |
-| Account UI without Supabase | Pass: no fake/local session is created; submission reports account service unavailable |
-| `/app` without infrastructure | Pass: redirects to `/login` |
-| `/app/control-room` without infrastructure | Pass: redirects to `/login` |
+| Local signup/sign-in without Supabase | Pass: persistent SQLite account, workspace, and starter project created |
+| `/app` without a valid session | Pass: redirects to `/login` |
+| `/app/control-room` without a valid session | Pass: redirects to `/login` |
+| Authenticated workspace route audit | Pass: Overview, Deployments, Incidents, Repositories, Memory, Settings, and control room rendered |
+| Repository connection | Pass: validated GitHub URL persisted and appeared immediately |
+| Workspace settings | Pass: operator and workspace names persisted and appeared across the shell |
 | Guest `/demo` without account | Pass: remains available and isolated |
 | Supabase remote connection | Intentionally not attempted; exposed credentials require rotation |
 | Recovery before proof | Rejected with HTTP 409 |
