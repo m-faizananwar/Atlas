@@ -24,9 +24,9 @@
 │  └──────┬──────┘   └──────────────────┘   ┌─────────▼─────────┐  │
 │         │                                  │  ProofPatch/Verify│  │
 │  ┌──────▼──────┐   ┌──────────────────┐   │  (@openai/codex-  │  │
-│  │  SQLite /    │   │  fixtures/       │◄──│   sdk, sandboxed) │  │
-│  │  in-memory   │   │  checkout-service│   └───────────────────┘  │
-│  │  store       │   │  (REAL git repo) │                          │
+│  │  In-memory   │   │  fixtures/       │◄──│   sdk, sandboxed) │  │
+│  │  event log + │   │  checkout-service│   └───────────────────┘  │
+│  │  JSON/MD     │   │  (REAL git repo) │                          │
 │  └─────────────┘   └──────────────────┘                          │
 └──────────────────────────────┬────────────────────────────────────┘
                                │ HTTPS
@@ -53,7 +53,7 @@ atlas/
 │       ├── investigate/route.ts
 │       ├── counterfactual/route.ts
 │       ├── patch/route.ts        # Codex patch+verify pipeline
-│       └── rollback/route.ts
+│       └── recover/route.ts       # approved patched redeploy only
 ├── components/                   # AgentFeed, MetricChart, TimelineCard,
 │                                 # DiffViewer, EvidenceChip, ...
 ├── lib/
@@ -82,7 +82,7 @@ atlas/
 4. `POST /api/investigate` → Agents SDK streamed run; every tool call / delta / handoff → bus → SSE → UI feed + timeline.
 5. Optional `POST /api/counterfactual` → TimeShift agent + paired counterfactual series.
 6. `POST /api/patch` → Codex thread edits `fixtures/checkout-service`; file-change events stream; Verifier resumes thread + runs real vitest; `patch.ready` + `verify.result`.
-7. `POST /api/rollback {apply:true}` → engine switches metric generation to recovered mode; `scenario.recovered`.
+7. `POST /api/recover {apply:true}` after verification + explicit approval → engine switches metric generation to recovered mode; `scenario.recovered`.
 8. Postmortem Writer streams `postmortem.delta`; document persisted to store.
 
 ## Key invariants

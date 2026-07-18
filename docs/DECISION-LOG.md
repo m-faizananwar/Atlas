@@ -18,7 +18,7 @@
 
 ## 2026-07-18 — Stack
 
-**Decision:** Single Next.js 15 App Router app, TypeScript, OpenAI Agents SDK (TS) for orchestration, `@openai/codex-sdk` for in-product patch generation, SSE transport, shadcn/ui, SQLite/in-memory, run locally via `next start`. Record/replay middleware from day 1 (`ATLAS_MODE=live|replay|hybrid`).
+**Decision:** Single Next.js 15 App Router app, TypeScript, OpenAI Agents SDK (TS) for orchestration, `@openai/codex-sdk` for in-product patch generation, SSE transport, shadcn/ui, no database (in-memory event log + JSON/Markdown artifacts), run locally via `next start`. Record/replay middleware from day 1 (`ATLAS_MODE=live|replay|hybrid`).
 
 **Reason:** One process = fewest demo-day failure modes; Codex SDK requires a local long-lived Node process anyway; Agents SDK stream events map 1:1 to the investigation-feed UI; replay mode satisfies the "judges test without rebuilding" requirement with zero API key. Full rationale in [04_TECHNICAL_DESIGN.md](04_TECHNICAL_DESIGN.md).
 
@@ -41,3 +41,9 @@
 **Decision:** Ship the first runnable slice as a deterministic event-stream implementation before attaching live OpenAI runners.
 
 **Reason:** It makes the complete demo path available to a judge with no API key, validates the event-log architecture, and prevents the README/demo from overstating prototype behavior. Live Agents SDK and Codex SDK adapters must preserve the same validated event contracts and be recorded before they are described as live in the product.
+
+## 2026-07-19 — Recovery path: verified patched redeploy only
+
+**Decision:** Atlas exposes no rollback action in the hackathon product. Recovery requires a red-to-green verification result and an explicit human approval before a patched redeploy.
+
+**Reason:** One forward-recovery path is clearer in the three-minute story, makes ProofPatch the actual gate rather than an optional decoration, and avoids unsafe or misleading automatic operational behavior. Competitor research may still discuss rollback products as prior art; Atlas itself does not execute rollback.

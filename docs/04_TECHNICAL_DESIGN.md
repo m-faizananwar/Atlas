@@ -22,7 +22,7 @@ A **single Next.js 15 App Router app** (one process, one language, TypeScript ev
 | Orchestration | `@openai/agents` (TS Agents SDK) with handoffs + `stream: true` | `run_item_stream_event`s (tool_called, tool_output, handoff_occurred) map 1:1 onto the live investigation feed. Built-in tracing dashboard = extra judge evidence of real multi-agent work. |
 | Codegen | `@openai/codex-sdk`: `startThread({workingDirectory: FIXTURE_REPO, sandboxMode: "workspace-write"})`, `thread.runStreamed(prompt)`, `outputSchema` for the machine-readable patch summary, thread resume for the Verifier | Real agentic patching with streamed file-change events. Docs explicitly bless embedding Codex in CI/internal tools — our use is legitimate, not a hack. |
 | Transport | SSE (`ReadableStream` route handler + in-process EventEmitter bus) | One `EventSource`, auto-reconnect, trivially replayable. No WebSocket server to babysit. |
-| Storage | SQLite via `better-sqlite3` (or in-memory + JSON files if time-tight) | Only incidents/postmortems/recordings. State resets are a *feature* for demos. |
+| Storage | No database: in-memory event log + JSON/Markdown artifacts | One operator and one scenario need no query or concurrency layer; state reset is a feature and committed artifacts are judge-readable. |
 | UI | shadcn/ui + Tailwind, dark theme (visual system from `/prototype`) | Fastest credible ops-console look. |
 | Charts | shadcn charts (Recharts) — area charts with `ReferenceLine` deploy/flag markers | The "chart heals itself" recovery moment. |
 | Diff view | `react-diff-viewer-continued` or Shiki unified diff | Patch reveal moment. |

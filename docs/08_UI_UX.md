@@ -42,7 +42,7 @@ Design language already prototyped in [`/prototype`](../prototype/index.html): d
 - Actions: **Approve patch** (primary) / Request changes (stub).
 
 ### S6 — Recovery
-- Two plan cards: Rollback vs Patched redeploy — steps, ETA, blast radius. Approve → progress steps replay → hero banner animates to RECOVERED (green) → metric tiles ease back to baseline.
+- One verified patched-redeploy plan — test proof, steps, ETA, and blast radius. Approve → progress steps replay → hero banner animates to RECOVERED (green) → metric tiles ease back to baseline. No automatic rollback control is exposed.
 
 ### S7 — Postmortem (Engineering Memory)
 - Rendered document: summary, impact window, causal chain (mini-timeline embed), "what would have prevented it" (from TimeShift), remediation, follow-ups. Evidence links throughout. **Copy as markdown**.

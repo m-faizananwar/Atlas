@@ -29,7 +29,7 @@ Deploy software. If something goes wrong:
 2. **Atlas reasons with evidence** — every causal claim links back to a commit, log line, metric window, or flag change. Claims are labeled *observed*, *inferred*, or *uncertain*.
 3. **Atlas explores alternate timelines** — "What if we never enabled the feature flag?" (TimeShift, our counterfactual replay).
 4. **Atlas generates a verified fix** — a narrowly scoped patch plus tests, executed against the seeded repo before it's ever shown as "ready" (ProofPatch).
-5. **Atlas prepares recovery** — rollback plan, blast-radius summary, one-click redeploy.
+5. **Atlas prepares recovery** — verified patch, blast-radius summary, and an approval-gated redeploy.
 6. **Atlas writes the postmortem** — before the incident channel has finished arguing.
 
 The engineer **supervises. Not debugs.**
@@ -56,7 +56,7 @@ Every task must trace back to one question: *does this make the deploy → incid
 
 1. **Evidence before confidence.** No causal claim without a linked source. Uncertainty is displayed, never hidden.
 2. **One repository deeply understood** beats ten shallow integrations.
-3. **Human approval before consequence.** Atlas proposes; the engineer approves patches, rollbacks, and deploys.
+3. **Human approval before consequence.** Atlas proposes; the engineer approves patches and deploys.
 4. **Synthetic telemetry is labeled synthetic.** We never pretend demo fixtures are real production data.
 5. **Make the AI visible.** Streaming investigation progress, agent handoffs, and Codex-generated patches are part of the product surface, not hidden plumbing.
 

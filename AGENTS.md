@@ -6,7 +6,9 @@ Atlas — the AI Operating System for Software Delivery. OpenAI Build Week 2026,
 
 ## Stack (decided — don't relitigate)
 
-Single Next.js 15 App Router app, TypeScript everywhere, `@openai/agents` (Agents SDK) for the multi-agent graph, `@openai/codex-sdk` for ProofPatch, SSE via route handler + in-process bus, shadcn/ui + Tailwind dark theme, SQLite (`better-sqlite3`) or in-memory. Run with `next start` locally — never serverless. Models: `gpt-5.6` for Investigator/TimeShift, `gpt-5.6-terra` elsewhere and during dev rehearsals.
+Single Next.js 15 App Router app, TypeScript everywhere, `@openai/agents` (Agents SDK) for the multi-agent graph, `@openai/codex-sdk` for ProofPatch, SSE via route handler + in-process bus, shadcn/ui + Tailwind dark theme, and **no database**: in-memory run state plus committed JSON/Markdown demo artifacts. Run with `next start` locally — never serverless. Models: `gpt-5.6` for Investigator/TimeShift, `gpt-5.6-terra` elsewhere and during dev rehearsals.
+
+Recovery has one product path: a human approves a verified patched redeploy. Atlas does not expose or automatically execute rollback.
 
 ## Working agreements
 

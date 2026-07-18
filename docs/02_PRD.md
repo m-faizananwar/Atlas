@@ -66,8 +66,8 @@
 - FR7.2 Generate tests that reproduce the failure, run patch + tests in a sandboxed checkout, capture pass/fail.
 - FR7.3 Present a PR-style review: diff, generated tests, sandbox run output, scope/blast-radius summary. Human must click Approve.
 
-### FR8 — Recovery (rollback / redeploy)
-- FR8.1 Offer rollback plan and patched-redeploy plan with blast radius.
+### FR8 — Recovery (verified patched redeploy)
+- FR8.1 Offer one verified patched-redeploy plan with blast radius and evidence.
 - FR8.2 On approval, replay recovery in the simulator; dashboard returns to HEALTHY.
 
 ### FR9 — Engineering Memory (postmortem)

@@ -46,7 +46,7 @@ Differentiation, **ordered by how well each claim survives adversarial research*
 2. **ProofPatch — the verification gate.** Narrow claim, stated precisely: test-first repair from a *written issue* is well established (SWE-bench grades on `FAIL_TO_PASS`; OpenHands, SapFix, Aardvark all do it). **Nobody derives the reproducing test from a production telemetry anomaly**, and nobody gates the redeploy on it.
 3. **Workflow continuity** — as *integration*, not invention. Every arc exists somewhere; nothing joins pre-deploy risk to counterfactual-verified recovery.
 4. **Evidence semantics:** causal claims are `observed`, `inferred`, or `uncertain`, and link to concrete evidence.
-5. **Supervised autonomy:** Atlas proposes; the engineer approves patches, rollbacks, and redeployments.
+5. **Supervised autonomy:** Atlas proposes; the engineer approves patches and verified redeployments.
 
 This is a defensible position—not a claim that no competitor has any of these individual capabilities. Three prior-art projects must be named in our own materials before a judge names them: **OpenAI Aardvark** (reproduce→patch→verify, from commits), the **Argo Rollouts self-healing demo** (deploy→rollback→agent PR→redeploy), and **Aurora** (investigate→PR→auto-postmortem).
 
@@ -58,7 +58,7 @@ This is a defensible position—not a claim that no competitor has any of these 
 
 > When a release degrades production, help me understand the causal chain, compare safe interventions, prove a narrow fix, and recover quickly without losing control.
 
-**Desired outcomes:** fewer tool switches; faster path from alert to a reviewable explanation; reproducible proof for a proposed fix; explicit approval and rollback boundaries; and a postmortem assembled from the incident record.
+**Desired outcomes:** fewer tool switches; faster path from alert to a reviewable explanation; reproducible proof for a proposed fix; explicit approval boundaries; and a postmortem assembled from the incident record.
 
 ## 5. The streamlined product flow
 
@@ -121,8 +121,8 @@ This is a defensible position—not a claim that no competitor has any of these 
 
 ### Stage 8 — Recovery
 
-**Input:** Verified patch, rollback option, and impact summary.  
-**Process:** Present rollback and patched-redeploy plans; simulate the selected recovery after approval.  
+**Input:** Verified patch and impact summary.
+**Process:** Present one patched-redeploy plan; execute the synthetic recovery only after explicit approval.
 **Output:** Recovered health, completed action trail, and remaining risks.  
 **Human gate:** No operational action executes without an explicit click.
 
@@ -156,7 +156,7 @@ The MVP is one control-room application, not a collection of separate dashboards
 - **Causal timeline:** observed/inferred/uncertain edges with evidence drawers.
 - **TimeShift branch:** real and alternate paths diverging at one intervention.
 - **ProofPatch review:** diff, regression test, verification output, blast radius, approval.
-- **Recovery panel:** rollback versus patched redeploy with tradeoffs.
+- **Recovery panel:** verified patched-redeploy plan, impact summary, and explicit approval gate.
 - **Postmortem view:** generated from the event record, exportable as Markdown.
 
 ## 8. Technical architecture
@@ -166,7 +166,7 @@ The MVP is one control-room application, not a collection of separate dashboards
 - Single Next.js App Router application running as a long-lived Node process.
 - TypeScript shared across UI, scenario engine, event contracts, and agent outputs.
 - SSE from the server to one client-side event reducer.
-- In-memory state for the first vertical slice; SQLite only if persistence materially helps.
+- No database for the hackathon build: in-memory event state plus committed JSON/Markdown artifacts.
 
 ### AI and coding agents
 
