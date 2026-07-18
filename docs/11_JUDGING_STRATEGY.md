@@ -37,9 +37,20 @@ What we show:
 
 Our differentiation script (backed by the competitive research):
 1. **The closed loop is the composition we can defend.** Sentry, Datadog, Resolve, Harness, incident.io, and others overlap substantially with individual stages. In the products reviewed, we did not find Atlas's exact risk → evidence → counterfactual → verified patch → supervised recovery → postmortem flow demonstrated as one unbroken workflow.
-2. **Verified fixes, not drafted fixes.** Failing test that reproduces the incident → patch → green run, all shown. Nobody ships this.
-3. **TimeShift counterfactual replay.** No shipping incident-response product lets you ask "what if we never enabled the flag?" and see the alternate timeline.
+2. **Incident-derived regression test as the gate.** The precise claim — do not broaden it: *no product derives a failing regression test from a production incident and proves it green as the gate on the fix.* Verification loops themselves are NOT novel as of July 2026 (see §Pre-empt below). Three qualifiers are load-bearing: the oracle is a **behavioral test**, not a static analyzer; the test is **new and incident-derived**, not the existing suite; red→green is **demonstrated**, not asserted.
+3. **TimeShift counterfactual replay.** The claim that survives cleanest. No shipping product lets an engineer point at a real production incident and ask "what if we hadn't enabled that flag." Claim *product* novelty, not *conceptual* novelty — counterfactual RCA is published research (NetCause, arXiv 2606.13543; Causal Agent Replay, arXiv 2606.08275) and a technical judge may know it.
 4. **Risk wired to investigation.** "We flagged this deploy HIGH risk pre-release — for exactly the reason that broke."
+
+## Pre-empt: name the prior art before a judge does
+
+Non-negotiable. Two of our original claims are refutable in one web search (see [COMPETITIVE-LANDSCAPE §F](COMPETITIVE-LANDSCAPE.md#f-second-research-pass-2026-07-19--prior-art-that-breaks-our-original-claims)).
+
+1. **OpenAI Aardvark / Codex Security** — reproduce-in-sandbox → Codex patch → re-verify. Our host shipped ProofPatch's epistemology 16 months ago. **Say it first:** "Aardvark proves exploitability from a commit; Atlas proves regression from a production incident signal."
+2. **Argo Rollouts self-healing demo** (FOSDEM/ArgoCon 2026, on YouTube) — deploy → LLM canary analysis → auto-rollback → RCA issue → coding agent → PR → redeploy. **Say it first:** "they never gate on a proven fix and never predict risk."
+3. **Aurora** (Apache-2.0) — investigate → PR → auto-postmortem from the reasoning trace. Our postmortem stage is our weakest novelty; it only differentiates because it contains a *verified* fix and a *counterfactual*.
+4. **SWE-bench grades on `FAIL_TO_PASS`.** Red→green is a benchmark metric, not an invention. Never imply otherwise.
+
+A "What already exists" slide that honestly marks five projects' coverage, then shows the two columns nobody fills, is far more persuasive than an unqualified novelty claim — and it is the only thing that survives a judge who knows this space.
 
 ## Anti-patterns to avoid (things that lose points)
 

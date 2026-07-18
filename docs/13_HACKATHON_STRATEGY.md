@@ -13,7 +13,7 @@ Last reviewed: 2026-07-18. Deadline: **Jul 21, 5:00 PM PT** (Jul 22, 5:00 AM GMT
 | Technological implementation | Codex embedded IN the product (patch generation) + app built WITH Codex; Agents SDK multi-agent graph; GPT-5.6 structured outputs; real sandboxed tests |
 | Design | One coherent loop with a start, progress, result, next action; streaming states; no spinners |
 | Potential impact | Specific persona + quantified pain, demonstrated (not asserted) end-to-end |
-| Quality of idea | The unclaimed closed loop + verified fixes + TimeShift counterfactual (see COMPETITIVE-LANDSCAPE) |
+| Quality of idea | TimeShift counterfactual (leads) + incident-derived regression test as the fix gate + the loop that connects them (see COMPETITIVE-LANDSCAPE §F for what is and isn't defensible) |
 
 ## Must-have (the demo IS the product)
 

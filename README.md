@@ -22,7 +22,9 @@ The engineer supervises. Not debugs.
 
 ## Why it's different
 
-The market already contains strong investigation, remediation, deployment-verification, and incident-management products. In the products we reviewed, we did not find one that demonstrates Atlas's entire supervised loop—release risk → evidence-backed investigation → counterfactual → verified patch → recovery → postmortem—as one continuous workflow. See the [canonical project blueprint](PROJECT_IDEA.md) and [competitive analysis](docs/COMPETITIVE-LANDSCAPE.md).
+Existing projects each close two or three arcs of this loop, and consistently miss the same two. The Argo Rollouts self-healing demos close deploy → detect → rollback → PR, but never gate on a proven fix and never predict risk. Aurora closes investigate → RCA → PR → postmortem, but never touches rollout state or verifies its patch. OpenAI's own Aardvark reproduces-then-patches — from a commit, never from production telemetry.
+
+Atlas closes all six arcs with a **verification gate between the fix and the redeploy**, and adds a counterfactual branch we could not find offered against a real incident anywhere. Test-first repair is well established *from written issues* (SWE-bench grades on it); deriving the reproducing test from a **production telemetry anomaly** is the part that isn't. Full prior-art accounting, including what refutes our earlier claims: [competitive analysis §F](docs/COMPETITIVE-LANDSCAPE.md) · [project blueprint](PROJECT_IDEA.md).
 
 ## Documentation
 

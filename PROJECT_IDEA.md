@@ -40,15 +40,15 @@ The crowded part of the market is “AI finds a likely root cause.” Atlas shou
 
 > A release should have one evidence graph and one supervised workflow from risk assessment through verified recovery. Every AI claim should be inspectable, every consequential action should require approval, and every proposed code fix should carry executable proof.
 
-The strongest differentiation found in current research is the combination of:
+Differentiation, **ordered by how well each claim survives adversarial research** (see [COMPETITIVE-LANDSCAPE §F](docs/COMPETITIVE-LANDSCAPE.md)):
 
-1. **Workflow continuity:** one watchable deploy-to-recovery loop rather than disconnected AI features.
-2. **TimeShift:** a counterfactual branch that asks which intervention would have prevented or reduced the incident.
-3. **ProofPatch:** a Codex-generated patch and regression test shown as failure before the patch and success after it.
+1. **TimeShift — counterfactual branch** asking which intervention would have prevented the incident. The claim that survives cleanest: no product runs counterfactual replay against a *real production incident timeline*. Antithesis does genuine counterfactual execution, but only inside its own pre-prod hypervisor. Claim *product* novelty, not *conceptual* — counterfactual RCA is published research.
+2. **ProofPatch — the verification gate.** Narrow claim, stated precisely: test-first repair from a *written issue* is well established (SWE-bench grades on `FAIL_TO_PASS`; OpenHands, SapFix, Aardvark all do it). **Nobody derives the reproducing test from a production telemetry anomaly**, and nobody gates the redeploy on it.
+3. **Workflow continuity** — as *integration*, not invention. Every arc exists somewhere; nothing joins pre-deploy risk to counterfactual-verified recovery.
 4. **Evidence semantics:** causal claims are `observed`, `inferred`, or `uncertain`, and link to concrete evidence.
 5. **Supervised autonomy:** Atlas proposes; the engineer approves patches, rollbacks, and redeployments.
 
-This is a defensible position—not a claim that no competitor has any of these individual capabilities.
+This is a defensible position—not a claim that no competitor has any of these individual capabilities. Three prior-art projects must be named in our own materials before a judge names them: **OpenAI Aardvark** (reproduce→patch→verify, from commits), the **Argo Rollouts self-healing demo** (deploy→rollback→agent PR→redeploy), and **Aurora** (investigate→PR→auto-postmortem).
 
 ## 4. Primary user and job to be done
 

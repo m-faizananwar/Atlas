@@ -39,7 +39,7 @@ insight, follow-ups. Sam copies it to the incident channel. Done.            ←
 
 ## The wow moments, ranked by judge impact
 
-1. **WOW #5 — red test → green test.** The AI *proved* its fix. Nobody else demos this.
+1. **WOW #5 — red test → green test.** The AI *proved* its fix — against a test derived from this incident, not a pre-existing suite or a static analyzer.
 2. **WOW #4 — TimeShift branch.** The alternate timeline drawing itself is the screenshot of the submission.
 3. **WOW #1 — the break.** Instant, visceral, sets up everything.
 4. **WOW #2 — timeline materializing.** "Watch the AI think" — the pattern judges love.

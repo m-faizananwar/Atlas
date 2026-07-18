@@ -4,7 +4,9 @@
 
 **Decision:** Build **Atlas** — the AI Operating System for Software Delivery — as the closed loop: deploy → risk prediction → anomaly → evidence-linked investigation → counterfactual (TimeShift) → verified fix (ProofPatch) → recovery → postmortem. TimeShift (the earlier working direction as a standalone product) becomes Atlas's signature counterfactual feature rather than the whole product.
 
-**Reason:** Competitive research across 22 products (see [COMPETITIVE-LANDSCAPE.md](COMPETITIVE-LANDSCAPE.md)) shows root-cause investigation alone is saturated (Resolve.ai, Datadog Bits, Traversal, etc.), but no product owns the full loop, verified fixes are unclaimed, and counterfactual replay in incident response doesn't exist. The closed loop is also the strongest fit for the "one story, 30-second comprehension" demo strategy.
+**Reason:** Competitive research across 22 products (see [COMPETITIVE-LANDSCAPE.md](COMPETITIVE-LANDSCAPE.md)) shows root-cause investigation alone is saturated (Resolve.ai, Datadog Bits, Traversal, etc.). The defensible positions are narrower: counterfactual incident replay (no commercial equivalent), an incident-derived regression test as the fix gate, and the loop connecting pre-deploy risk to post-incident remediation — which the market splits cleanly in two and nobody spans.
+
+**Revised 2026-07-19:** second research pass (see §F) found GitHub Agentic Autofix shipped 2026-07-10 with a real verification loop, and Metoro Guardian covers four stages. Claim wording tightened across docs; "nobody verifies fixes" is false and must never be said.
 
 **Status:** Active.
 

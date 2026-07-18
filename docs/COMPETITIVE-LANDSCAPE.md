@@ -308,3 +308,84 @@ Honorable mentions: `bits.md`-style repo config file for agent guidance → ours
 - Meta DRS: https://engineering.fb.com/2025/08/06/developer-tools/diff-risk-score-drs-ai-risk-aware-software-development-meta/
 - Digital.ai: https://digital.ai/products/intelligence/change-risk-prediction/
 - Antithesis: https://antithesis.com/ · https://antithesis.com/docs/resources/deterministic_simulation_testing/
+
+---
+
+# §F. Second research pass (2026-07-19) — prior art that breaks our original claims
+
+Three parallel adversarial passes were run specifically to **refute** our novelty claims. Two of the three were refuted as originally worded. This section is the corrected record. **Read this before writing any pitch copy or narration.**
+
+## F.1 The three claims, re-verdicted
+
+| Claim (as originally worded) | Verdict | Killed by |
+|---|---|---|
+| "Nobody demonstrates the full closed loop as one continuous workflow" | **REFUTED** | Argo Rollouts self-healing demo (F.2); Aurora (F.3) |
+| "Nobody ships a fix verified by a failing-test-turned-green" | **REFUTED in the general case** | SWE-bench grading protocol, OpenHands, Meta SapFix (2018), **OpenAI Aardvark** (F.4) |
+| "Nobody does counterfactual incident replay" | **SURVIVES** with the "real production incident" qualifier | Nearest: Antithesis multiverse debugging (its own sandbox only); Causely (model-based, not replay) |
+
+## F.2 ⚠️ The Argo Rollouts "Self-Healing Rollouts" demo — the loop claim killer
+
+Carlos Sanchez (Adobe) and Kevin Dubois (IBM) presented at **Devoxx BE 2025, FOSDEM 2026, and ArgoCon Europe 2026**, with a [YouTube recording](https://www.youtube.com/watch?v=ABjIUw7ojiU) and an official [`argoproj-labs/rollouts-plugin-metric-ai`](https://github.com/argoproj-labs/rollouts-plugin-metric-ai).
+
+Demonstrated loop: canary rollout → **LLM analyzes stable-vs-canary logs** → promote/rollback verdict **with confidence score** → **automatic rollback** → **auto-files GitHub issue with RCA** → **assigns async coding agent** → agent locates the bug, **fixes it, adds tests, opens a documented PR** → merged code re-enters the pipeline. Plus an MTTR dashboard.
+
+**What it does NOT do:** no pre-deploy risk from the diff · no evidence-linked causal timeline (just an LLM log summary) · **no counterfactual replay** · no auto-postmortem · and critically **the agent adds tests but nothing enforces or proves a red→green transition — the fix is not gated on verification.**
+
+It is a conference demo (13 stars), not a product. But a judge searching "AI Argo Rollouts self-healing" finds it in one query. **Name it ourselves, first.**
+
+## F.3 Aurora (Arvo AI) — the postmortem claim killer
+
+[github.com/Arvo-AI/aurora](https://github.com/Arvo-AI/aurora) — ~370 stars, Apache-2.0, actively shipping. Covers investigate → RCA → **suggest fix + generate PR** → **auto-postmortem generated from the agent's own reasoning trace**, exported to Confluence.
+
+Their framing — the postmortem "carrying the actual causal trail" — is precisely our evidence-linked pitch, and they shipped it first. **Our postmortem stage is our weakest novelty.** Differentiate it (a postmortem containing a *verified* fix and a *counterfactual* section is genuinely new) or de-emphasize it. Aurora does not verify its patch and never touches rollout state.
+
+## F.4 ⚠️⚠️ OpenAI Aardvark / Codex Security — do NOT walk into this hackathon unaware
+
+Announced Oct 2025; **rebranded to Codex Security, research preview, 2026-03-06.** Pipeline: monitor commits → identify vulnerability → **trigger it in an isolated sandbox to confirm it is real** → Codex generates patch → re-scan the patch → one-click fix.
+
+**That is the exact epistemology of ProofPatch — reproduce first, then patch, then verify — shipped by this hackathon's host, sixteen months ago.**
+
+Claiming that pattern as novel at an OpenAI event is the single worst available mistake. **Claim the port instead:** Aardvark proves exploitability from a *commit*; Atlas proves regression from a *production incident signal*. That delta is real and defensible — but only if we name Aardvark before a judge does.
+
+## F.5 Other prior art that narrows claim (b)
+
+- **SWE-bench's grading protocol *is* `FAIL_TO_PASS` + `PASS_TO_PASS`.** Red→green is the industry benchmark metric, not a product feature.
+- **OpenHands** (~81k stars, MIT) — sandboxed Docker runtime, runs your test suite, iterates on failures, returns a PR.
+- **Meta SapFix + Sapienz** (2018) — crash-reproducing test, patch, tests-on-patched-build, human review. 165 patches / 57 crashes.
+- **GitHub Agentic Autofix** (public preview 2026-07-10) — reruns CodeQL to confirm the alert closed; **cannot open a PR without passing**. Oracle is a static analyzer, not a behavioral test.
+- **SWE-Doctor** (arXiv 2607.00990, July 2026) — multi-faceted bug-reproduction-test generation, 75.7% SWE-bench Verified. **EvoOtter** (2607.02854) is a dedicated repro-test generator.
+- **Pixee Fix Evaluation Agent** — runs tests and checks builds before surfacing a PR. Runs the *existing* suite, not an incident-derived one.
+- **Sentry Seer does NOT verify its fixes** — documented flow is root cause → solution → code generation; regression tests are an optional user instruction. *Useful for us:* the flagship "AI fixes your production errors" product ships unverified patches.
+
+## F.6 Competitors missed in the first pass
+
+| Product | Why it matters |
+|---|---|
+| **Metoro Guardian** | K8s AI SRE: detect → RCA → **deploy verification** → fix PR. Four of our stages. |
+| **Harness AI Release Orchestration** (Q1 2026) | AI-generated verification profiles, anomaly detection, AI release gate, auto-rollback. Enterprise-credible version of our middle three stages. |
+| **Middleware OpsAI** (GA May 2026) | Detect → RCA to file+line via GitHub MCP → fix PR or auto-apply. Claims >80% auto-resolution. |
+| **Causely** | The only vendor explicitly selling **counterfactual causal reasoning** for incidents. Model-based, not replay — but it kills the word "no product offers counterfactual." |
+| **HolmesGPT** (~2.9k stars, CNCF Sandbox) | The credible OSS RCA incumbent. Judges may know it. |
+| **OpenSRE** (Tracer Cloud, ~8.7k stars) | "Replays past incidents" — but to **evaluate the agent** against fixed history, not to simulate an alternative. Headline-collision risk on the word *replay*; state the distinction explicitly. |
+| **DRS-OSS** (arXiv 2511.21964) | Open-source LLM diff-risk-scoring with a public API and **GitHub App**. Does our Risk stage better than we will in a week. |
+| **Keploy** (~18k stars) | eBPF-captures production traffic → deterministic regression tests with virtualized dependencies. |
+
+## F.7 Corrected positioning
+
+**Do not say "nobody."** Say what is true:
+
+> Existing projects each close two or three arcs of the loop, and always miss the same two. The Argo Rollouts AI demos close deploy→detect→rollback→PR but never verify the fix or predict risk. Aurora closes investigate→RCA→PR→postmortem but never touches rollout state or proves its patch. HolmesGPT investigates but never fixes. Aardvark verifies from a commit, never from production telemetry. Atlas closes all six arcs with a **verification gate between the fix and the redeploy**, and adds a counterfactual branch nobody offers against a real incident.
+
+**Claim (b), correctly narrowed:** test-first repair is well established *from written issues* — SWE-bench grades on it, OpenHands does it, Aardvark does it for security. **Nobody derives the reproducing test from a production telemetry anomaly.** Our failing test is synthesized from live telemetry plus the deploy diff, not from a bug report.
+
+**Claim (c), correctly qualified:** no product runs counterfactual replay against a **real production incident timeline**. Antithesis does true counterfactual execution but only inside its own pre-prod hypervisor. Claim *product* novelty, not *conceptual* — NetCause (arXiv 2606.13543) and Causal Agent Replay (arXiv 2606.08275) are published.
+
+## F.8 Strategic consequences
+
+1. **Lead with counterfactual replay**, then the verification gate, then the loop as *integration* rather than *invention*.
+2. **Put a "What already exists" slide in the deck**, honestly marking five projects' coverage, then the two columns nobody fills. Owning the prior art is the only way to survive it.
+3. **Steal OpenSRE's adversarial red-herring eval suite** — proving Atlas resists planted false leads buys more judge trust than any extra feature.
+4. **Build-on candidates** (post-hackathon, not now): Argo Rollouts AnalysisTemplate as the risk-gate substrate; OpenHands SDK (MIT sandboxed runtime); Keploy for prod-traffic→repro-test; OpenTelemetry Demo + flagd as the fixture.
+
+### §F sources
+Argo self-healing: [blog](https://blog.csanchez.org/2025/10/15/self-healing-rollouts-automating-production-fixes-with-agentic-ai-and-argo-rollouts/) · [FOSDEM 2026](https://fosdem.org/2026/schedule/event/EDUCXT-self-healing_rollouts_automating_production_fixes_with_agentic_ai/) · [plugin](https://github.com/argoproj-labs/rollouts-plugin-metric-ai) — [Aurora](https://github.com/Arvo-AI/aurora) — [Aardvark](https://openai.com/index/introducing-aardvark/) — [SapFix](https://engineering.fb.com/2018/09/13/developer-tools/finding-and-fixing-software-bugs-automatically-with-sapfix-and-sapienz/) — [GitHub Agentic Autofix](https://github.blog/changelog/2026-07-10-agentic-autofix-for-code-scanning-alerts-in-public-preview/) — [OpenHands](https://github.com/OpenHands/OpenHands) — [SWE-Doctor](https://arxiv.org/abs/2607.00990) — [HolmesGPT](https://github.com/HolmesGPT/holmesgpt) — [OpenSRE](https://github.com/Tracer-Cloud/opensre) — [Metoro](https://metoro.io/) — [Causely](https://www.causely.ai/blog/how-causal-reasoning-addresses-the-limitations-of-llms-in-observability) — [Keploy](https://github.com/keploy/keploy) — [DRS-OSS](https://www.arxiv.org/abs/2511.21964v1) — [Antithesis multiverse debugging](https://antithesis.com/blog/multiverse_debugging/)
