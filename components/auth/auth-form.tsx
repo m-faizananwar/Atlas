@@ -118,9 +118,10 @@ export function AuthForm({
 
   return (
     <>
-      {!configured && (
-        <div className="mb-5 rounded-xl border border-warn/25 bg-warn/[0.055] p-3.5 text-xs leading-5 text-warn/80">
-          Supabase Auth needs a rotated publishable key before accounts can be created. The guest sandbox remains available below.
+      {(variant === "login" || variant === "signup") && (
+        <div className="mb-7 grid grid-cols-2 rounded-xl border border-white/10 bg-black/20 p-1">
+          <Link href="/login" className={cn("flex h-9 items-center justify-center rounded-lg text-xs font-medium transition-colors", variant === "login" ? "bg-white text-black" : "text-white/45 hover:text-white/75")}>Sign in</Link>
+          <Link href="/signup" className={cn("flex h-9 items-center justify-center rounded-lg text-xs font-medium transition-colors", variant === "signup" ? "bg-white text-black" : "text-white/45 hover:text-white/75")}>Create account</Link>
         </div>
       )}
 
@@ -178,9 +179,14 @@ export function AuthForm({
       </div>
 
       {(variant === "login" || variant === "signup") && (
-        <Link href="/demo" className="mt-4 flex h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.025] text-xs font-medium text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white/80">
-          Continue to the guest sandbox
-        </Link>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          <Link href="/app" className="flex h-11 items-center justify-center rounded-xl border border-primary/20 bg-primary/[0.06] text-xs font-medium text-primary/80 transition-colors hover:bg-primary/[0.11] hover:text-primary">
+            {configured ? "Open workspace" : "Open MVP dashboard"}
+          </Link>
+          <Link href="/demo" className="flex h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.025] text-xs font-medium text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white/80">
+            Run incident demo
+          </Link>
+        </div>
       )}
     </>
   );

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowUpRight, LogIn, Play } from "lucide-react";
+import { ArrowUpRight, LogIn, Play, UserPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function SiteNav() {
@@ -39,10 +39,17 @@ export function SiteNav() {
           </a>
           <Link
             href="/login"
-            className="text-muted-foreground hover:text-foreground hidden h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors md:inline-flex"
+            className="text-muted-foreground hover:text-foreground hidden h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors lg:inline-flex"
           >
             <LogIn className="size-3.5" />
             Sign in
+          </Link>
+          <Link
+            href="/signup"
+            className="hidden h-8 items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 text-sm font-medium text-white/75 transition-colors hover:bg-white/[0.09] hover:text-white md:inline-flex"
+          >
+            <UserPlus className="size-3.5" />
+            Create account
           </Link>
           <Link
             href="/demo"

@@ -87,3 +87,5 @@
 **Reason:** A professional MVP needs durable user and workspace identity, but forcing judges through email confirmation before seeing Atlas creates avoidable evaluation risk. The authenticated product and frictionless sandbox serve different audiences and share the same operational control room. Supabase is not placed in the run-event critical path.
 
 **Security gate:** Credentials previously shared outside a secret manager must be rotated before remote migration or testing. Only the browser-safe publishable key may use a `NEXT_PUBLIC_*` variable; service-role credentials remain server-only.
+
+**Revised 2026-07-19:** Until Supabase is activated, the same account forms create a short-lived local MVP identity and enter a seeded `/app` workspace. The cookie stores no password and grants no capability beyond the public judge workflow. This keeps the dashboard testable now without disguising preview identity as durable authentication.

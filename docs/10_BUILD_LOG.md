@@ -82,6 +82,12 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 
 **Verification note:** remote signup, confirmation, recovery, and cross-user RLS remain unverified until rotated Supabase credentials are installed and both migrations are applied.
 
+**MVP continuity update**
+- Removed infrastructure-warning copy from the account experience.
+- Made Sign in/Create account a prominent segmented choice and exposed the dashboard directly from the account pages.
+- Added a short-lived local MVP identity cookie so signup/sign-in can enter the seeded dashboard before Supabase is connected. No password is stored and the cookie is not an authorization boundary.
+- Made `/app` and `/app/control-room` functional without Supabase while retaining the durable Supabase path for later activation.
+
 ## Day 2 — Mon Jul 20 (investigation core)
 
 - _(fill in — record first insurance run tonight)_

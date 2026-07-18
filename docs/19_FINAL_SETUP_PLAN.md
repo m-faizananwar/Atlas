@@ -122,7 +122,7 @@ ATLAS_MODE=hybrid  # live hosted demo with fallback
 
 Supabase now has two separate responsibilities:
 
-1. **Professional MVP identity:** email/password Auth plus profile, workspace, membership, and project metadata. Required for `/app`; not required for `/demo`.
+1. **Professional identity upgrade:** email/password Auth plus profile, workspace, membership, and project metadata. `/app` already works in local MVP mode; Supabase makes identity and workspace data durable.
 2. **Engineering Memory persistence:** optional server-side storage for incidents and reusable learning. Never part of the live SSE critical path.
 
 Do not begin this section until the security gate in section 0 is complete.
@@ -158,7 +158,7 @@ Full route behavior, dashboard steps, security boundaries, and the test matrix a
 
 - [x] Auth pages, callback, SSR cookie clients, protected middleware, and workspace shell exist.
 - [x] `/demo` remains complete with Supabase disabled.
-- [x] `/app` redirects signed-out visitors to `/login`.
+- [x] Signup/sign-in and `/app` provide a working local MVP workspace with Supabase disabled.
 - [ ] Fresh signup and email confirmation land on `/app` using rotated credentials.
 - [ ] Password reset and sign-out pass from a clean browser.
 - [ ] Two accounts cannot read or mutate one another's workspace/project rows.
