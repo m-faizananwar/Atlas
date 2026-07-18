@@ -65,3 +65,15 @@
 **Decision:** The final hosted judge path supervises an Atlas-owned `checkout-service` receiving bounded synthetic traffic. Supabase persists Engineering Memory through an optional server-side `AtlasStore`; bounded memory remains the zero-credential default and SSE critical path.
 
 **Reason:** A measured failure in a real hosted target is stronger than a browser-only animation, while using an enterprise's production environment would be unsafe and non-reproducible. Persistent memory supports the living-system thesis only when the demo retrieves a relevant prior incident. Database availability must never determine whether a judge can complete the workflow.
+
+## 2026-07-19 — Live runtime preserves the replay contract
+
+**Decision:** The GPT-5.6 Investigator and Codex ProofPatch emit the same run-scoped event types as deterministic replay. `replay` never calls external AI, `live` fails visibly rather than substituting seeded output, and `hybrid` may visibly fall back to replay.
+
+**Reason:** Judges must be able to distinguish real model execution from deterministic insurance behavior. One event contract keeps the UI and approval policy consistent across modes.
+
+## 2026-07-19 — Patch readiness is a server-enforced proof state
+
+**Decision:** Atlas emits `patch.candidate` before/while presenting verification and emits `patch.ready` only after failure-before/pass-after proof. The recovery route independently checks the run log for a passing proof and returns HTTP 409 otherwise.
+
+**Reason:** Hiding a button is not a safety boundary. The product's central trust claim must remain true for direct API callers as well as UI users.
