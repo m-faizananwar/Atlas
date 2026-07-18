@@ -28,7 +28,7 @@ Atlas closes all six arcs with a **verification gate between the fix and the red
 
 ## Documentation
 
-The complete product spec lives in [`docs/`](docs/):
+The complete product spec lives in [`docs/`](docs/). Use the [documentation index](docs/README.md) for the full map.
 
 Start with **[PROJECT_IDEA.md](PROJECT_IDEA.md)** for the consolidated idea, workflow, architecture, competition, MVP, and current-repository assessment.
 
@@ -41,7 +41,10 @@ Start with **[PROJECT_IDEA.md](PROJECT_IDEA.md)** for the consolidated idea, wor
 | 04 | [Technical Design](docs/04_TECHNICAL_DESIGN.md) | 12 | [Submission Checklist](docs/12_SUBMISSION.md) |
 | 05 | [Agent Architecture](docs/05_AGENT_ARCHITECTURE.md) | 13 | [Hackathon Strategy](docs/13_HACKATHON_STRATEGY.md) |
 | 06 | [System Architecture](docs/06_SYSTEM_ARCHITECTURE.md) | 14 | [User Journey](docs/14_USER_JOURNEY.md) |
-| 07 | [API Spec](docs/07_API_SPEC.md) | — | [Competitive Landscape](docs/COMPETITIVE-LANDSCAPE.md) · [Decision Log](docs/DECISION-LOG.md) |
+| 07 | [API Spec](docs/07_API_SPEC.md) | 15 | [Build Spec](docs/15_BUILD_SPEC.md) |
+| 16 | [System Persona](docs/16_SYSTEM_PERSONA.md) | 17 | [Hosted Demo & Testing](docs/17_HOSTED_DEMO_AND_TESTING.md) |
+| 18 | [Project Status Report](docs/18_PROJECT_STATUS_REPORT.md) | 19 | [Final Setup Plan](docs/19_FINAL_SETUP_PLAN.md) |
+| — | [Competitive Landscape](docs/COMPETITIVE-LANDSCAPE.md) | — | [Decision Log](docs/DECISION-LOG.md) |
 
 ## Current build status
 
