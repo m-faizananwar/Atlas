@@ -1,0 +1,646 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  Activity,
+  ArrowRight,
+  Boxes,
+  BrainCircuit,
+  GitFork,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  TriangleAlert,
+} from "lucide-react";
+import type { AtlasEvent, FlightEvent } from "@/lib/events";
+import { initialFlight, timelineNodes } from "@/lib/events";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Eyebrow, Dot } from "@/components/ui/eyebrow";
+import { cn } from "@/lib/utils";
+
+type Health = "READY" | "DEPLOYING" | "DEGRADED" | "RECOVERED";
+type Tone = "signal" | "warn" | "fail" | "ok";
+
+const post = (path: string) => fetch(path, { method: "POST" });
+
+const NAV = [
+  { name: "Deployments", icon: Boxes },
+  { name: "Incidents", icon: TriangleAlert },
+  { name: "Repositories", icon: Activity },
+  { name: "Engineering Memory", icon: BrainCircuit },
+];
+
+export function ControlRoom() {
+  const [health, setHealth] = useState<Health>("READY");
+  const [flight, setFlight] = useState<FlightEvent[]>(initialFlight);
+  const [steps, setSteps] = useState<string[]>([]);
+  const [rootCause, setRootCause] = useState(false);
+  const [timeShift, setTimeShift] = useState(false);
+  const [patch, setPatch] = useState(false);
+  const [verification, setVerification] = useState<"idle" | "running" | "passed">("idle");
+  const [recovered, setRecovered] = useState(false);
+  const [terminal, setTerminal] = useState<string[]>([]);
+  const [postmortem, setPostmortem] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    const stream = new EventSource("/api/stream");
+    stream.onmessage = (message) => {
+      const event = JSON.parse(message.data) as AtlasEvent;
+      switch (event.type) {
+        case "deploy.status":
+          setHealth((h) => (h === "READY" ? "DEPLOYING" : h));
+          break;
+        case "flight.event":
+          setFlight((old) => [...old, event.payload as unknown as FlightEvent]);
+          break;
+        case "metrics.tick":
+        case "incident.detected":
+          setHealth("DEGRADED");
+          setBusy(null);
+          break;
+        case "agent.step":
+          setSteps((old) => [...old, String(event.payload.text)]);
+          break;
+        case "timeline.updated":
+          setRootCause(true);
+          setBusy(null);
+          break;
+        case "counterfactual.result":
+          setTimeShift(true);
+          setBusy(null);
+          break;
+        case "patch.ready":
+          setPatch(true);
+          setVerification("running");
+          break;
+        case "verify.output":
+          setTerminal((old) => [...old, String(event.payload.line)]);
+          break;
+        case "verify.result":
+          setVerification("passed");
+          setBusy(null);
+          break;
+        case "scenario.recovered":
+          setRecovered(true);
+          setHealth("RECOVERED");
+          setBusy(null);
+          break;
+        case "postmortem.ready":
+          setPostmortem(true);
+          break;
+      }
+    };
+    return () => stream.close();
+  }, []);
+
+  const metrics = useMemo(() => {
+    if (health === "DEGRADED") {
+      return [
+        {
+          label: "Request latency",
+          value: "842",
+          unit: "ms",
+          note: "+318% from baseline",
+          tone: "fail" as Tone,
+        },
+        {
+          label: "Checkout errors",
+          value: "7.8",
+          unit: "%",
+          note: "threshold breached",
+          tone: "fail" as Tone,
+        },
+      ];
+    }
+    return [
+      {
+        label: "Request latency",
+        value: recovered ? "198" : "240",
+        unit: "ms",
+        note: "within SLO",
+        tone: "ok" as Tone,
+      },
+      {
+        label: "Checkout errors",
+        value: recovered ? "0.4" : "0.2",
+        unit: "%",
+        note: "within SLO",
+        tone: "ok" as Tone,
+      },
+    ];
+  }, [health, recovered]);
+
+  async function act(path: string, key: string) {
+    setBusy(key);
+    await post(path);
+  }
+
+  async function reset() {
+    await post("/api/demo/reset");
+    window.location.reload();
+  }
+
+  const heroTone =
+    health === "DEGRADED"
+      ? "border-fail/40 bg-gradient-to-br from-fail/12 to-card"
+      : health === "RECOVERED"
+        ? "border-ok/40 bg-gradient-to-br from-ok/12 to-card"
+        : "border-signal/30 bg-gradient-to-br from-signal/10 to-card";
+
+  const healthTone: Tone =
+    health === "DEGRADED" ? "fail" : health === "RECOVERED" ? "ok" : "signal";
+
+  return (
+    <div className="flex min-h-screen">
+      {/* Sidebar */}
+      <aside className="border-border/60 bg-card/40 hidden w-56 shrink-0 flex-col border-r p-4 backdrop-blur-sm lg:flex">
+        <Link
+          href="/"
+          className="flex items-baseline gap-1.5 px-2 pb-8 font-bold tracking-tight"
+        >
+          <span className="text-signal text-lg leading-none">✦</span>
+          <span className="text-[15px]">atlas</span>
+          <span className="text-muted-foreground/60 font-mono text-[10px]">/ 0.1</span>
+        </Link>
+        <Eyebrow className="px-2 pb-2">Control room</Eyebrow>
+        {NAV.map((item, i) => (
+          <button
+            key={item.name}
+            className={cn(
+              "mb-0.5 flex items-center gap-3 rounded-md px-2.5 py-2 text-[13px] transition-colors",
+              i === 0
+                ? "bg-accent text-foreground shadow-signal shadow-[inset_2px_0_0]"
+                : "text-muted-foreground hover:bg-accent/50"
+            )}
+          >
+            <item.icon className={cn("size-4", i === 0 && "text-signal")} />
+            {item.name}
+            {item.name === "Incidents" && health === "DEGRADED" && (
+              <span className="text-fail ml-auto font-mono text-[10px]">1</span>
+            )}
+          </button>
+        ))}
+        <div className="mt-auto space-y-3">
+          <div className="border-warn/25 bg-warn/[0.06] flex items-center gap-2 rounded-md border px-2.5 py-2">
+            <Dot tone="warn" />
+            <span className="text-warn font-mono text-[10px] tracking-wider">
+              DEMO MODE
+            </span>
+            <span className="text-warn/60 ml-auto font-mono text-[10px]">SAFE</span>
+          </div>
+          <div className="border-border/60 flex items-center gap-2.5 border-t pt-3">
+            <div className="bg-warn text-background grid size-7 place-items-center rounded-full font-mono text-[10px] font-bold">
+              FA
+            </div>
+            <div className="leading-tight">
+              <p className="text-[12px] font-medium">Faizan</p>
+              <p className="text-muted-foreground font-mono text-[10px]">operator</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main */}
+      <main className="grain mx-auto w-full max-w-[1400px] flex-1 px-5 py-6 sm:px-8">
+        <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <Eyebrow>Project / checkout-service</Eyebrow>
+            <h1 className="mt-1.5 text-2xl font-semibold tracking-tight">
+              Deployment control room
+            </h1>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-signal flex items-center gap-2 font-mono text-[10px] tracking-wider">
+              <Dot tone="signal" /> LIVE REPLAY
+            </span>
+            <Button variant="outline" size="sm" onClick={reset}>
+              <RotateCcw /> Reset demo
+            </Button>
+          </div>
+        </header>
+
+        {/* Hero */}
+        <Card
+          className={cn("animate-rise mb-3 flex flex-wrap items-center gap-6 p-6", heroTone)}
+        >
+          <div className="min-w-64 flex-1">
+            <Eyebrow className="text-signal">Active release</Eyebrow>
+            <h2 className="mt-2 text-xl font-semibold tracking-tight">
+              v2.8.0 <span className="text-muted-foreground">·</span> Checkout cache
+              migration
+            </h2>
+            <p className="text-muted-foreground mt-1.5 text-[13px]">
+              {health === "READY"
+                ? "One staged release is ready for Atlas supervision."
+                : health === "RECOVERED"
+                  ? "The approved fix is live. The incident is resolved."
+                  : "Atlas is preserving evidence while the release unfolds."}
+            </p>
+          </div>
+          <div className="w-48">
+            <Eyebrow>Release health</Eyebrow>
+            <p
+              className={cn(
+                "mt-2 font-mono text-[13px] tracking-wider",
+                healthTone === "fail" && "text-fail",
+                healthTone === "ok" && "text-ok",
+                healthTone === "signal" && "text-signal"
+              )}
+            >
+              {health}
+            </p>
+            <div className="bg-secondary mt-2 h-1 overflow-hidden rounded-full">
+              <div
+                className={cn(
+                  "h-full transition-all duration-700",
+                  healthTone === "fail" && "bg-fail w-[32%]",
+                  healthTone === "ok" && "bg-ok w-full",
+                  healthTone === "signal" && "bg-signal w-4/5"
+                )}
+              />
+            </div>
+          </div>
+          <Button
+            size="lg"
+            disabled={health !== "READY" || busy === "deploy"}
+            onClick={() => act("/api/deploy", "deploy")}
+          >
+            {health === "READY"
+              ? busy === "deploy"
+                ? "Deploying…"
+                : "Deploy release"
+              : health === "DEPLOYING"
+                ? "Deploying…"
+                : health === "DEGRADED"
+                  ? "Incident active"
+                  : "Recovered ✓"}
+            {health === "READY" && !busy && <ArrowRight />}
+          </Button>
+        </Card>
+
+        <p className="text-warn/80 mb-5 font-mono text-[10px] tracking-wider">
+          SYNTHETIC TELEMETRY · Evidence and system behavior are seeded for a
+          reproducible, no-key demo.
+        </p>
+
+        {/* Signals */}
+        <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Signal
+            label="Deployment"
+            value={health === "READY" ? "Ready" : "11:42"}
+            unit={health === "READY" ? "" : "UTC"}
+            note={
+              health === "READY"
+                ? "awaiting operator"
+                : health === "RECOVERED"
+                  ? "patched redeploy"
+                  : "cache_v2 enabled"
+            }
+            tone={health === "DEGRADED" ? "warn" : "signal"}
+          />
+          {metrics.map((m) => (
+            <Signal key={m.label} {...m} />
+          ))}
+          <Signal
+            label="Atlas confidence"
+            value={rootCause ? "92" : "—"}
+            unit={rootCause ? "%" : ""}
+            note={rootCause ? "evidence linked" : "awaiting investigation"}
+            tone="signal"
+          />
+        </div>
+
+        {/* Flight recorder + investigator */}
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Panel eyebrow="Flight recorder" title="Incident timeline">
+            <div>
+              {flight.map((event, index) => (
+                <div
+                  key={`${event.title}-${index}`}
+                  className="animate-rise grid grid-cols-[20px_1fr]"
+                >
+                  <div className="flex flex-col items-center pt-1.5">
+                    <Dot tone={toneOf(event.tone)} />
+                    {index < flight.length - 1 && (
+                      <div className="bg-border mt-1 w-px flex-1" />
+                    )}
+                  </div>
+                  <div className="pb-5 pl-3">
+                    <p className="text-[13px] font-medium">{event.title}</p>
+                    <p className="text-muted-foreground mt-1 font-mono text-[10px]">
+                      {event.detail}
+                    </p>
+                    <Badge tone={toneOf(event.tone)} className="mt-2">
+                      {event.tag}
+                    </Badge>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Panel>
+
+          <Panel
+            eyebrow="Production investigator"
+            title={rootCause ? "Atlas has a theory" : "Awaiting evidence"}
+            badge={rootCause ? "92% confidence" : undefined}
+          >
+            {!rootCause ? (
+              <>
+                <div className="border-border text-muted-foreground rounded-lg border border-dashed px-5 py-8 text-center text-[13px] leading-relaxed">
+                  {health === "DEGRADED"
+                    ? "The alert has enough evidence to begin."
+                    : "Deploy a release to start a supervised investigation."}
+                </div>
+                {health === "DEGRADED" && (
+                  <Button
+                    className="mt-4 w-full"
+                    disabled={busy === "investigate"}
+                    onClick={() => act("/api/investigate", "investigate")}
+                  >
+                    {busy === "investigate" ? "Investigating…" : "Investigate incident"}
+                    {busy !== "investigate" && <ArrowRight />}
+                  </Button>
+                )}
+                {steps.length > 0 && <Checklist steps={steps} />}
+              </>
+            ) : (
+              <>
+                <div className="border-warn/30 bg-warn/[0.06] flex gap-3 rounded-lg border p-4">
+                  <Sparkles className="text-warn mt-0.5 size-4 shrink-0" />
+                  <div>
+                    <p className="text-[13px] font-semibold">Cache namespace mismatch</p>
+                    <p className="text-muted-foreground mt-1.5 text-xs leading-relaxed">
+                      The new reader uses a v2 namespace before the migration has warmed
+                      it. Cache misses force synchronous database reads.
+                    </p>
+                  </div>
+                </div>
+                <Checklist steps={steps} />
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
+                    disabled={busy === "cf"}
+                    onClick={() => act("/api/counterfactual", "cf")}
+                  >
+                    <GitFork /> {busy === "cf" ? "Branching…" : "Ask TimeShift"}
+                  </Button>
+                  <Button
+                    disabled={busy === "patch"}
+                    onClick={() => act("/api/patch", "patch")}
+                  >
+                    <ShieldCheck />
+                    {busy === "patch" ? "Generating…" : "Generate ProofPatch"}
+                  </Button>
+                </div>
+              </>
+            )}
+          </Panel>
+        </div>
+
+        {/* Causal timeline */}
+        {rootCause && (
+          <Panel
+            className="mt-4"
+            eyebrow="Causal timeline"
+            title="An evidence-backed path to failure"
+            badge="Observed + inferred"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              {timelineNodes.map((node, index) => (
+                <div key={node} className="animate-draw flex items-center gap-2">
+                  <div className="border-signal/30 bg-signal/[0.07] rounded-md border px-3 py-1.5 text-xs">
+                    <span className="text-signal mr-2 font-mono text-[10px]">
+                      {index + 1}
+                    </span>
+                    {node}
+                  </div>
+                  {index < timelineNodes.length - 1 && (
+                    <ArrowRight className="text-muted-foreground/50 size-3.5" />
+                  )}
+                </div>
+              ))}
+            </div>
+            <p className="text-muted-foreground mt-4 font-mono text-[10px] leading-relaxed">
+              Each connection links to a synthetic deploy event, feature flag event,
+              metric window, or log reference.
+            </p>
+          </Panel>
+        )}
+
+        {/* TimeShift */}
+        {timeShift && (
+          <Panel
+            className="mt-4"
+            eyebrow="TimeShift / counterfactual"
+            title="What if cache_v2 was never enabled?"
+            badge="Simulated timeline"
+          >
+            <div className="grid items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
+              <div className="border-fail/30 bg-fail/[0.06] animate-rise rounded-lg border p-4">
+                <Eyebrow className="text-fail">Observed</Eyebrow>
+                <p className="mt-2 text-[13px] leading-relaxed font-medium">
+                  Flag on → cold cache → checkout failure
+                </p>
+                <p className="text-muted-foreground mt-2 font-mono text-[10px]">
+                  7.8% error rate · 842 ms p95
+                </p>
+              </div>
+              <ArrowRight className="text-muted-foreground/50 mx-auto size-4 rotate-90 md:rotate-0" />
+              <div className="border-ok/35 bg-ok/[0.07] animate-rise rounded-lg border p-4">
+                <Eyebrow className="text-ok">Alternate</Eyebrow>
+                <p className="mt-2 text-[13px] leading-relaxed font-medium">
+                  Flag off → legacy reader → release stays healthy
+                </p>
+                <p className="text-muted-foreground mt-2 font-mono text-[10px]">
+                  0.4% error rate · 198 ms p95
+                </p>
+              </div>
+            </div>
+            <p className="text-muted-foreground mt-4 font-mono text-[10px] leading-relaxed">
+              Modelled counterfactual from observed events — not a claim about unobserved
+              production data. Incident prevented: 87% confidence.
+            </p>
+          </Panel>
+        )}
+
+        {/* ProofPatch */}
+        {patch && (
+          <Panel
+            className="mt-4"
+            eyebrow="ProofPatch"
+            title="Scoped fix ready for review"
+            badge="Human approval required"
+          >
+            <div className="grid gap-5 lg:grid-cols-[1.3fr_0.7fr]">
+              <div>
+                <p className="text-muted-foreground font-mono text-[10px]">
+                  <span className="text-foreground font-semibold">2 files</span> · low
+                  blast radius · replay candidate, Codex adapter next
+                </p>
+                <pre className="border-border bg-background/80 mt-3 overflow-auto rounded-lg border p-4 font-mono text-[11px] leading-relaxed">
+                  <code>
+                    <span className="bg-fail/15 text-fail block px-1">
+                      {"- return cache.get(`checkout:v2:${id}`)"}
+                    </span>
+                    <span className="bg-ok/15 text-ok block px-1">
+                      {"+ return cache.get(`checkout:v2:${id}`) ?? cache.get(`checkout:${id}`)"}
+                    </span>
+                  </code>
+                </pre>
+              </div>
+              <div className="border-border bg-background/80 rounded-lg border p-4">
+                <Eyebrow>Sandbox verification</Eyebrow>
+                <div className="mt-3 space-y-1.5">
+                  {terminal.length === 0 ? (
+                    <p className="text-muted-foreground font-mono text-[10px]">
+                      Starting isolated test run…
+                    </p>
+                  ) : (
+                    terminal.map((line) => (
+                      <p
+                        key={line}
+                        className={cn(
+                          "animate-rise font-mono text-[10px] leading-relaxed",
+                          line.startsWith("×") ? "text-fail" : "text-ok"
+                        )}
+                      >
+                        {line}
+                      </p>
+                    ))
+                  )}
+                </div>
+                {verification === "passed" ? (
+                  <>
+                    <p className="text-ok mt-3 font-mono text-[11px] font-semibold">
+                      ✓ Real fixture red → green proof complete
+                    </p>
+                    <Button
+                      className="mt-3 w-full"
+                      disabled={busy === "recover"}
+                      onClick={() => act("/api/recover", "recover")}
+                    >
+                      {busy === "recover" ? "Recovering…" : "Approve patched redeploy"}
+                    </Button>
+                  </>
+                ) : (
+                  <p className="text-muted-foreground mt-3 font-mono text-[10px]">
+                    Proof gate runs automatically before approval.
+                  </p>
+                )}
+              </div>
+            </div>
+          </Panel>
+        )}
+
+        {/* Postmortem */}
+        {postmortem && (
+          <Card className="border-ok/35 bg-ok/[0.06] animate-rise mt-4 flex flex-wrap items-center gap-4 p-5">
+            <Badge tone="ok">Engineering memory ready</Badge>
+            <p className="text-[13px] font-medium">
+              Postmortem drafted: cache namespace rollout caused a cold-cache stampede.
+            </p>
+            <Button variant="outline" size="sm" className="ml-auto">
+              Copy as markdown
+            </Button>
+          </Card>
+        )}
+
+        <footer className="text-muted-foreground/60 mt-8 flex flex-col gap-2 pt-5 font-mono text-[10px] tracking-wider sm:flex-row">
+          <span>ATLAS / SUPERVISED AUTONOMY</span>
+          <span className="sm:ml-auto">EVIDENCE-FIRST · REVERSIBLE · REVIEWABLE</span>
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+function toneOf(tone: string): Tone {
+  if (tone === "cyan") return "signal";
+  if (tone === "amber") return "warn";
+  if (tone === "red") return "fail";
+  return "ok";
+}
+
+function Signal({
+  label,
+  value,
+  unit,
+  note,
+  tone,
+}: {
+  label: string;
+  value: string;
+  unit: string;
+  note: string;
+  tone: Tone;
+}) {
+  return (
+    <Card className="p-4">
+      <Eyebrow>{label}</Eyebrow>
+      <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">
+        {value}
+        {unit && (
+          <span className="text-muted-foreground ml-1 font-mono text-[11px] font-normal">
+            {unit}
+          </span>
+        )}
+      </p>
+      <p
+        className={cn(
+          "mt-2 flex items-center gap-2 font-mono text-[10px]",
+          tone === "fail" && "text-fail",
+          tone === "ok" && "text-ok",
+          tone === "warn" && "text-warn",
+          tone === "signal" && "text-muted-foreground"
+        )}
+      >
+        <Dot tone={tone} />
+        {note}
+      </p>
+    </Card>
+  );
+}
+
+function Checklist({ steps }: { steps: string[] }) {
+  return (
+    <div className="mt-4 space-y-2">
+      {steps.map((step) => (
+        <div key={step} className="animate-rise flex items-start gap-2.5 text-xs">
+          <span className="text-signal font-mono">✓</span>
+          <span className="text-muted-foreground">{step}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Panel({
+  eyebrow,
+  title,
+  badge,
+  children,
+  className,
+}: {
+  eyebrow: string;
+  title: string;
+  badge?: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <Card className={cn("animate-rise p-5", className)}>
+      <div className="mb-4 flex items-start justify-between gap-4">
+        <div>
+          <Eyebrow>{eyebrow}</Eyebrow>
+          <h3 className="mt-1.5 text-base font-semibold tracking-tight">{title}</h3>
+        </div>
+        {badge && <Badge tone="signal">{badge}</Badge>}
+      </div>
+      {children}
+    </Card>
+  );
+}

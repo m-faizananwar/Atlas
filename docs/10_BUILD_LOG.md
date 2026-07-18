@@ -29,8 +29,24 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 
 ## Day 1 — Sun Jul 19 (foundation)
 
-**Built** · **Codex** · **GPT-5.6** · **Human decisions**
-- _(fill in)_
+**Built**
+- Replaced the static prototype-only repository with a runnable Next.js 15 App Router control room.
+- Implemented one typed in-process event log and SSE stream (`/api/stream`); deploy, investigation, counterfactual, patch, recovery, and reset endpoints all project through it.
+- Shipped a credential-free replay scenario: deployment → synthetic SEV-1 checkout incident → causal investigation → TimeShift → ProofPatch → red-to-green proof gate → human approval → recovery → postmortem.
+- Added `fixtures/checkout-service`, a small seeded checkout bug, and a native Node test runner. ProofPatch now copies the fixture into a temporary sandbox, confirms the regression test fails, applies the replay candidate, and confirms it passes before enabling recovery.
+- Added committed synthetic incident and postmortem artifacts plus a judge-friendly `.env.local.example`.
+- Ran `npm run build` successfully. Local sandbox cannot bind port 3000, so visual browser smoke testing remains to be completed on the developer machine.
+
+**Codex**
+- Generated the initial executable Next.js application structure, typed event contracts, SSE transport, replay scenario, and responsive control-room UI from the approved specifications.
+- Reconciled implementation wording with the replay state so the README does not claim live GPT/Codex runs that are not yet wired.
+
+**GPT-5.6**
+- Not yet invoked inside Atlas. Current agent content is deterministic replay data and is explicitly represented as such.
+
+**Human decisions**
+- Preserve the event log as the single source of truth; all future live Agents SDK/Codex runs must emit the same event union.
+- Keep replay as the default judge path until a successful recorded live run exists.
 
 ## Day 2 — Mon Jul 20 (investigation core)
 
