@@ -97,7 +97,7 @@ Every feature ships with: clear input, structured output, loading state, failure
 ## 10. Demo Mode (replay engine) — infrastructure, build first
 
 - **Problem:** Live AI calls on stage = risk. Judges testing without API keys = requirement.
-- **Solution:** Every agent call goes through a recorder: `live` mode calls OpenAI and records; `replay` mode streams recorded outputs with realistic pacing. The repo ships with recorded assets so `DEMO_MODE=replay` needs no key.
+- **Solution:** Every agent call goes through a recorder: `live` mode calls OpenAI and records; `replay` mode streams recorded outputs with realistic pacing. The repo ships with recorded assets so `ATLAS_MODE=replay` needs no key.
 - **Output:** deterministic 10/10 demo runs; judges get the full experience free.
 
 ## Cut list (explicitly not building)

@@ -1,6 +1,6 @@
 # Atlas — Demo Script (3-minute video)
 
-**Recording setup:** 1280×800 viewport, replay mode (`DEMO_MODE=replay`), clean browser profile, script rehearsed ≥5 times, screen + voiceover recorded separately if needed. Audio MUST explicitly cover how Codex and GPT-5.6 were used (submission requirement).
+**Recording setup:** 1280×800 viewport, replay mode (`ATLAS_MODE=replay`), clean browser profile, script rehearsed ≥5 times, screen + voiceover recorded separately if needed. Audio MUST explicitly cover how Codex and GPT-5.6 were used (submission requirement).
 
 ## Cold open — 0:00–0:20 (the hook)
 

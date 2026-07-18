@@ -6,7 +6,7 @@
 
 ## What is Atlas?
 
-Atlas closes the loop that no shipping product closes: it predicts release risk, watches deployments, reconstructs incidents into evidence-linked causal timelines, replays counterfactual "what-if" timelines, generates **verified** fixes (patch + tests, proven red→green in a sandbox), prepares safe recovery, and writes the postmortem.
+Atlas connects release risk, deployment evidence, incident investigation, counterfactual analysis, verified remediation, recovery, and learning in one supervised workflow. It reconstructs evidence-linked causal timelines, explores "what-if" branches, and uses a red-to-green regression test to prove a proposed patch before recovery.
 
 The engineer supervises. Not debugs.
 
@@ -22,11 +22,13 @@ The engineer supervises. Not debugs.
 
 ## Why it's different
 
-Every competitor sells an AI that *tells you about* the incident. Atlas ships the proven fix and shows its work. Sentry Seer owns fixes, Harness owns rollback verification, Traversal owns root-cause analysis, incident.io owns postmortems — **nobody owns the whole row** ([full 22-product competitive analysis](docs/COMPETITIVE-LANDSCAPE.md)). And nobody demos counterfactual incident replay.
+The market already contains strong investigation, remediation, deployment-verification, and incident-management products. In the products we reviewed, we did not find one that demonstrates Atlas's entire supervised loop—release risk → evidence-backed investigation → counterfactual → verified patch → recovery → postmortem—as one continuous workflow. See the [canonical project blueprint](PROJECT_IDEA.md) and [competitive analysis](docs/COMPETITIVE-LANDSCAPE.md).
 
 ## Documentation
 
 The complete product spec lives in [`docs/`](docs/):
+
+Start with **[PROJECT_IDEA.md](PROJECT_IDEA.md)** for the consolidated idea, workflow, architecture, competition, MVP, and current-repository assessment.
 
 | # | Document | # | Document |
 |---|---|---|---|

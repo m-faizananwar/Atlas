@@ -13,7 +13,7 @@ Single Next.js 15 App Router app, TypeScript everywhere, `@openai/agents` (Agent
 - Keep the primary user journey ([docs/14_USER_JOURNEY.md](docs/14_USER_JOURNEY.md)) demonstrable end-to-end at all times.
 - Record/replay is load-bearing: every agent/Codex call goes through the recorder middleware. `ATLAS_MODE=replay` must work with no API key.
 - All agent outputs validate against zod schemas in `lib/agents/schemas.ts`; contracts are documented in [docs/07_API_SPEC.md](docs/07_API_SPEC.md).
-- Every AI causal claim carries an `EvidenceRef`; kinds are `observed | inferred | uncertain`. No unsupported claims.
+- Every AI causal claim carries one or more `EvidenceRef` source links. Causal claims—not evidence sources—are classified as `observed | inferred | uncertain`. No unsupported claims.
 - Synthetic telemetry is labeled synthetic in the UI, always.
 - Agents propose; only the user approves code or operational changes (deploy, patch, recovery).
 - Record major decisions in [docs/DECISION-LOG.md](docs/DECISION-LOG.md); update [docs/10_BUILD_LOG.md](docs/10_BUILD_LOG.md) daily (submission-critical).

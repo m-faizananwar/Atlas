@@ -39,7 +39,7 @@ Minutes. One surface. The human makes two decisions: *approve the fix* and *appr
 
 Not "AI DevOps." Not "an AI release manager." Not another chatbot over your logs.
 
-**Atlas is the first closed-loop software delivery workflow: instead of AI answering questions about an incident, AI completes the entire deployment lifecycle — and proves its work at every step.**
+**Atlas presents software delivery as one closed-loop workflow: instead of stopping at an answer about an incident, it carries evidence through investigation, verified remediation, human approval, recovery, and learning.**
 
 Three things existing tools don't do together (see [COMPETITIVE-LANDSCAPE.md](COMPETITIVE-LANDSCAPE.md)):
 

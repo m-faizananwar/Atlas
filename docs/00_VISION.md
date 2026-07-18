@@ -70,4 +70,4 @@ Every task must trace back to one question: *does this make the deploy → incid
 
 - Coding agents (Codex) can now generate *and verify* real patches autonomously — the remediation half of the loop was impossible to demo credibly a year ago.
 - GPT-5.6-class reasoning makes causal reconstruction from heterogeneous evidence (diffs + logs + metrics + flags) reliable enough to show live.
-- The "AI SRE" category is exploding (see [COMPETITIVE-LANDSCAPE.md](COMPETITIVE-LANDSCAPE.md)) — but nobody demos the **closed loop** from deploy to verified fix to recovery in one product. That closed loop is Atlas.
+- The "AI SRE" category is crowded (see [COMPETITIVE-LANDSCAPE.md](COMPETITIVE-LANDSCAPE.md)). In the products reviewed, we did not find Atlas's exact **supervised closed loop** from release risk through counterfactual analysis, verified fix, recovery, and postmortem as one continuous workflow.

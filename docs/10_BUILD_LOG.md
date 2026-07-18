@@ -6,7 +6,7 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 
 ---
 
-## Day 0 — Fri Jul 18 (setup & strategy)
+## Day 0 — Sat Jul 18 (setup & strategy)
 
 **Built**
 - Repository structure, full documentation suite (`docs/00–14`), static UI prototype (`/prototype`).
@@ -27,16 +27,16 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 
 ---
 
-## Day 1 — Sat Jul 19 (foundation)
+## Day 1 — Sun Jul 19 (foundation)
 
 **Built** · **Codex** · **GPT-5.6** · **Human decisions**
 - _(fill in)_
 
-## Day 2 — Sun Jul 20 (investigation core)
+## Day 2 — Mon Jul 20 (investigation core)
 
 - _(fill in — record first insurance run tonight)_
 
-## Day 3 — Mon Jul 21 AM (patch loop + polish)
+## Day 3 — Tue Jul 21 AM (patch loop + polish)
 
 - _(fill in)_
 

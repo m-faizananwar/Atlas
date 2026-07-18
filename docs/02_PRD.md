@@ -75,8 +75,8 @@
 - FR9.2 Exportable as markdown.
 
 ### FR10 — Demo mode
-- FR10.1 `DEMO_MODE=replay` runs the entire scenario off recorded AI outputs with realistic streaming pacing — zero network dependency, zero live-API failure risk.
-- FR10.2 `DEMO_MODE=live` makes real GPT-5.6/Codex calls with cached fallback on error.
+- FR10.1 `ATLAS_MODE=replay` runs the entire scenario off recorded AI outputs with realistic streaming pacing — zero network dependency, zero live-API failure risk.
+- FR10.2 `ATLAS_MODE=live` makes real GPT-5.6/Codex calls with cached fallback on error.
 
 ## Non-functional requirements
 

@@ -58,7 +58,8 @@ const thread = codex.startThread({
   workingDirectory: FIXTURE_REPO,
   sandboxMode: "workspace-write",
 });
-for await (const ev of thread.runStreamed(patchPrompt)) bus.emit(mapCodexEvent(ev));
+const { events } = await thread.runStreamed(patchPrompt);
+for await (const ev of events) bus.emit(mapCodexEvent(ev));
 const summary = await thread.run("Summarize the change", {
   outputSchema: zodToJsonSchema(PatchSummary, { target: "openAi" }),
 });

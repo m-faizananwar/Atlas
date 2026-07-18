@@ -36,7 +36,7 @@ What we show:
 *"How creative and novel is the concept and does the project differ from existing concepts?"*
 
 Our differentiation script (backed by the competitive research):
-1. **The closed loop is unclaimed.** Sentry owns fix, Harness owns rollback, Traversal owns RCA, incident.io owns postmortem — nobody owns the row. Atlas demos the entire row in one unbroken recording.
+1. **The closed loop is the composition we can defend.** Sentry, Datadog, Resolve, Harness, incident.io, and others overlap substantially with individual stages. In the products reviewed, we did not find Atlas's exact risk → evidence → counterfactual → verified patch → supervised recovery → postmortem flow demonstrated as one unbroken workflow.
 2. **Verified fixes, not drafted fixes.** Failing test that reproduces the incident → patch → green run, all shown. Nobody ships this.
 3. **TimeShift counterfactual replay.** No shipping incident-response product lets you ask "what if we never enabled the flag?" and see the alternate timeline.
 4. **Risk wired to investigation.** "We flagged this deploy HIGH risk pre-release — for exactly the reason that broke."
