@@ -87,7 +87,7 @@ atlas/
 
 ## Key invariants
 
-- **Single source of truth per run:** the `AtlasEvent` log. Replay = re-emitting the log. Recording = persisting it. UI = reducing it.
+- **Single source of truth per run:** the `AtlasEvent` log. Every browser receives an opaque run ID and can only subscribe to or mutate that run. Replay = re-emitting the log. Recording = persisting it. UI = reducing it.
 - **The AI observes only fixture data;** the world is deterministic, the reasoning is live.
 - **One process.** No separate backend, no Python, no serverless — every extra process is a demo-day failure mode.
 - **Every consequential action passes through a human click** (deploy, approve patch, approve recovery).

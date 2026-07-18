@@ -49,6 +49,12 @@ The app is now runnable as a **deterministic replay MVP**. It streams the entire
 
 The user-facing results and telemetry are intentionally seeded and labeled synthetic. The candidate patch is deterministic in this slice, but it is applied to a temporary copy of `fixtures/checkout-service` and verified with a real native Node test that fails before and passes after. The replay adapters establish the exact contracts where live GPT-5.6 and Codex SDK runners will be connected; do not describe the current replay text or patch as live model output until those adapters are enabled and recorded.
 
+Every browser receives an opaque run ID and its own bounded in-memory event log. Multiple judges can use the same running instance without seeing or resetting one another's incident stream; a judge running a fresh clone is isolated by process as well.
+
+## Atlas as a living software system
+
+Atlas gives a software system an evidence-grounded operational persona: telemetry is its senses, the event bus its nervous system, agent orchestration its brain, Engineering Memory its memory, ProofPatch and verification its immune response, and approval-gated actions its hands. When the system is hurt it says what signal breached and asks for the next permission; it never invents feelings, hides uncertainty, or acts without approval. See [System Persona](docs/16_SYSTEM_PERSONA.md).
+
 ## Planned live AI stack
 
 - **GPT-5.6** (Responses API via the OpenAI Agents SDK, TypeScript): release risk prediction, causal investigation with tools, TimeShift counterfactual reasoning, postmortem generation — all structured outputs, all streamed.

@@ -16,7 +16,7 @@ Concrete, decided, buildable. Hand this to Codex. Narrative rationale lives in [
 | Charts | Recharts (via shadcn charts). |
 | Tests (fixture repo) | Vitest — fast suite, real runs. |
 | GitHub | One-way PR creation via PAT + Octokit. **No GitHub App.** See §GitHub. |
-| Auth | None. Single operator, no login. |
+| Session isolation | No accounts/login. Every browser gets an opaque run ID and a separate bounded in-memory event log. |
 
 ## The one architectural invariant
 
@@ -26,8 +26,8 @@ If a feature can't be expressed as events appended to the log, it's designed wro
 
 ```
 scenario engine ─┐
-agent runs      ─┼─► bus.emit(AtlasEvent) ─► [in-memory log] ─┬─► SSE ─► client reducer ─► UI
-codex pipeline  ─┘                                            └─► JSONL recording file
+agent runs      ─┼─► bus.emit(runId, AtlasEvent) ─► [Map<runId, log>] ─┬─► scoped SSE ─► client reducer ─► UI
+codex pipeline  ─┘                                                     └─► run-scoped JSONL recording
 ```
 
 ## File tree
@@ -79,7 +79,7 @@ atlas/
 
 No SQLite, no Postgres, no ORM. Rationale:
 
-1. **Single process, single operator, single scenario.** There is no concurrency, no multi-tenancy, no query surface. A `Map` is the correct data structure.
+1. **Single process, many isolated demo runs, one scenario per run.** `Map<runId, RunState>` provides the required concurrency boundary without account or tenancy complexity. Idle runs expire and the map is size-bounded.
 2. **State reset is a feature**, not a problem to engineer around.
 3. **`better-sqlite3` is a native module** — node-gyp build failures on a judge's machine are a real disqualification risk for "clone and run."
 4. **Artifacts on disk beat rows in a DB for judging.** A committed `sample-data/incidents/inc-001.json` and `postmortems/inc-001.md` are browsable on GitHub *without running anything*. That is strictly better than data a judge can't see.
@@ -96,6 +96,8 @@ const state = {
 };
 // persistence = fs.writeFileSync of artifacts at phase boundaries
 ```
+
+The executable form is a bounded `Map<runId, RunState>` so each browser has this state independently. The map expires idle runs after two hours and retains at most 100 active runs.
 
 If persistence ever genuinely matters, swap the internals of `store.ts`. Nothing else changes. Don't do it during the hackathon.
 

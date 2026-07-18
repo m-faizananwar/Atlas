@@ -1,2 +1,3 @@
 import { resetBus } from "@/lib/bus";
-export async function POST() { resetBus(); return Response.json({ ok: true }); }
+import { runIdFromRequest } from "@/lib/run";
+export async function POST(request: Request) { const runId = runIdFromRequest(request); resetBus(runId); return Response.json({ ok: true, runId }); }

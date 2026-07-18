@@ -47,6 +47,8 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 **Human decisions**
 - Preserve the event log as the single source of truth; all future live Agents SDK/Codex runs must emit the same event union.
 - Keep replay as the default judge path until a successful recorded live run exists.
+- Isolate every browser with an opaque run ID and a bounded `Map<runId, RunState>` so concurrent judges cannot leak events or resets into one another's demo.
+- Treat Atlas's persona as a projection of evidence and system state: body/senses/voice/immune-response metaphors improve comprehension, but never authorize unsupported claims or autonomous production changes.
 
 ## Day 2 — Mon Jul 20 (investigation core)
 

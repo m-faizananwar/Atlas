@@ -1,2 +1,3 @@
 import { runDeployment } from "@/lib/scenario";
-export async function POST() { void runDeployment(); return Response.json({ ok: true, deployId: "dep-0719" }); }
+import { runIdFromRequest } from "@/lib/run";
+export async function POST(request: Request) { const runId = runIdFromRequest(request); void runDeployment(runId); return Response.json({ ok: true, deployId: "dep-0719", runId }); }

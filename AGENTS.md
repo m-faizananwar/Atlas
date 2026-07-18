@@ -10,6 +10,8 @@ Single Next.js 15 App Router app, TypeScript everywhere, `@openai/agents` (Agent
 
 Recovery has one product path: a human approves a verified patched redeploy. Atlas does not expose or automatically execute rollback.
 
+Each browser gets an isolated `runId`; never publish events into a global run. The in-memory store is `Map<runId, RunState>` with TTL/size bounds so multiple judges can use a shared instance without seeing one another's events.
+
 ## Working agreements
 
 - Keep the primary user journey ([docs/14_USER_JOURNEY.md](docs/14_USER_JOURNEY.md)) demonstrable end-to-end at all times.

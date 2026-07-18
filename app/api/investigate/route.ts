@@ -1,2 +1,3 @@
 import { runInvestigation } from "@/lib/scenario";
-export async function POST() { void runInvestigation(); return Response.json({ ok: true, runId: "investigation-0719" }); }
+import { runIdFromRequest } from "@/lib/run";
+export async function POST(request: Request) { const runId = runIdFromRequest(request); void runInvestigation(runId); return Response.json({ ok: true, investigationId: "investigation-0719", runId }); }
