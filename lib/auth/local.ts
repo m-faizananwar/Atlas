@@ -6,6 +6,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { cookies } from "next/headers";
 import { LOCAL_SESSION_COOKIE } from "@/lib/auth/constants";
+import type { GitHubInstallation, GitHubRepository } from "@/lib/github/app";
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 const KEY_LENGTH = 64;
@@ -104,9 +105,44 @@ function openDatabase() {
       confidence integer not null,
       created_at integer not null
     );
+    create table if not exists local_github_installations (
+      github_installation_id text primary key,
+      workspace_id text not null references local_workspaces(id) on delete cascade,
+      account_id text not null,
+      account_login text not null,
+      account_type text not null,
+      repository_selection text not null,
+      status text not null check (status in ('active', 'suspended', 'uninstalled')),
+      permissions_json text not null,
+      installed_by text,
+      installed_at integer not null,
+      updated_at integer not null,
+      uninstalled_at integer
+    );
+    create table if not exists local_github_repositories (
+      github_repository_id text primary key,
+      github_installation_id text not null references local_github_installations(github_installation_id) on delete cascade,
+      workspace_id text not null references local_workspaces(id) on delete cascade,
+      name text not null,
+      full_name text not null,
+      owner_login text not null,
+      html_url text not null,
+      default_branch text not null,
+      private integer not null,
+      archived integer not null,
+      sync_status text not null check (sync_status in ('active', 'removed', 'uninstalled')),
+      last_synced_at integer not null
+    );
+    create table if not exists local_github_webhook_deliveries (
+      delivery_id text primary key,
+      event_name text not null,
+      received_at integer not null
+    );
     create index if not exists local_deployments_workspace_idx on local_deployments(workspace_id, created_at desc);
     create index if not exists local_incidents_workspace_idx on local_incidents(workspace_id, created_at desc);
     create index if not exists local_memories_workspace_idx on local_memories(workspace_id, created_at desc);
+    create index if not exists local_github_installations_workspace_idx on local_github_installations(workspace_id, updated_at desc);
+    create index if not exists local_github_repositories_workspace_idx on local_github_repositories(workspace_id, last_synced_at desc);
   `);
   return db;
 }
@@ -281,6 +317,8 @@ export type LocalOperationalData = {
   deployments: Array<{ id: string; version: string; status: string; risk: number; commitSha: string; createdAt: number }>;
   incidents: Array<{ id: string; title: string; status: string; severity: string; rootCause: string; createdAt: number }>;
   memories: Array<{ id: string; title: string; summary: string; evidenceCount: number; confidence: number; createdAt: number }>;
+  githubInstallations: Array<{ id: string; accountLogin: string; accountType: string; repositorySelection: string; status: string; updatedAt: number }>;
+  githubRepositories: Array<{ id: string; installationId: string; name: string; fullName: string; ownerLogin: string; htmlUrl: string; defaultBranch: string; private: boolean; archived: boolean; syncStatus: string; lastSyncedAt: number }>;
 };
 
 export async function getLocalOperationalData(workspaceId: string): Promise<LocalOperationalData> {
@@ -295,26 +333,164 @@ export async function getLocalOperationalData(workspaceId: string): Promise<Loca
   const memories = db.prepare(
     "select id, title, summary, evidence_count as evidenceCount, confidence, created_at as createdAt from local_memories where workspace_id = ? order by created_at desc",
   ).all(workspaceId) as LocalOperationalData["memories"];
+  const githubInstallations = db.prepare(`
+    select github_installation_id as id, account_login as accountLogin, account_type as accountType,
+      repository_selection as repositorySelection, status, updated_at as updatedAt
+    from local_github_installations where workspace_id = ? order by updated_at desc
+  `).all(workspaceId) as LocalOperationalData["githubInstallations"];
+  const repositoryRows = db.prepare(`
+    select github_repository_id as id, github_installation_id as installationId, name, full_name as fullName,
+      owner_login as ownerLogin, html_url as htmlUrl, default_branch as defaultBranch, private, archived,
+      sync_status as syncStatus, last_synced_at as lastSyncedAt
+    from local_github_repositories where workspace_id = ? order by full_name asc
+  `).all(workspaceId) as Array<Omit<LocalOperationalData["githubRepositories"][number], "private" | "archived"> & { private: number; archived: number }>;
+  const githubRepositories = repositoryRows.map((repository) => ({
+    ...repository,
+    private: Boolean(repository.private),
+    archived: Boolean(repository.archived),
+  }));
   db.close();
-  return { deployments, incidents, memories };
+  return { deployments, incidents, memories, githubInstallations, githubRepositories };
 }
 
-export async function connectLocalRepository(input: { name: string; repositoryUrl: string }) {
-  const context = await getLocalWorkspaceContext();
-  if (!context) return { ok: false as const, reason: "unauthorized" as const };
+export function syncLocalGitHubInstallation(input: {
+  workspaceId: string;
+  installation: GitHubInstallation;
+  repositories: GitHubRepository[];
+  installedBy?: string;
+}) {
   const db = openDatabase();
-  const existing = db.prepare(
-    "select id from local_projects where workspace_id = ? and repository_url = ?",
-  ).get(context.workspace.id, input.repositoryUrl) as { id: string } | undefined;
-  if (existing) {
-    db.close();
-    return { ok: false as const, reason: "exists" as const };
-  }
-  db.prepare(
-    "insert into local_projects (id, workspace_id, name, service_name, repository_url, synthetic, created_at) values (?, ?, ?, ?, ?, 0, ?)",
-  ).run(randomUUID(), context.workspace.id, input.name, input.name, input.repositoryUrl, Date.now());
+  const now = Date.now();
+  db.transaction(() => {
+    db.prepare(`
+      insert into local_github_installations (
+        github_installation_id, workspace_id, account_id, account_login, account_type,
+        repository_selection, status, permissions_json, installed_by, installed_at, updated_at, uninstalled_at
+      ) values (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, null)
+      on conflict(github_installation_id) do update set
+        workspace_id = excluded.workspace_id,
+        account_id = excluded.account_id,
+        account_login = excluded.account_login,
+        account_type = excluded.account_type,
+        repository_selection = excluded.repository_selection,
+        status = 'active',
+        permissions_json = excluded.permissions_json,
+        installed_by = excluded.installed_by,
+        updated_at = excluded.updated_at,
+        uninstalled_at = null
+    `).run(
+      input.installation.id,
+      input.workspaceId,
+      input.installation.accountId,
+      input.installation.accountLogin,
+      input.installation.accountType,
+      input.installation.repositorySelection,
+      JSON.stringify(input.installation.permissions),
+      input.installedBy || null,
+      now,
+      now,
+    );
+    const upsertRepository = db.prepare(`
+      insert into local_github_repositories (
+        github_repository_id, github_installation_id, workspace_id, name, full_name, owner_login,
+        html_url, default_branch, private, archived, sync_status, last_synced_at
+      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)
+      on conflict(github_repository_id) do update set
+        github_installation_id = excluded.github_installation_id,
+        workspace_id = excluded.workspace_id,
+        name = excluded.name,
+        full_name = excluded.full_name,
+        owner_login = excluded.owner_login,
+        html_url = excluded.html_url,
+        default_branch = excluded.default_branch,
+        private = excluded.private,
+        archived = excluded.archived,
+        sync_status = 'active',
+        last_synced_at = excluded.last_synced_at
+    `);
+    for (const repository of input.repositories) {
+      upsertRepository.run(
+        repository.id,
+        input.installation.id,
+        input.workspaceId,
+        repository.name,
+        repository.fullName,
+        repository.ownerLogin,
+        repository.htmlUrl,
+        repository.defaultBranch,
+        Number(repository.private),
+        Number(repository.archived),
+        now,
+      );
+    }
+    const activeIds = new Set(input.repositories.map((repository) => repository.id));
+    const existing = db.prepare("select github_repository_id from local_github_repositories where github_installation_id = ?").all(input.installation.id) as Array<{ github_repository_id: string }>;
+    const markRemoved = db.prepare("update local_github_repositories set sync_status = 'removed', last_synced_at = ? where github_repository_id = ?");
+    for (const repository of existing) {
+      if (!activeIds.has(repository.github_repository_id)) markRemoved.run(now, repository.github_repository_id);
+    }
+  })();
   db.close();
-  return { ok: true as const };
+}
+
+export function claimLocalGitHubDelivery(deliveryId: string, eventName: string) {
+  const db = openDatabase();
+  const result = db.prepare(
+    "insert or ignore into local_github_webhook_deliveries (delivery_id, event_name, received_at) values (?, ?, ?)",
+  ).run(deliveryId, eventName, Date.now());
+  db.close();
+  return result.changes === 1;
+}
+
+export function updateLocalGitHubInstallationState(installationId: string, status: "active" | "suspended" | "uninstalled") {
+  const db = openDatabase();
+  const now = Date.now();
+  const result = db.prepare(`
+    update local_github_installations set status = ?, updated_at = ?, uninstalled_at = ?
+    where github_installation_id = ?
+  `).run(status, now, status === "uninstalled" ? now : null, installationId);
+  if (status === "uninstalled") {
+    db.prepare("update local_github_repositories set sync_status = 'uninstalled', last_synced_at = ? where github_installation_id = ?")
+      .run(now, installationId);
+  }
+  db.close();
+  return result.changes > 0;
+}
+
+export function applyLocalGitHubRepositoryChange(input: {
+  installationId: string;
+  added: GitHubRepository[];
+  removedIds: string[];
+}) {
+  const db = openDatabase();
+  const installation = db.prepare(
+    "select workspace_id from local_github_installations where github_installation_id = ?",
+  ).get(input.installationId) as { workspace_id: string } | undefined;
+  if (!installation) {
+    db.close();
+    return false;
+  }
+  const now = Date.now();
+  db.transaction(() => {
+    const upsert = db.prepare(`
+      insert into local_github_repositories (
+        github_repository_id, github_installation_id, workspace_id, name, full_name, owner_login,
+        html_url, default_branch, private, archived, sync_status, last_synced_at
+      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)
+      on conflict(github_repository_id) do update set sync_status = 'active', last_synced_at = excluded.last_synced_at,
+        name = excluded.name, full_name = excluded.full_name, html_url = excluded.html_url,
+        default_branch = excluded.default_branch, private = excluded.private, archived = excluded.archived
+    `);
+    for (const repository of input.added) {
+      upsert.run(repository.id, input.installationId, installation.workspace_id, repository.name, repository.fullName,
+        repository.ownerLogin, repository.htmlUrl, repository.defaultBranch, Number(repository.private), Number(repository.archived), now);
+    }
+    const remove = db.prepare("update local_github_repositories set sync_status = 'removed', last_synced_at = ? where github_repository_id = ? and github_installation_id = ?");
+    for (const id of input.removedIds) remove.run(now, id, input.installationId);
+    db.prepare("update local_github_installations set status = 'active', updated_at = ? where github_installation_id = ?").run(now, input.installationId);
+  })();
+  db.close();
+  return true;
 }
 
 export async function updateLocalWorkspace(input: { fullName: string; workspaceName: string }) {

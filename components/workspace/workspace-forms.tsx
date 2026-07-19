@@ -2,9 +2,8 @@
 
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
-import { CheckCircle2, GitBranch, Save } from "lucide-react";
+import { CheckCircle2, Save } from "lucide-react";
 import {
-  connectRepository,
   updateWorkspaceSettings,
   type WorkspaceActionState,
 } from "@/app/app/actions";
@@ -23,21 +22,6 @@ function Status({ state }: { state: WorkspaceActionState }) {
 }
 
 const fieldClass = "h-11 w-full rounded-lg border border-white/10 bg-black/20 px-3.5 text-sm text-white outline-none transition-colors placeholder:text-white/20 focus:border-primary/40 focus:ring-4 focus:ring-primary/5";
-
-export function ConnectRepositoryForm() {
-  const [state, action] = useActionState(connectRepository, initialState);
-  return (
-    <form action={action} className="rounded-2xl border border-white/10 bg-[#101414] p-6">
-      <div className="flex items-center gap-3"><span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary"><GitBranch className="size-4" /></span><div><h2 className="font-display text-lg font-semibold">Connect a repository</h2><p className="mt-1 text-xs text-white/35">GitHub repositories only for the controlled MVP.</p></div></div>
-      <div className="mt-6 grid gap-4">
-        <label><span className="mb-2 block text-xs text-white/50">Repository name</span><input className={fieldClass} name="name" required minLength={2} maxLength={80} placeholder="payments-service" /></label>
-        <label><span className="mb-2 block text-xs text-white/50">GitHub URL</span><input className={fieldClass} name="repositoryUrl" required type="url" placeholder="https://github.com/acme/payments-service" /></label>
-      </div>
-      <div className="mt-5"><SubmitButton label="Connect repository" pendingLabel="Connecting…" icon={GitBranch} /></div>
-      <Status state={state} />
-    </form>
-  );
-}
 
 export function WorkspaceSettingsForm({ fullName, workspaceName }: { fullName: string; workspaceName: string }) {
   const [state, action] = useActionState(updateWorkspaceSettings, initialState);

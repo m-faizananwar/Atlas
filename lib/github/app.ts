@@ -1,0 +1,132 @@
+import "server-only";
+
+import { createSign } from "node:crypto";
+import { requireGitHubAppConfig } from "@/lib/github/config";
+
+const API_VERSION = "2026-03-10";
+
+export type GitHubRepository = {
+  id: string;
+  name: string;
+  fullName: string;
+  ownerLogin: string;
+  htmlUrl: string;
+  defaultBranch: string;
+  private: boolean;
+  archived: boolean;
+};
+
+export type GitHubInstallation = {
+  id: string;
+  accountId: string;
+  accountLogin: string;
+  accountType: string;
+  repositorySelection: string;
+  permissions: Record<string, string>;
+};
+
+export type GitHubApiRepository = {
+  id: number | string;
+  name: string;
+  full_name: string;
+  html_url: string;
+  default_branch?: string;
+  private?: boolean;
+  archived?: boolean;
+  owner?: { login: string };
+};
+
+function appJwt() {
+  const config = requireGitHubAppConfig();
+  const now = Math.floor(Date.now() / 1000);
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const unsigned = `${encode({ alg: "RS256", typ: "JWT" })}.${encode({ iat: now - 60, exp: now + 540, iss: config.appId })}`;
+  const signer = createSign("RSA-SHA256");
+  signer.update(unsigned);
+  return `${unsigned}.${signer.sign(config.privateKey).toString("base64url")}`;
+}
+
+async function githubFetch<T>(url: string, token: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, {
+    ...init,
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+      "X-GitHub-Api-Version": API_VERSION,
+      "User-Agent": "atlas-build-week",
+      ...init?.headers,
+    },
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(`GitHub API ${response.status}: ${detail.slice(0, 300)}`);
+  }
+  return response.json() as Promise<T>;
+}
+
+export async function exchangeOAuthCode(code: string, verifier: string) {
+  const config = requireGitHubAppConfig();
+  const response = await fetch("https://github.com/login/oauth/access_token", {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json", "User-Agent": "atlas-build-week" },
+    body: JSON.stringify({
+      client_id: config.clientId,
+      client_secret: config.clientSecret,
+      code,
+      code_verifier: verifier,
+      redirect_uri: `${config.appUrl}/api/github/callback`,
+    }),
+    cache: "no-store",
+  });
+  const result = await response.json() as { access_token?: string; error_description?: string };
+  if (!response.ok || !result.access_token) throw new Error(result.error_description || "GitHub did not issue a user access token.");
+  return result.access_token;
+}
+
+export async function getGitHubUser(token: string) {
+  return githubFetch<{ id: number | string; login: string }>("https://api.github.com/user", token);
+}
+
+export async function getInstallation(installationId: string): Promise<GitHubInstallation> {
+  const value = await githubFetch<{
+    id: number | string;
+    account: { id: number | string; login: string; type: string };
+    repository_selection: string;
+    permissions: Record<string, string>;
+  }>(`https://api.github.com/app/installations/${installationId}`, appJwt());
+  return {
+    id: String(value.id),
+    accountId: String(value.account.id),
+    accountLogin: value.account.login,
+    accountType: value.account.type,
+    repositorySelection: value.repository_selection,
+    permissions: value.permissions,
+  };
+}
+
+export function mapGitHubRepository(repository: GitHubApiRepository): GitHubRepository {
+  return {
+    id: String(repository.id),
+    name: repository.name,
+    fullName: repository.full_name,
+    ownerLogin: repository.owner?.login || repository.full_name.split("/")[0] || "unknown",
+    htmlUrl: repository.html_url,
+    defaultBranch: repository.default_branch || "main",
+    private: Boolean(repository.private),
+    archived: Boolean(repository.archived),
+  };
+}
+
+export async function getUserInstallationRepositories(userToken: string, installationId: string) {
+  const repositories: GitHubRepository[] = [];
+  for (let page = 1; page <= 10; page += 1) {
+    const result = await githubFetch<{ repositories: GitHubApiRepository[] }>(
+      `https://api.github.com/user/installations/${installationId}/repositories?per_page=100&page=${page}`,
+      userToken,
+    );
+    repositories.push(...result.repositories.map(mapGitHubRepository));
+    if (result.repositories.length < 100) break;
+  }
+  return repositories;
+}

@@ -16,6 +16,17 @@ Every request is scoped by an opaque browser run ID (`?run=<id>`; `x-atlas-run-i
 | GET | `/api/postmortem/:id` | — | markdown | Export |
 | POST | `/api/demo/reset` | — | `{ok}` | Dev/demo only; also a hotkey |
 
+Authenticated GitHub App lifecycle:
+
+| Method | Path | Returns | Security boundary |
+|---|---|---|---|
+| GET | `/api/github/connect` | Redirect to GitHub OAuth | Atlas session required; random state + PKCE; encrypted HttpOnly flow cookie |
+| GET | `/api/github/callback` | Redirect to official App installation | Exact state check; exchanges the code server-side; flow expires after 15 minutes |
+| GET | `/api/github/setup?installation_id=…` | Redirect to repository workspace | Never trusts the ID alone; proves the GitHub user can access the installation before persistence |
+| POST | `/api/github/webhooks` | `{ok}` | Raw-body HMAC-SHA256 verification; constant-time comparison; delivery-ID idempotency |
+
+The webhook handles installation delete/suspend/unsuspend and repository added/removed events. Uninstall marks synchronization inactive but retains Atlas incident history. No OAuth user token or installation token is stored in the database.
+
 Hosted-target adapter endpoints (internal/private network only):
 
 | Method | Path | Purpose |

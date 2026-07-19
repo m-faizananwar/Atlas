@@ -7,9 +7,13 @@ import {
   Clock3,
   Code2,
   Database,
+  ExternalLink,
   GitBranch,
+  GitFork,
   KeyRound,
+  LockKeyhole,
   Radio,
+  RefreshCw,
   ServerCog,
   ShieldCheck,
   TriangleAlert,
@@ -17,7 +21,7 @@ import {
 import type { WorkspaceData } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 import { WorkspaceShell } from "@/components/workspace/workspace-shell";
-import { ConnectRepositoryForm, WorkspaceSettingsForm } from "@/components/workspace/workspace-forms";
+import { WorkspaceSettingsForm } from "@/components/workspace/workspace-forms";
 
 function formatRelative(timestamp: number) {
   const minutes = Math.max(1, Math.round((Date.now() - timestamp) / 60_000));
@@ -71,20 +75,45 @@ export function IncidentsPage({ data }: { data: WorkspaceData }) {
   );
 }
 
-export function RepositoriesPage({ data }: { data: WorkspaceData }) {
+const githubMessages: Record<string, { tone: string; message: string }> = {
+  connected: { tone: "border-ok/20 bg-ok/5 text-ok/80", message: "GitHub installation verified. Selected repositories are synchronized." },
+  "not-configured": { tone: "border-warn/20 bg-warn/5 text-warn/80", message: "Create and configure the Atlas GitHub App before connecting an account." },
+  "invalid-flow": { tone: "border-fail/20 bg-fail/5 text-fail/80", message: "The GitHub authorization expired or could not be verified. Start again." },
+  "oauth-failed": { tone: "border-fail/20 bg-fail/5 text-fail/80", message: "GitHub authorization did not complete. No installation was attached." },
+  "invalid-installation": { tone: "border-fail/20 bg-fail/5 text-fail/80", message: "Atlas could not prove that this installation belongs to the signed-in GitHub user." },
+  "sync-failed": { tone: "border-fail/20 bg-fail/5 text-fail/80", message: "The installation was authorized, but repository synchronization failed. Check the migration and App permissions." },
+};
+
+export function RepositoriesPage({ data, githubStatus }: { data: WorkspaceData; githubStatus?: string }) {
+  const activeRepositories = data.githubRepositories.filter((repository) => repository.syncStatus === "active");
+  const feedback = githubStatus ? githubMessages[githubStatus] : null;
   return (
-    <WorkspaceShell data={data} active="repositories" eyebrow="repositories" title="Repository connections" description="Define the controlled source systems Atlas can observe. Arbitrary code execution remains disabled in the public MVP.">
+    <WorkspaceShell data={data} active="repositories" eyebrow="source authority" title="GitHub installations" description="Atlas observes only repositories explicitly granted to its GitHub App. Installation access—not a pasted URL—is the authorization boundary.">
+      {feedback && <div className={cn("mt-7 rounded-xl border px-4 py-3 text-xs", feedback.tone)}>{feedback.message}</div>}
       <section className="mt-8 grid gap-4 xl:grid-cols-[1fr_0.72fr]">
         <div className="space-y-3">
-          {data.projects.map((project, index) => (
-            <article key={project.id} className="rounded-2xl border border-white/10 bg-[#101414] p-5">
-              <div className="flex flex-wrap items-start justify-between gap-4"><div className="flex gap-3"><span className="grid size-10 place-items-center rounded-xl bg-white/[0.045] text-primary"><GitBranch className="size-4" /></span><div><h2 className="text-sm font-semibold text-white/80">{project.name}</h2><p className="mt-1 max-w-xl truncate text-xs text-white/30">{project.repository_url || "Repository URL not configured"}</p></div></div><span className="rounded-full border border-white/8 px-2.5 py-1 font-mono text-[8px] text-white/30">{index === 0 ? "PRIMARY" : "CONNECTED"}</span></div>
-              <div className="mt-5 grid gap-3 sm:grid-cols-3"><MiniStatus icon={CheckCircle2} label="Access" value="Read-only" /><MiniStatus icon={Code2} label="Branch" value="main" /><MiniStatus icon={ShieldCheck} label="Patch scope" value="Approval-locked" /></div>
+          {activeRepositories.map((repository) => (
+            <article key={repository.id} className="group rounded-2xl border border-primary/12 bg-[#101414] p-5 transition-colors hover:border-primary/25">
+              <div className="flex flex-wrap items-start justify-between gap-4"><div className="flex gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><GitFork className="size-4" /></span><div><h2 className="text-sm font-semibold text-white/80">{repository.fullName}</h2><p className="mt-1 text-xs text-white/30">Installation #{repository.installationId} · synchronized {formatRelative(repository.lastSyncedAt)}</p></div></div><a href={repository.htmlUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-ok/15 bg-ok/5 px-2.5 py-1 font-mono text-[8px] text-ok/75">AUTHORIZED <ExternalLink className="size-2.5" /></a></div>
+              <div className="mt-5 grid gap-3 sm:grid-cols-3"><MiniStatus icon={CheckCircle2} label="Access" value={repository.private ? "Private grant" : "Public grant"} /><MiniStatus icon={Code2} label="Default branch" value={repository.defaultBranch} /><MiniStatus icon={ShieldCheck} label="Patch scope" value="Approval-locked" /></div>
             </article>
           ))}
-          {data.projects.length === 0 && <div className="rounded-2xl border border-dashed border-white/10 p-10 text-center"><GitBranch className="mx-auto size-5 text-white/20" /><p className="mt-3 text-sm text-white/40">No repositories connected</p></div>}
+          {activeRepositories.length === 0 && <div className="rounded-2xl border border-dashed border-white/10 bg-[#0e1111] p-10 text-center"><LockKeyhole className="mx-auto size-5 text-white/20" /><p className="mt-3 text-sm text-white/50">No GitHub repositories authorized</p><p className="mx-auto mt-2 max-w-md text-xs leading-5 text-white/28">Install the Atlas GitHub App and select the repositories it may observe. Atlas does not accept repository URLs as proof of access.</p></div>}
+
+          <div className="rounded-2xl border border-white/8 bg-black/15 p-5">
+            <div className="flex items-start gap-3"><span className="grid size-9 place-items-center rounded-xl bg-warn/8 text-warn"><GitBranch className="size-4" /></span><div><p className="font-mono text-[8px] tracking-wider text-warn/60 uppercase">Built-in synthetic fixture</p><h3 className="mt-1 text-sm font-medium text-white/65">checkout-service</h3><p className="mt-1 text-xs text-white/28">Used only for the deterministic judge replay. This is not presented as an authorized GitHub connection.</p></div></div>
+          </div>
         </div>
-        <ConnectRepositoryForm />
+        <div className="space-y-4">
+          <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#101414] p-6">
+            <div className="absolute -right-10 -top-10 size-32 rounded-full bg-primary/7 blur-3xl" />
+            <div className="relative"><span className="grid size-10 place-items-center rounded-xl border border-white/8 bg-white/[0.035] text-primary"><GitFork className="size-5" /></span><h2 className="font-display mt-5 text-lg font-semibold">Authorize GitHub</h2><p className="mt-2 text-xs leading-5 text-white/35">Atlas verifies your GitHub identity, opens the official installation screen, and synchronizes only the repositories you select.</p>
+              <div className="mt-5 space-y-3"><Policy label="Authorization" value="OAuth + PKCE" /><Policy label="Repository access" value="Installation token" /><Policy label="Uninstall behavior" value="Automatic unsync" /></div>
+              {data.githubAppConfigured ? <Link href="/api/github/connect" className="mt-6 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 hover:brightness-105"><GitFork className="size-3.5" /> Connect GitHub App</Link> : <div className="mt-6 rounded-xl border border-warn/15 bg-warn/[0.035] p-4"><p className="text-xs font-medium text-warn/80">App credentials required</p><p className="mt-2 text-[11px] leading-5 text-white/35">Create the GitHub App using <code className="text-white/55">docs/21_GITHUB_APP_SETUP.md</code>, then add its six server-only environment values.</p></div>}
+            </div>
+          </div>
+          {data.githubInstallations.map((installation) => <div key={installation.id} className="rounded-xl border border-white/8 bg-[#101414] p-4"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-medium text-white/65">{installation.accountLogin}</p><p className="mt-1 font-mono text-[8px] text-white/25">INSTALLATION #{installation.id} · {installation.repositorySelection}</p></div><span className={cn("rounded-full border px-2 py-1 font-mono text-[8px] uppercase", installation.status === "active" ? "border-ok/15 text-ok/70" : "border-fail/15 text-fail/70")}>{installation.status}</span></div>{installation.status !== "active" && <p className="mt-3 flex items-center gap-2 text-[10px] text-white/30"><RefreshCw className="size-3" /> Reinstall to resume synchronization; history remains intact.</p>}</div>)}
+        </div>
       </section>
     </WorkspaceShell>
   );
