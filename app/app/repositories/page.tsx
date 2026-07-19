@@ -1,10 +1,23 @@
 import { RepositoriesPage } from "@/components/workspace/workspace-pages";
+import { RepoProofPatch } from "@/components/workspace/repo-proofpatch";
 import { requireWorkspaceData } from "@/lib/workspace";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Repositories · Atlas" };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ github?: string }> }) {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ github?: string }>;
+}) {
   const params = await searchParams;
-  return <RepositoriesPage data={await requireWorkspaceData("/app/repositories")} githubStatus={params.github} />;
+  const data = await requireWorkspaceData("/app/repositories");
+  return (
+    <>
+      <RepositoriesPage data={data} githubStatus={params.github} />
+      <div className="mx-auto w-full max-w-5xl px-6 pb-10">
+        <RepoProofPatch repositories={data.githubRepositories ?? []} />
+      </div>
+    </>
+  );
 }

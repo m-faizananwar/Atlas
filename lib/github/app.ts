@@ -65,6 +65,46 @@ async function githubFetch<T>(url: string, token: string, init?: RequestInit): P
   return response.json() as Promise<T>;
 }
 
+/**
+ * Mint a short-lived (≈60 min) installation access token. This is what lets
+ * Atlas clone a private repository the user has actually granted access to —
+ * scoped to that installation only, never a personal token, never persisted.
+ */
+export async function createInstallationToken(installationId: string): Promise<string> {
+  const result = await githubFetch<{ token: string }>(
+    `https://api.github.com/app/installations/${installationId}/access_tokens`,
+    appJwt(),
+    { method: "POST" },
+  );
+  return result.token;
+}
+
+/** Open a pull request on a user repository using an installation token. */
+export async function createPullRequest(input: {
+  token: string;
+  fullName: string;
+  head: string;
+  base: string;
+  title: string;
+  body: string;
+}): Promise<{ htmlUrl: string; number: number }> {
+  const result = await githubFetch<{ html_url: string; number: number }>(
+    `https://api.github.com/repos/${input.fullName}/pulls`,
+    input.token,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: input.title,
+        body: input.body,
+        head: input.head,
+        base: input.base,
+      }),
+    },
+  );
+  return { htmlUrl: result.html_url, number: result.number };
+}
+
 export async function exchangeOAuthCode(code: string, verifier: string) {
   const config = requireGitHubAppConfig();
   const response = await fetch("https://github.com/login/oauth/access_token", {
