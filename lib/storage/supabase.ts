@@ -39,6 +39,10 @@ export class SupabaseAtlasStore implements AtlasStore {
     return context;
   }
 
+  releaseRun(runId: string) {
+    this.contexts.delete(runId);
+  }
+
   private async ensureRun(runId: string, event: AtlasEvent) {
     const context = this.context(runId);
     if (context.runDatabaseId) return context.runDatabaseId;
@@ -203,6 +207,7 @@ export class SupabaseAtlasStore implements AtlasStore {
         const fingerprint = incidentFingerprint({ rootCause: context.rootCause });
         const { error: memoryError } = await this.client.from("memories").upsert({
           incident_id: incidentId,
+          scope_key: "demo:synthetic:v1",
           memory_type: "root_cause_pattern",
           content: text(context.rootCause?.statement, title),
           fingerprint,
@@ -218,10 +223,11 @@ export class SupabaseAtlasStore implements AtlasStore {
     }
   }
 
-  async findSimilarMemories(fingerprint: string, limit = 5): Promise<StoredMemory[]> {
+  async findSimilarMemories(scopeKey: string, fingerprint: string, limit = 5): Promise<StoredMemory[]> {
     const { data, error } = await this.client
       .from("memories")
       .select("id,content,fingerprint,metadata,created_at")
+      .eq("scope_key", scopeKey)
       .eq("fingerprint", fingerprint)
       .order("created_at", { ascending: false })
       .limit(Math.max(1, Math.min(limit, 20)));

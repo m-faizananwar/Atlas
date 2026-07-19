@@ -52,7 +52,7 @@ Atlas and `checkout-service` run as separate long-lived containers. The target i
 ```ts
 interface AtlasStore {
   appendEvent(runId: string, event: AtlasEvent): Promise<void>;
-  findSimilarMemories(fingerprint: string, limit?: number): Promise<StoredMemory[]>;
+  findSimilarMemories(scopeKey: string, fingerprint: string, limit?: number): Promise<StoredMemory[]>;
 }
 ```
 

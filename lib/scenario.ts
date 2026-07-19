@@ -6,6 +6,7 @@ import { recordStage, replayRecording } from "@/lib/recording";
 import { verifyCandidatePatch } from "@/lib/verifier";
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const SYNTHETIC_MEMORY_SCOPE = "demo:synthetic:v1";
 
 const replayEvidence = {
   commit: { id: "commit-8d41c2a", source: "commit", classification: "observed", label: "v2 namespace reader", locator: "8d41c2a:src/cache.js" },
@@ -81,7 +82,7 @@ async function recallSimilarMemory(runId: string) {
       import("@/lib/storage/projection"),
     ]);
     const fingerprint = incidentFingerprint(timeline.payload);
-    const [memory] = await findSimilarMemories(fingerprint, 1);
+    const [memory] = await findSimilarMemories(SYNTHETIC_MEMORY_SCOPE, fingerprint, 1);
     if (memory) {
       emit(runId, "memory.recalled", {
         memoryId: memory.id,

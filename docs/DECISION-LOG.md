@@ -125,3 +125,11 @@
 **Reason:** the browser already creates one ID per tab. A shared server fallback was unnecessary and could let raw clients observe or reset the same incident state.
 
 **Consequence:** the public UI and smoke runner are unchanged, while direct API clients must supply `?run=<safe-id>` or `x-atlas-run-id`.
+
+## 2026-07-20 — Engineering Memory is explicitly scoped
+
+**Decision:** Every persisted memory carries a mandatory scope key, and retrieval requires the same scope. The public synthetic journey uses `demo:synthetic:v1`; future workspace incidents must use a workspace-specific scope and may never fall back to the demo scope.
+
+**Reason:** Fingerprint similarity is not an authorization boundary. Explicit scoping prevents a matching root-cause pattern from revealing one workspace's memory to another run while preserving safe cross-run learning inside the synthetic judge experience.
+
+**Operational consequence:** Persistence queues and per-run projection contexts are released after the postmortem flush. A follow-up migration upgrades databases that applied the initial schema before scoped memory and required upsert indexes were introduced.

@@ -40,10 +40,14 @@ export function persistAtlasEvent(runId: string, event: AtlasEvent) {
 
 export async function flushAtlasPersistence(runId: string) {
   await queues.get(runId);
-  return { ok: !errors.has(runId), error: errors.get(runId) };
+  const error = errors.get(runId);
+  queues.delete(runId);
+  errors.delete(runId);
+  store()?.releaseRun?.(runId);
+  return { ok: !error, error };
 }
 
-export async function findSimilarMemories(fingerprint: string, limit = 5) {
+export async function findSimilarMemories(scopeKey: string, fingerprint: string, limit = 5) {
   const adapter = store();
-  return adapter ? adapter.findSimilarMemories(fingerprint, limit) : [];
+  return adapter ? adapter.findSimilarMemories(scopeKey, fingerprint, limit) : [];
 }
