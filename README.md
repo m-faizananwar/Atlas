@@ -114,6 +114,16 @@ The service-role key is not required for browser authentication and must never b
 
 `npm run build && npm start` for a production build.
 
+Before recording or submitting, run:
+
+```bash
+npm run check
+# in another terminal after npm start
+npm run test:smoke -- http://127.0.0.1:3000
+```
+
+The submission branch completed ten consecutive no-key smoke runs on 2026-07-19.
+
 ### Runtime modes
 
 ```env

@@ -1,5 +1,11 @@
 # Decision log
 
+## 2026-07-19 — Submission scope reset and verified replay artifacts
+
+**Decision:** Document 13 remains the hackathon scope authority. The no-key replay, evidence inspection, proof gate, and submission assets outrank further Supabase, GitHub App, or hosted-target work. Optional professional features already implemented may remain, but cannot become dependencies of `/demo`.
+
+**Reason:** Ten consecutive HTTP/SSE replay journeys pass with validated evidence and real red-to-green verification. The remaining disqualification risks are unverified live-model claims and incomplete submission media, not missing account or integration features.
+
 ## 2026-07-18 — Product direction: Atlas closed loop, TimeShift as a feature
 
 **Decision:** Build **Atlas** — the AI Operating System for Software Delivery — as the closed loop: deploy → risk prediction → anomaly → evidence-linked investigation → counterfactual (TimeShift) → verified fix (ProofPatch) → recovery → postmortem. TimeShift (the earlier working direction as a standalone product) becomes Atlas's signature counterfactual feature rather than the whole product.

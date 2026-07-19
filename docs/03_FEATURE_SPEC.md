@@ -2,6 +2,8 @@
 
 Every feature ships with: clear input, structured output, loading state, failure state, and a human-approval boundary. Demo priority drives build order — a feature that doesn't make the 3-minute demo better is a distraction.
 
+> **Current implementation snapshot (2026-07-19):** the table below records the kickoff baseline. The control room, run-scoped Flight Recorder/SSE, replay Investigator, evidence-labelled timeline, curated TimeShift, ProofPatch with real red-to-green verification, approval-gated recovery, postmortem artifact, and no-key timed replay are implemented. The live GPT Investigator and Codex adapters compile but remain uncredentialed. Release Commander remains seeded; free-text TimeShift and architecture graph remain cut.
+
 ## Priority index
 
 | Feature | Demo priority | Status |
