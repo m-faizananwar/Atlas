@@ -9,7 +9,11 @@ Next.js process.
 
 1. Atlas mints a short-lived GitHub installation token and clones the selected
    repository into a fresh temporary directory.
-2. The credentialed remote is removed immediately after clone.
+2. Git authentication uses a temporary mode-0700 askpass helper and minimal
+   environment. The token never enters a remote URL, command argument, Codex
+   environment, test container, database, or browser response. Every Git command
+   forces `core.hooksPath=/dev/null`, so checkout-controlled hooks cannot inherit
+   the credential environment during push.
 3. Dependency installation runs in a disposable Node 22 container with no
    Atlas environment variables. Lifecycle scripts are disabled.
 4. The selected test command runs in a disposable container with outbound

@@ -56,7 +56,8 @@ create table public.patches (
   files_changed jsonb not null default '[]'::jsonb,
   diff text not null,
   blast_radius text,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  unique (incident_id)
 );
 
 create table public.verifications (
@@ -66,7 +67,8 @@ create table public.verifications (
   passed_after boolean not null,
   tests jsonb not null default '[]'::jsonb,
   output text,
-  verified_at timestamptz not null default now()
+  verified_at timestamptz not null default now(),
+  unique (patch_id)
 );
 
 create table public.postmortems (
@@ -84,7 +86,8 @@ create table public.memories (
   content text not null,
   fingerprint text,
   metadata jsonb not null default '{}'::jsonb,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  unique (incident_id, memory_type)
 );
 
 create index events_run_occurred_idx on public.events(run_id, occurred_at);

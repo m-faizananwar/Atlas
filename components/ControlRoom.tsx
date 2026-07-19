@@ -48,6 +48,7 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
   const [flight, setFlight] = useState<FlightEvent[]>(initialFlight);
   const [steps, setSteps] = useState<string[]>([]);
   const [rootCause, setRootCause] = useState<RootCauseView | null>(null);
+  const [recalledMemory, setRecalledMemory] = useState<string | null>(null);
   const [causalNodes, setCausalNodes] = useState<CausalNodeView[]>(timelineNodes.map((label) => ({ label, finding: "Replay evidence will resolve after investigation.", classification: "uncertain", evidenceRefs: [] })));
   const [selectedEvidence, setSelectedEvidence] = useState<EvidenceView | null>(null);
   const [timeShift, setTimeShift] = useState(false);
@@ -125,6 +126,9 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
             if (result.timeline?.length) setCausalNodes(result.timeline);
           }
           setBusy(null);
+          break;
+        case "memory.recalled":
+          setRecalledMemory(String(event.payload.content || "A matching prior incident was retrieved."));
           break;
         case "counterfactual.result":
           setTimeShift(true);
@@ -500,6 +504,15 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
                   </div>
                 </div>
                 <Checklist steps={steps} />
+                {recalledMemory && (
+                  <div className="border-signal/25 bg-signal/[0.05] mt-4 rounded-lg border p-4">
+                    <div className="flex items-center gap-2">
+                      <BrainCircuit className="text-signal size-4" />
+                      <Eyebrow>Engineering Memory recalled</Eyebrow>
+                    </div>
+                    <p className="text-muted-foreground mt-2 text-xs leading-relaxed">{recalledMemory}</p>
+                  </div>
+                )}
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button
                     variant="secondary"

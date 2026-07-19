@@ -43,9 +43,15 @@ function stateFor(runId: string) {
 
 export function emit(runId: string, type: EventKind, payload: Record<string, unknown> = {}) {
   const state = stateFor(runId);
-  const event: AtlasEvent = { id: `${runId}-${++state.sequence}`, type, ts: Date.now(), payload };
+  const seq = ++state.sequence;
+  const event: AtlasEvent = { id: `${runId}-${seq}`, seq, type, ts: Date.now(), payload };
   state.log.push(event);
   state.emitter.emit("atlas", event);
+  if (process.env.ATLAS_STORAGE === "supabase") {
+    void import("@/lib/storage")
+      .then(({ persistAtlasEvent }) => persistAtlasEvent(runId, event))
+      .catch(() => undefined);
+  }
   return event;
 }
 

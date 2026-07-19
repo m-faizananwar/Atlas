@@ -1,4 +1,4 @@
-import { emit } from "@/lib/bus";
+import { emit, history } from "@/lib/bus";
 import { investigateWithAgent } from "@/lib/agents/investigator";
 import { patchWithCodex } from "@/lib/agents/codex";
 import { allowsReplayFallback, atlasMode, wantsLiveRuntime } from "@/lib/runtime";
@@ -71,6 +71,30 @@ async function replayInvestigationEvents(runId: string) {
   /* c8 ignore stop */
 }
 
+async function recallSimilarMemory(runId: string) {
+  if (process.env.ATLAS_STORAGE !== "supabase") return;
+  const timeline = [...history(runId)].reverse().find((event) => event.type === "timeline.updated");
+  if (!timeline) return;
+  try {
+    const [{ findSimilarMemories }, { incidentFingerprint }] = await Promise.all([
+      import("@/lib/storage"),
+      import("@/lib/storage/projection"),
+    ]);
+    const fingerprint = incidentFingerprint(timeline.payload);
+    const [memory] = await findSimilarMemories(fingerprint, 1);
+    if (memory) {
+      emit(runId, "memory.recalled", {
+        memoryId: memory.id,
+        content: memory.content,
+        fingerprint: memory.fingerprint,
+        createdAt: memory.createdAt,
+      });
+    }
+  } catch {
+    // Persistence enrichment never blocks incident handling.
+  }
+}
+
 export async function runInvestigation(runId: string) {
   emit(runId, "atlas.voice", { tone: "thinking", message: "I’m tracing the pain backward through metrics, flags, migrations, and commits." });
   emit(runId, "agent.started", { agent: "Production Investigator" });
@@ -90,12 +114,14 @@ export async function runInvestigation(runId: string) {
     } else {
       await replayInvestigationEvents(runId);
     }
+    await recallSimilarMemory(runId);
     emit(runId, "atlas.voice", { tone: "request", message: "I found the injury with evidence-linked confidence. I can explore a safer timeline or prepare a test-backed repair." });
   } catch {
     if (allowsReplayFallback()) {
       runtimeStatus(runId, "replay", "fixture", "Live investigation was unavailable; known-good evidence replay took over");
       emit(runId, "atlas.voice", { tone: "thinking", message: "My live reasoning channel weakened, so I switched to the recorded evidence path without losing the incident." });
       await replayInvestigationEvents(runId);
+      await recallSimilarMemory(runId);
       emit(runId, "atlas.voice", { tone: "request", message: "The fallback investigation is complete and every claim remains linked to fixture evidence." });
     } else {
       runtimeStatus(runId, "live", "gpt-5.6", "Live investigation failed; no replay was substituted");
@@ -191,4 +217,9 @@ export async function runRecovery(runId: string) {
   emit(runId, "atlas.voice", { tone: "recovered", message: "I’m stable again: latency is 198 ms and checkout errors are 0.4%. I preserved what happened in memory." });
   await delay(500);
   emit(runId, "postmortem.ready", { id: "inc-2026-0719", title: "Cache namespace rollout caused a cold-cache stampede" });
+  if (process.env.ATLAS_STORAGE === "supabase") {
+    await import("@/lib/storage")
+      .then(({ flushAtlasPersistence }) => flushAtlasPersistence(runId))
+      .catch(() => undefined);
+  }
 }
