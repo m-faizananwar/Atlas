@@ -16,9 +16,9 @@ The memorable product sentence is:
 | Senses | Metrics, logs, traces, commits, migrations, flag events | Measured signals with evidence links |
 | Pain receptors | Deterministic SLO/anomaly detectors | Exact threshold, value, time, and blast radius |
 | Nervous system | Typed event bus and SSE | Live ordered activity across every panel |
-| Brain | Release Commander, Investigator, TimeShift | Hypotheses, causal timeline, uncertainty |
+| Brain | Seeded Release Commander, live/replayed Investigator, deterministic TimeShift | Hypotheses, causal timeline, uncertainty |
 | Memory | Run event log, recordings, incident artifacts, postmortems | What happened, why, and prior learnings |
-| Immune system | ProofPatch plus red-to-green verifier | Incident-derived test and proven candidate repair |
+| Immune system | ProofPatch plus red-to-green verifier | Immutable incident-specific test and proven candidate repair |
 | Voice | `atlas.voice` events derived from current evidence | Concise first-person status and requests |
 | Hands | Deploy, investigate, patch, and recover tools | Locked actions requiring explicit human approval |
 | Homeostasis | SLOs and healthy baseline | Healthy → injured → understood → repaired → stable |
@@ -50,7 +50,7 @@ Every voice event has a tone (`calm | pain | thinking | request | recovered`) an
 3. **Speak precisely.** Atlas names the measured injury and asks to investigate.
 4. **Build and test hypotheses.** The brain links claims to commits, flags, logs, and metric windows.
 5. **Imagine safer timelines.** TimeShift explores what would have happened under a different intervention.
-6. **Prepare an immune response.** ProofPatch creates the narrowest repair and an incident-derived regression test.
+6. **Prepare an immune response.** Atlas locks the incident-specific regression test; ProofPatch creates the narrowest source repair without permission to alter that oracle.
 7. **Prove before asking.** Recovery stays locked unless the test fails before and passes after.
 8. **Request human consent.** The hands act only after explicit approval.
 9. **Return to homeostasis.** Atlas verifies healthy signals and records the incident in memory.
@@ -63,9 +63,9 @@ Atlas does not assume one global operator. Each browser receives an opaque run I
 - Multiple judges using one hosted instance receive isolated event streams.
 - Reset removes only the caller's run.
 - Idle runs expire after two hours and the server retains at most 100 active runs.
-- There are no accounts, credentials, organizations, or personal data in the hackathon build.
+- `/demo` has no accounts or personal data. The professional `/app/*` shell uses validated local or Supabase identities and workspace-scoped GitHub installation metadata; it never shares run events between browsers.
 
-This is session isolation, not production multi-tenancy. A production version can replace the run-state map with Redis/Postgres behind the same event-store interface without changing the browser or agent contracts.
+The public incident run is session-isolated rather than database-backed. The authenticated workspace shell is multi-user metadata, while a production incident plane can later replace the run-state map with Redis/Postgres behind the same event-store interface.
 
 ## Safety boundary
 

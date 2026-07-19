@@ -1,29 +1,29 @@
 # Atlas — Agent Architecture
 
-The agents are **stages of one workflow**, not separate products. All LLM agents are defined with the OpenAI Agents SDK (TypeScript, `@openai/agents`) and run streamed; every `run_item_stream_event` is translated into an `AtlasEvent` on the SSE bus. ProofPatch is deliberately NOT an LLM handoff — it is an orchestrated pipeline step driving the Codex SDK, so its failure modes are containable.
+The intelligence stages form **one workflow**, not separate products. In the implemented MVP, the Production Investigator is the live GPT-5.6 agent defined with the OpenAI Agents SDK. ProofPatch is deliberately not an LLM handoff: it is an orchestrated pipeline step driving the Codex SDK. Release risk, TimeShift, recovery, and postmortem are deterministic scenario stages on the same `AtlasEvent` bus. This distinction is part of the product's honesty boundary.
 
 ```
               deploy click
                    │
-          ┌────────▼─────────┐  GPT-5.6-terra · structured output · no tools
-          │ Release Commander │─► risk_report {score, factors[], watchlist[]}
+          ┌────────▼─────────┐  seeded structured scenario event
+          │ Release Commander │─► risk card {score, factors[], watchlist[]}
           └────────┬─────────┘
      anomaly fires │ (threshold code, not AI) → user clicks "Investigate"
           ┌────────▼─────────┐  GPT-5.6 · tools · streamed · maxTurns capped
           │   Investigator    │─► causal timeline + root cause + evidence refs
           └───┬──────────┬───┘
      pipeline │          │ optional: user asks a counterfactual
-              │   ┌──────▼──────────┐  GPT-5.6 · high effort · paired series tool
+              │   ┌──────▼──────────┐  deterministic validated scenario replay
               │   │ TimeShift agent │─► alternate timeline + verdict + confidence
               │   └─────────────────┘
           ┌───▼──────────────┐  Codex SDK · workspace-write sandbox · streamed
-          │    ProofPatch     │─► diff + tests + machine-readable summary
+          │    ProofPatch     │─► allowlisted source diff + machine-readable summary
           └───┬──────────────┘
-          ┌───▼──────────────┐  same Codex thread resumed + real `npm test`
+          ┌───▼──────────────┐  Atlas independently runs the immutable test
           │     Verifier      │─► pass/fail + live test output
           └───┬──────────────┘
-          ┌───▼──────────────┐  GPT-5.6-terra · streamed markdown
-          │ Postmortem Writer │─► postmortem document
+          ┌───▼──────────────┐  deterministic artifact from validated events
+          │    Postmortem     │─► postmortem-ready record
           └──────────────────┘
 ```
 
@@ -31,10 +31,10 @@ The agents are **stages of one workflow**, not separate products. All LLM agents
 
 Each agent documents: purpose, typed input, tools, typed output, evidence references, failure recovery, and human-approval boundary. **Agents propose; only the user approves code or operational changes.**
 
-### 1. Release Commander
+### 1. Release Commander (seeded MVP stage)
 - **Purpose:** pre-deploy risk prediction — plants the narrative seed ("watch the flag").
 - **Input:** deploy manifest, commit list + diff stats, flag changes (from scenario engine).
-- **Tools:** none — one structured-output call, runs under the deploy animation (~10s cover).
+- **Mechanism:** deterministic fixture event. A live model call remains future work.
 - **Output (zod):** `{ riskScore: 0-100, level, riskFactors: [{factor, evidence}], watchlist: string[] }`
 - **Failure:** timeout → "risk assessment unavailable", deploy proceeds. Never blocks the demo.
 
@@ -46,38 +46,37 @@ Each agent documents: purpose, typed input, tools, typed output, evidence refere
 - **Streaming:** each tool call renders as a live feed line ("Reading diff for `a3f9c21`… found: enables `cache_v2`").
 - **Failure:** per-step timeout → one retry → hybrid-splice recorded stream. `maxTurns` cap prevents demo-clock overrun.
 
-### 3. TimeShift (counterfactual)
+### 3. TimeShift (curated deterministic counterfactual)
 - **Purpose:** answer "which intervention would have prevented this?" — the signature demo beat.
-- **Input:** causal timeline + counterfactual premise (curated chip or free text).
-- **Tool:** `get_counterfactual_series(intervention)` — the same deterministic metric generator with the anomaly term zeroed. The model's job is the *narrative and verdict*, the data is paired and clean.
+- **Input:** causal timeline + the implemented curated premise (`cache_v2` remains disabled).
+- **Mechanism:** replays the committed validated TimeShift event sequence and paired metric series. Free-text and live model reasoning remain future work.
 - **Output:** `{ premise, removed_edges[], altered_timeline[], predicted_metrics_ref, verdict: prevented|reduced|unchanged, confidence, reasoning }`
-- **Effort:** `high` — it's an optional beat with natural talking time.
 
 ### 4. ProofPatch (Codex pipeline step)
 - **Purpose:** generate a narrowly scoped, verified fix.
 - **Input:** root-cause JSON + repo working tree.
-- **Mechanism:** `codex.startThread({workingDirectory, sandboxMode: "workspace-write"})` → `runStreamed(patchPrompt)`; file-change events stream to UI; then `run("Summarize", {outputSchema})` for `{filesChanged, testNames, summary, blastRadius}`.
-- **Prompt scope:** "fix the flagged cache path + add regression test in tests/checkout.test.ts; touch nothing else."
+- **Mechanism:** Atlas first proves the immutable regression test fails. `codex.startThread({workingDirectory, sandboxMode: "workspace-write", networkAccessEnabled: false})` runs the repair; file-change progress streams to the UI; Atlas then enforces the one-file allowlist.
+- **Prompt scope:** fix the existing failing regression test; modify only `src/cache.js`; never edit, delete, skip, or weaken tests; add no dependencies.
 - **Failure ladder:** one Codex repair iteration → replay recorded Codex stream + `git apply` recorded diff (tests still run live) → `codex exec` CLI → canned diff.
 
 ### 5. Verifier
 - **Purpose:** prove the patch. The most honest 10 seconds of the demo.
-- **Mechanism:** resumes the same Codex thread ("run the test suite and report") AND independently runs real `npm test` (vitest, ~5s suite) via `child_process`, streaming output: red run (pre-patch recording) → green run (live).
+- **Mechanism:** Atlas independently runs the exact same native Node regression test before and after the Codex change. Recovery remains locked unless the test is genuinely red before and green after.
 - **Output:** `{ passed, tests: [{name, status}], output }` → enables **Approve & redeploy**.
 
-### 6. Postmortem Writer (Engineering Memory)
+### 6. Postmortem artifact (Engineering Memory)
 - **Purpose:** close the loop while the narrator delivers the closing line.
 - **Input:** full incident record (timeline, root cause, counterfactual verdict, patch summary, verification, recovery).
-- **Output:** streamed markdown — summary, impact (incl. counterfactual delta: "~2,100 failed checkouts avoidable"), root cause, timeline, fix, action items.
+- **Output:** the MVP emits a deterministic `postmortem.ready` artifact after successful recovery. Full generated Markdown remains future work.
 
 ## Where GPT-5.6 vs Codex is used (judging visibility)
 
 | Stage | Engine | Live in demo? |
 |---|---|---|
-| Risk prediction | GPT-5.6-terra structured output | Yes (under animation cover) |
+| Risk prediction | Seeded structured scenario | Deterministic |
 | Investigation + timeline | GPT-5.6 + tools via Agents SDK | Yes — streamed |
-| Counterfactual | GPT-5.6 high effort | Yes (canned data, live reasoning) |
-| Patch + tests | **Codex** (`@openai/codex-sdk`) | Yes — streamed file changes |
-| Verification | Codex thread + real vitest run | Yes — real test results |
-| Postmortem | GPT-5.6-terra streamed | Yes |
+| Counterfactual | Atlas deterministic TimeShift stage | Deterministic |
+| Source repair | **Codex** (`@openai/codex-sdk`) | Verified live; replay is public default |
+| Verification | Atlas immutable native Node test | Yes — real red-to-green result |
+| Postmortem | Deterministic validated event artifact | Deterministic |
 | App itself | **Built with Codex** (build log + `/feedback` session ID) | Submission evidence |

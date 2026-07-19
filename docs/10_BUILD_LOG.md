@@ -149,6 +149,30 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 - Prefer one ecosystem with a demonstrable isolation boundary over unsupported multi-language claims.
 - Keep `/demo` deterministic and public; permit real repository execution only for authenticated, explicitly installed repositories.
 
+### Production boundary and judge-path verification
+
+**Built with Codex**
+- Centralized browser same-origin enforcement across deploy, investigation, TimeShift, patch, recovery, reset, and authenticated repository ProofPatch routes.
+- Added regression tests for same-origin, cross-origin, `Sec-Fetch-Site`, and non-browser request behavior.
+- Added `/api/health` and a Docker health check for long-running container deployment.
+- Added a Render Blueprint and public-container capability switch; the hosted web process receives no Docker socket and shows repository ProofPatch as intentionally unavailable.
+- Reconciled vision and hackathon scope documents with the implemented protected account/GitHub MVP shell.
+- Removed the implicit shared `local-default` incident run. Stream and action routes now reject missing or unsafe run IDs with HTTP 400.
+
+**Verified**
+- `npm run check` passed with zero dependency audit findings.
+- Ten unit/security/contract tests passed after the run-ID boundary was hardened.
+- Production route checks proved `/demo` public, `/app/*` login-protected, unauthenticated repository ProofPatch `401`, and cross-site workflow mutations `403`.
+- Full production HTTP/SSE journey passed: 40 events in 70.2 seconds, evidence-linked investigation, red-to-green ProofPatch, approval-gated recovery, and generated postmortem.
+- A disposable local-provider production test created an account and workspace, loaded Overview plus all six protected product routes, signed out, and proved `/app` immediately returned to `/login?next=%2Fapp`.
+- The exact public Docker image built and reported healthy; its filesystem contained none of the configured server-only credentials. Replay/memory/repository-runner-disabled capabilities were enforced, and the container passed all 12 HTTP/SSE assertions in 7.7 seconds.
+- A strict no-fallback live insurance run passed: 39 events in 65.3 seconds, evidence-linked GPT investigation, Codex patch source, real red-to-green proof, approval-gated recovery, and postmortem.
+
+**Human decisions**
+- Keep `/demo` as the only no-login product experience.
+- Keep Supabase and GitHub persistence outside the replay critical path.
+- Use a controlled Atlas-owned target or fixture; never ask judges to connect an enterprise production environment.
+
 ## Day 3 — Tue Jul 21 AM (patch loop + polish)
 
 - _(fill in)_

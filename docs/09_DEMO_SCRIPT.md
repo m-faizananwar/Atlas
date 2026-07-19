@@ -16,7 +16,7 @@ Screen: control room, healthy, v2.8.0 staged. Click **Deploy release**.
 
 ## Act 2 — Investigation & timeline — 0:50–1:30
 
-- 0:50 Streaming checklist: reading commits, comparing metric windows, checking flags, eliminating suspects. "GPT-5.6 is reasoning over the flight record, the diff, logs, and metrics — live."
+- 0:50 Streaming checklist: reading commits, comparing metric windows, checking flags, eliminating suspects. "In the live path, GPT-5.6 reasons over five controlled evidence tools. This recorded judge path replays that validated result so the demo remains deterministic."
 - 1:10 Causal timeline materializes: deploy → migration → flag → cache stampede → latency → checkout failures. "Every edge is evidence-linked — observed, inferred, or uncertain. Click any node and see the commit or metric window behind it."
 - 1:25 Root cause card: flag enabled cache path whose migration left keys cold → stampede.
 
@@ -24,25 +24,25 @@ Screen: control room, healthy, v2.8.0 staged. Click **Deploy release**.
 
 - 1:30 Click "What if `cache_v2` was never enabled?"
 - 1:35 Green counterfactual branch draws itself; metrics stay flat; verdict: **Incident prevented — confidence 87%**.
-- Voiceover: "This is TimeShift. Atlas doesn't just summarize the incident — it understands the causal structure well enough to replay an alternate timeline and tell you which intervention would have prevented it."
+- Voiceover: "This is TimeShift. For this seeded incident, Atlas deterministically replays the validated causal model with the feature flag held off and shows the alternate metric path."
 
 ## Act 4 — ProofPatch & recovery — 1:55–2:35
 
-- 1:55 "Atlas hands the root cause to Codex." Patch pane: scoped diff (cache warm-up + guarded flag), generated tests.
-- 2:10 Sandbox run: red failing test before, green after. "Codex generated the fix AND the tests, and proved them in a sandbox before any human looked at it. I just review and approve."
+- 1:55 "Atlas hands the root cause and an immutable incident regression test to Codex." Patch pane: one-file scoped diff (safe legacy-key fallback).
+- 2:10 Sandbox run: the same test is red before and green after. "Codex can change only the allowed source file—it cannot edit or weaken the test. Atlas independently reruns that same incident-specific test before I can approve anything."
 - 2:25 Approve → patched redeploy → dashboard sweeps back to green. RECOVERED.
 
 ## Close — 2:35–3:00
 
 - 2:35 Postmortem screen: already written, evidence-linked, includes the TimeShift prevention insight.
-- Voiceover: "Built in four days almost entirely inside Codex, with GPT-5.6 powering risk analysis, investigation, counterfactual reasoning, and the postmortem — and Codex generating the app itself plus the verified patches you saw. Atlas turns hours of incident response into minutes. The engineer supervises. Not debugs."
+- Voiceover: "Built almost entirely inside Codex. GPT-5.6 powers the live evidence-linked investigation; Atlas's deterministic TimeShift and postmortem stages consume the same validated event record; and Codex repairs isolated source against an immutable regression test. Atlas turns fragmented incident response into one supervised workflow."
 - End card: **Atlas — deploy. break. recover. in minutes.** + repo URL.
 
 ## Fallback plans
 
 - Replay mode guarantees determinism; if a take stumbles, restart scenario via `npm run demo:reset`.
 - Backup: full pre-recorded run captured on Day 3 (before polish day) as insurance.
-- If a live-AI segment is wanted for authenticity, do ONE (TimeShift free-text query) with the cached answer as instant fallback.
+- The submitted take should use replay mode. If recording a separate technical appendix, show the already-verified strict live Investigator/Codex path and label it clearly.
 
 ## Shot checklist for screenshots (Devpost gallery)
 

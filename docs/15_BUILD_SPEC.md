@@ -12,11 +12,11 @@ Concrete, decided, buildable. Hand this to Codex. Narrative rationale lives in [
 | Transport | SSE, one `EventSource`, one event union. |
 | Orchestration | `@openai/agents` (TS Agents SDK), streamed runs. |
 | Patch engine | `@openai/codex-sdk`, `sandboxMode: "workspace-write"`, scoped to the fixture repo. |
-| UI | Tailwind + shadcn/ui, dark. Reuse `prototype/styles.css` visual language; discard `prototype/app.js`. |
-| Charts | Recharts (via shadcn charts). |
-| Tests (fixture repo) | Vitest — fast suite, real runs. |
-| GitHub | One-way PR creation via PAT + Octokit. **No GitHub App.** See §GitHub. |
-| Session isolation | No accounts/login. Every browser gets an opaque run ID and a separate bounded in-memory event log. |
+| UI | Custom React components + Tailwind, dark. Reuse `prototype/styles.css` visual language; discard `prototype/app.js`. |
+| Charts | Custom React/CSS/SVG visualizations. |
+| Tests (fixture repo) | Native Node test runner — dependency-free, real red-to-green runs. |
+| GitHub | GitHub App installation with short-lived installation tokens, signed webhooks, workspace-scoped repository metadata, and optional post-proof PR creation. |
+| Access | `/demo` is public and run-isolated. `/app/*` requires a database-validated local or server-validated Supabase user; no preview bypasses. |
 
 ## The one architectural invariant
 
@@ -88,7 +88,7 @@ agent / target / scenario → run-scoped event bus → SSE → browser
 ```
 
 1. `ATLAS_STORAGE=memory` is the default clone-and-run path and requires no credentials.
-2. `ATLAS_STORAGE=supabase` persists runs, incidents, evidence, patches, verification, postmortems, and extracted memories for the hosted demo.
+2. `ATLAS_STORAGE=supabase` currently selects Supabase identity/workspace/GitHub metadata when configured. Incident/event/patch/postmortem persistence through an `AtlasStore` adapter remains planned.
 3. The browser never receives the service-role key; all persistent writes go through Next.js server code.
 4. A Supabase failure degrades to memory mode and never interrupts SSE or the proof gate.
 5. Committed JSON/Markdown fixtures remain available for repository inspection and replay.
@@ -106,7 +106,7 @@ const state = {
 // persistence = fs.writeFileSync of artifacts at phase boundaries
 ```
 
-The executable live form is a bounded `Map<runId, RunState>` so each browser has this state independently. The map expires idle runs after two hours and retains at most 100 active runs. Persistence happens asynchronously through `AtlasStore`.
+The executable live form is a bounded `Map<runId, RunState>` so each browser has this state independently. The map expires idle runs after two hours and retains at most 100 active runs. A future `AtlasStore` adapter can persist these artifacts asynchronously.
 
 Supabase is useful only when the UI demonstrates cross-run memory (for example, “I remember a similar cache namespace injury”). If hosted credentials are absent, every judge workflow must remain complete.
 

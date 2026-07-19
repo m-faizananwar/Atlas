@@ -1,10 +1,11 @@
 import { history, subscribe } from "@/lib/bus";
-import { runIdFromRequest } from "@/lib/run";
+import { missingRunIdResponse, runIdFromRequest } from "@/lib/run";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const runId = runIdFromRequest(request);
+  if (!runId) return missingRunIdResponse();
   const encoder = new TextEncoder();
   let unsubscribe: (() => void) | undefined;
   let heartbeat: ReturnType<typeof setInterval> | undefined;

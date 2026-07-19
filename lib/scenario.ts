@@ -123,7 +123,7 @@ async function replayPatch(runId: string) {
 }
 
 export async function runPatch(runId: string) {
-  emit(runId, "atlas.voice", { tone: "thinking", message: "My immune response is preparing a narrow repair and a test that reproduces the injury." });
+  emit(runId, "atlas.voice", { tone: "thinking", message: "My immune response is reproducing the injury with an immutable regression test before preparing a narrow repair." });
   emit(runId, "agent.started", { agent: "ProofPatch" });
   try {
     let result;

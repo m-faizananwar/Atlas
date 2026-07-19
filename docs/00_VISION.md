@@ -28,7 +28,7 @@ Deploy software. If something goes wrong:
 1. **Atlas investigates** — it replays the deployment's flight record and reconstructs the causal chain: deploy → migration → feature flag → cache miss → latency → checkout failures.
 2. **Atlas reasons with evidence** — every causal claim links back to a commit, log line, metric window, or flag change. Claims are labeled *observed*, *inferred*, or *uncertain*.
 3. **Atlas explores alternate timelines** — "What if we never enabled the feature flag?" (TimeShift, our counterfactual replay).
-4. **Atlas generates a verified fix** — a narrowly scoped patch plus tests, executed against the seeded repo before it's ever shown as "ready" (ProofPatch).
+4. **Atlas generates a verified fix** — Codex repairs narrowly scoped source against Atlas's immutable incident-specific regression test; the identical test must fail before and pass after (ProofPatch).
 5. **Atlas prepares recovery** — verified patch, blast-radius summary, and an approval-gated redeploy.
 6. **Atlas writes the postmortem** — before the incident channel has finished arguing.
 
@@ -43,7 +43,7 @@ These are not five features — they are the five stages of a single incident li
 | 1 | **Release Commander** | Before deploy | Predicts deployment risk from the diff, migration surface, and flag changes |
 | 2 | **Flight Recorder** | During deploy | Records every deployment event with timestamps, actors, and evidence |
 | 3 | **Production Investigator / TimeShift** | Incident | Reconstructs the causal timeline; simulates counterfactual "what-if" timelines |
-| 4 | **ProofPatch** | Remediation | Generates a scoped patch + tests, verified in a sandbox before human review |
+| 4 | **ProofPatch** | Remediation | Generates a scoped patch against an immutable regression test, verified red-to-green before human review |
 | 5 | **Engineering Memory** | After | Explains *why* with evidence; writes the postmortem and accumulates learnings |
 
 ## North star
@@ -64,7 +64,8 @@ Every task must trace back to one question: *does this make the deploy → incid
 
 - **Track:** Developer Tools
 - **In scope:** One seeded repository (`checkout-service`), one deterministic incident scenario driven by fixtures, the full five-stage loop, a polished streaming dashboard.
-- **Out of scope:** Auth, billing, orgs, real GitHub App registration, real observability integrations, mobile. (See [13_HACKATHON_STRATEGY.md](13_HACKATHON_STRATEGY.md).)
+- **Professional MVP shell:** real local/Supabase accounts, protected workspaces, and a GitHub App connection are implemented around the core demo. They remain outside the public judge loop, so `/demo` never depends on account, database, or GitHub availability.
+- **Out of scope:** Billing, enterprise permissions, arbitrary observability integrations, and mobile. (See [13_HACKATHON_STRATEGY.md](13_HACKATHON_STRATEGY.md).)
 
 ## Why now
 

@@ -21,11 +21,11 @@ Atlas is not a generic chatbot, monitoring dashboard, or fully autonomous produc
 
 ```
 observe → detect pain → investigate → evidence-linked cause → TimeShift
-→ incident-derived test → Codex patch → red/green proof → human approval
+→ immutable incident-specific test → Codex patch → red/green proof → human approval
 → patched redeploy → measured recovery → Engineering Memory
 ```
 
-The repository currently contains a polished landing page, a fail-closed private workspace with persistent local accounts, a runnable no-login deterministic evaluation sandbox, and compiled live GPT-5.6/Codex adapters. The workspace now includes functional deployment, incident, repository, memory, settings, and control-room surfaces. Remote Supabase auth still requires a run with rotated credentials and applied migrations. The live AI adapters also require a credentialed insurance run; the hosted target is not yet implemented.
+The repository currently contains a polished landing page, a fail-closed private workspace with persistent local accounts, a runnable no-login deterministic evaluation sandbox, and exercised live GPT-5.6/Codex adapters. The workspace includes functional deployment, incident, repository, memory, settings, and control-room surfaces. The public production image and Render Blueprint are verified; a permanent URL still requires an authorized Render account. Supabase Auth accepts the configured browser key, but the corrected schema verifier proves all Atlas public migrations remain unapplied. The separate measured hosted target is not yet implemented.
 
 ## 2. Problem and audience
 
@@ -74,7 +74,7 @@ Atlas supervises one controlled `checkout-service` deeply.
 6. Atlas reports the injury and requests permission to investigate.
 7. The Investigator reconstructs an evidence-linked causal timeline.
 8. TimeShift asks what would happen if `cache_v2` remained disabled.
-9. ProofPatch creates a narrow fallback and incident-derived regression test.
+9. Atlas reproduces the injury with an immutable incident-specific regression test; ProofPatch creates a narrow fallback without permission to edit the test.
 10. The test fails before the repair and passes after it.
 11. A person approves a patched redeploy. Atlas does not expose rollback.
 12. Healthy target measurements return before Atlas claims recovery.
@@ -184,7 +184,7 @@ Atlas offers no rollback action. Recovery requires:
 - Real test failure before the deterministic candidate repair and pass afterward.
 - Human-approved patched redeploy flow; no rollback UI/API.
 - Synthetic incident and postmortem artifacts.
-- Production build on Next.js 15.5.16.
+- Production build on Next.js 15.5.20.
 - Supabase SQL migrations for account/workspace metadata and optional Engineering Memory, with RLS and no anonymous privileged policies.
 - Live/replay/hybrid runtime selection with non-secret `/api/runtime` status.
 - GPT Investigator with commit, deploy, flag, metric, and log evidence tools.
@@ -194,26 +194,24 @@ Atlas offers no rollback action. Recovery requires:
 - Strict candidate → verification → ready lifecycle; approval appears only after proof.
 - Server-side recovery proof gate (409 before proof, 200 after proof).
 - Full HTTP/SSE and in-app browser replay smoke tests.
+- Same-origin mutation enforcement, required run IDs, a no-secret health endpoint, and ten unit/security/contract tests.
+- Strict no-fallback live GPT/Codex insurance run: 39 events in 65.3 seconds with evidence-linked investigation, Codex patch source, red-to-green proof, approved recovery, and postmortem.
+- Public Docker image and Render Blueprint. The image reports healthy, embeds no configured server secret, enforces replay/memory/repository-runner-disabled, and passes the 12-assertion journey in 7.7 seconds.
 
 ### Scaffolded or not yet exercised
 
-- Remote Supabase signup/login/recovery and RLS behavior: application and schema implemented, not credential-tested or migrated remotely.
+- Remote Supabase signup/login/recovery and RLS behavior: application and migrations implemented; Auth/key connectivity works, but the corrected real-GET verifier returns `PGRST205` for every Atlas table because migrations are not applied remotely.
 - Persistent Engineering Memory Supabase adapter: schema exists, application adapter does not.
-- Hosted topology and acceptance plan.
-- Live GPT/Codex adapters: implemented and build-validated, not credential-validated.
-- `record` mode writes normalized, redacted, timed JSONL stage artifacts. A credentialed insurance run is still required before replacing the committed deterministic recordings.
+- Hosted target topology and acceptance plan.
+- `record` mode writes normalized, redacted, timed JSONL stage artifacts. A final known-good recording is still required before replacing the committed deterministic recordings.
 
 ### Not yet implemented
 
 - Live GPT-5.6 TimeShift and Postmortem agents.
-- Credentialed GPT/Codex insurance run and committed replay recording.
-- Full evidence drawer and resolvable causal edges in the UI.
 - Credentialed known-good GPT/Codex insurance recordings (the recorder and deterministic JSONL artifacts now exist).
 - Hosted checkout-service target and real synthetic traffic generator.
-- Dockerfiles/container deployment configuration.
 - `AtlasStore` interface, memory adapter, and Supabase adapter.
 - Cross-run incident similarity retrieval.
-- Automated root-app unit, integration, and browser tests.
 - Credentialed GitHub App installation test and optional ProofPatch pull-request creation.
 - Final screenshots, video, hosted URL, `/feedback` ID, and Devpost submission.
 
@@ -234,16 +232,17 @@ Atlas offers no rollback action. Recovery requires:
 | Authenticated workspace route audit | Pass: Overview, Deployments, Incidents, Repositories, Memory, Settings, and control room rendered |
 | Repository authorization surface | Pass: pasted-URL connection removed; only verified GitHub App installations appear authorized |
 | GitHub webhook signature vector | Pass: official HMAC-SHA256 valid vector accepted and tampered body rejected |
-| GitHub remote installation | Not run: App must be registered and server-only credentials configured |
+| GitHub remote installation | App and signed webhook are configured; user installation/repository sync and optional PR remain unverified |
 | Workspace settings | Pass: operator and workspace names persisted and appeared across the shell |
 | Guest `/demo` without account | Pass: remains available and isolated |
-| Supabase remote connection | Intentionally not attempted; exposed credentials require rotation |
+| Supabase remote connection | Auth settings and browser key pass; corrected schema verifier returns `PGRST205` for all 15 expected tables, so migrations remain unapplied |
 | Recovery before proof | Rejected with HTTP 409 |
 | Recovery after proof | Accepted with HTTP 200; recovery and postmortem events observed |
 | Browser replay journey | Pass through approved recovery |
-| Live GPT/Codex call | Not run: no project OpenAI credential configured |
+| Strict live GPT/Codex journey | Pass: 39 events in 65.3 seconds with no replay fallback; patch source was Codex |
+| Public Docker image | Pass: healthy, replay-locked, server-secret scan clean, 12/12 journey assertions in 7.7 seconds |
 
-This evidence does not make remote Supabase auth, the live AI adapters, hosted target, Engineering Memory adapter, recorder, or automated E2E suite complete.
+This evidence does not make remote Supabase workspace/RLS behavior, the measured hosted target, Engineering Memory adapter, final recordings, public deployment URL, or submission media complete.
 
 ## 9. Competitive position
 
@@ -263,10 +262,10 @@ The closest relevant patterns include Datadog Bits, Resolve AI, Sentry Seer, Har
 
 | Criterion | Final proof |
 |---|---|
-| Technological implementation | GPT-5.6 agent graph, embedded Codex repair, typed evidence, real sandbox tests, live hosted measurements, replay reliability |
+| Technological implementation | GPT-5.6 evidence-linked investigation, embedded Codex repair, typed evidence, immutable red-to-green sandbox test, and replay reliability |
 | Design | One coherent emotional and operational journey; system body/voice; no unexplained loading states |
 | Potential impact | Specific on-call/platform audience; reduces fragmented investigation and improves repair trust |
-| Quality of idea | Evidence-grounded system persona, TimeShift, incident-derived test gate, and continuous supervised recovery/memory loop |
+| Quality of idea | Evidence-grounded system persona, TimeShift, incident-specific immutable test gate, and continuous supervised recovery/memory loop |
 
 ## 11. Security and honesty
 
@@ -292,14 +291,11 @@ The closest relevant patterns include Datadog Bits, Resolve AI, Sentry Seer, Har
 
 ## 13. Remaining priority order
 
-1. Run and tune the GPT-5.6 Investigator and Codex ProofPatch with project credentials.
-2. JSONL recorder/replay/hybrid middleware with at least one known-good insurance run.
-3. Live GPT-5.6 TimeShift and postmortem generation if the first insurance run is stable.
-4. Evidence drawer, metric visualization, and proof/recovery polish.
-5. Controlled hosted checkout-service with measured synthetic traffic.
-6. Rotate Supabase credentials, apply both migrations, and complete one fresh-account/RLS/recovery browser run.
-7. Supabase `AtlasStore` and one visible similar-incident memory if the core demo is already stable.
-8. Automated clean-clone, isolation, failure, and E2E tests.
-9. Hosted deployment, screenshots, video, README/submission finalization.
+1. Rotate exposed Supabase/GitHub credentials, apply all four migrations, and pass schema plus two-account RLS verification.
+2. Connect the repository to Render, supply rotated values, obtain the permanent HTTPS origin, and run the hosted release gate.
+3. Update Supabase and GitHub callback/webhook URLs to the permanent origin; verify signup and one GitHub installation.
+4. Record one final known-good live run and retain replay as the public default.
+5. Capture screenshots, record the under-three-minute video, add the `/feedback` session ID, and complete Devpost.
+6. Build the separate measured checkout target or Supabase similarity memory only if the core submission assets are already finished.
 
 The detailed execution sequence and stop/go gates are in [19_FINAL_SETUP_PLAN.md](19_FINAL_SETUP_PLAN.md).

@@ -28,8 +28,8 @@ shown struck-through.                                                        ←
 Sam asks TimeShift: "What if cache_v2 was never enabled?"
 Green counterfactual branch draws itself. "Incident prevented — 87%"        ← WOW #4
         ↓
-ProofPatch: Codex generates scoped patch + regression test.
-Sandbox: red failing run → patch → green passing run.                        ← WOW #5
+ProofPatch: Atlas locks an incident-specific regression test; Codex may edit
+only the scoped source file. Same test: red → patch → green.                 ← WOW #5
         ↓
 Sam clicks Approve. Patched redeploy. Dashboard sweeps back to GREEN.        ← WOW #6
         ↓
@@ -39,7 +39,7 @@ insight, follow-ups. Sam copies it to the incident channel. Done.            ←
 
 ## The wow moments, ranked by judge impact
 
-1. **WOW #5 — red test → green test.** The AI *proved* its fix — against a test derived from this incident, not a pre-existing suite or a static analyzer.
+1. **WOW #5 — red test → green test.** Atlas *proved* the Codex repair against an immutable behavioral oracle tailored to the seeded incident. The test exists before Codex starts and cannot be edited by it.
 2. **WOW #4 — TimeShift branch.** The alternate timeline drawing itself is the screenshot of the submission.
 3. **WOW #1 — the break.** Instant, visceral, sets up everything.
 4. **WOW #2 — timeline materializing.** "Watch the AI think" — the pattern judges love.

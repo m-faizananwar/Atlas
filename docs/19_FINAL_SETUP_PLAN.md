@@ -65,7 +65,7 @@ ATLAS_STORAGE=memory
 5. Confirm Codex changes only `src/cache.js`, the pre-test fails, the post-test passes, and approval appears afterward.
 6. Repeat with `ATLAS_MODE=hybrid`, deliberately invalidate a credential, and verify the visible replay fallback.
 
-**Current gate:** implementation and production build pass; this credentialed run is still required before recording or claiming live execution in the submission.
+**Current gate:** the strict credentialed insurance run passed on 2026-07-20 with no replay fallback: 39 events in 65.3 seconds, evidence-linked investigation, Codex patch source, real red-to-green proof, approval-gated recovery, and postmortem. A deliberate timeout/fallback rehearsal and final recording are still required.
 
 ### Environment
 
@@ -141,8 +141,10 @@ Set the exact hosted origin in `APP_URL` for production. The browser-safe publis
 
 1. Review and apply `supabase/migrations/202607190001_atlas_memory.sql`.
 2. Review and apply `supabase/migrations/202607190002_auth_workspaces.sql`.
-3. Verify RLS on all public Atlas tables and verify that the anonymous role has no privileged write access.
-4. Create one test account and confirm automatic creation of its profile, personal workspace, owner membership, and starter project.
+3. Review and apply `supabase/migrations/202607190003_github_app.sql`.
+4. Apply `supabase/migrations/202607200004_function_privileges.sql` to remove public execution from policy helper functions, including on projects that applied migration 002 earlier.
+5. Run `npm run test:supabase-schema` and verify every expected table plus the anonymous-read boundary.
+6. Run `npm run test:supabase-auth`; it creates two confirmed disposable users, proves automatic provisioning and bidirectional RLS isolation, then deletes only those generated records.
 
 ### Configure Auth
 
