@@ -106,6 +106,14 @@ GITHUB_APP_PRIVATE_KEY_BASE64=base64_encoded_pem
 GITHUB_WEBHOOK_SECRET=strong_random_secret
 ```
 
+For local development, Atlas can instead read the downloaded PEM directly without copying its contents into an environment variable:
+
+```env
+GITHUB_APP_PRIVATE_KEY_PATH=/absolute/path/to/atlas.private-key.pem
+```
+
+Use the base64/key-vault form for hosted deployment. The path form is local-only and the PEM must remain outside the repository.
+
 Restart Atlas after changing environment variables.
 
 ## 6. Apply database storage

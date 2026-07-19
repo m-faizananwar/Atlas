@@ -1,5 +1,7 @@
 import "server-only";
 
+import { readFileSync } from "node:fs";
+
 export type GitHubAppConfig = {
   appId: string;
   clientId: string;
@@ -13,6 +15,14 @@ export type GitHubAppConfig = {
 function privateKey() {
   const encoded = process.env.GITHUB_APP_PRIVATE_KEY_BASE64?.trim();
   if (encoded) return Buffer.from(encoded, "base64").toString("utf8");
+  const keyPath = process.env.GITHUB_APP_PRIVATE_KEY_PATH?.trim();
+  if (keyPath) {
+    try {
+      return readFileSync(keyPath, "utf8").trim();
+    } catch {
+      return "";
+    }
+  }
   return process.env.GITHUB_APP_PRIVATE_KEY?.replaceAll("\\n", "\n").trim() || "";
 }
 
