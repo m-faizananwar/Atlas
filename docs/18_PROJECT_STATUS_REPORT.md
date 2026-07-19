@@ -157,7 +157,9 @@ Atlas offers no rollback action. Recovery requires:
 - Supabase SSR browser/server clients with cookie refresh and server-validated protected routes.
 - Professional workspace shell with account identity, workspace/project overview, and authenticated control-room entry.
 - Protected Overview, Deployments, Incidents, Repositories, Engineering Memory, and Settings routes with active navigation and responsive layout.
-- Persistent repository connection and workspace identity forms through the selected SQLite or Supabase provider.
+- Real GitHub App OAuth-first installation flow with state, PKCE, verified installation ownership, and selected-repository synchronization.
+- Persistent GitHub installation/repository records through SQLite or Supabase, plus signed idempotent webhooks for selection changes, suspension, and uninstall unsync.
+- Persistent workspace identity forms through the selected SQLite or Supabase provider.
 - Inspectable release ledger, incident evidence, proof gates, and Engineering Memory records.
 - Fail-closed workspace routing: missing configuration or session redirects both `/app` and `/app/control-room` to sign-in.
 - Workspace migration with profiles, workspaces, memberships, projects, RLS policies, and automatic starter-workspace provisioning.
@@ -204,7 +206,7 @@ Atlas offers no rollback action. Recovery requires:
 - `AtlasStore` interface, memory adapter, and Supabase adapter.
 - Cross-run incident similarity retrieval.
 - Automated root-app unit, integration, and browser tests.
-- Optional GitHub pull-request creation.
+- Credentialed GitHub App installation test and optional ProofPatch pull-request creation.
 - Final screenshots, video, hosted URL, `/feedback` ID, and Devpost submission.
 
 ## 8. Current verification evidence
@@ -222,7 +224,9 @@ Atlas offers no rollback action. Recovery requires:
 | `/app` without a valid session | Pass: redirects to `/login` |
 | `/app/control-room` without a valid session | Pass: redirects to `/login` |
 | Authenticated workspace route audit | Pass: Overview, Deployments, Incidents, Repositories, Memory, Settings, and control room rendered |
-| Repository connection | Pass: validated GitHub URL persisted and appeared immediately |
+| Repository authorization surface | Pass: pasted-URL connection removed; only verified GitHub App installations appear authorized |
+| GitHub webhook signature vector | Pass: official HMAC-SHA256 valid vector accepted and tampered body rejected |
+| GitHub remote installation | Not run: App must be registered and server-only credentials configured |
 | Workspace settings | Pass: operator and workspace names persisted and appeared across the shell |
 | Guest `/demo` without account | Pass: remains available and isolated |
 | Supabase remote connection | Intentionally not attempted; exposed credentials require rotation |

@@ -93,17 +93,31 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 **Built**
 - Added protected Overview, Deployments, Incidents, Repositories, Engineering Memory, Settings, and control-room routes inside one responsive workspace shell.
 - Added persistent local operational records and central workspace loading across SQLite and Supabase provider modes.
-- Wired repository connection and workspace identity forms to server actions; removed disabled primary actions and placeholder navigation.
+- Initially wired repository references and workspace identity forms to server actions; this was then corrected so a URL is never represented as GitHub authorization.
 - Added release supervision, evidence-linked incident detail, proof policy, confidence-labelled Engineering Memory, storage/provider status, and account security state.
 
 **Codex**
 - Implemented the shared data contracts, persistence tables, route surfaces, active navigation, server actions, and browser verification pass.
-- Exercised all six workspace routes, persisted a repository connection and workspace identity update, followed the incident handoff into the control room, and reran the production build.
+- Exercised all six workspace routes, persisted a workspace identity update, followed the incident handoff into the control room, and reran the production build.
 
 **Human decisions**
 - Keep the workspace useful without making the judge demo depend on Supabase availability.
 - Treat local identity as a real development provider, not an authentication bypass; preserve Supabase as the hosted production provider.
 - Require every prominent visible dashboard action to resolve to a working route or persistent mutation.
+
+### GitHub App authorization boundary
+
+**Built**
+- Replaced manual URL registration with an OAuth-first GitHub App flow using random state and PKCE.
+- Added a short-lived encrypted HttpOnly flow token, GitHub user verification, official App installation, and a setup callback that proves the user can access the returned installation before workspace association.
+- Added SQLite and Supabase installation/repository schemas without persisting OAuth or installation tokens.
+- Added raw-body HMAC-SHA256 webhook validation, constant-time signature comparison, delivery idempotency, repository add/remove synchronization, suspension handling, and uninstall unsync while preserving historical incidents.
+- Rebuilt the repository UI around authorized installations and clearly separated the synthetic checkout fixture.
+
+**Verification**
+- Production build passes with all four GitHub routes.
+- GitHub's published webhook signature test vector passes; a tampered payload is rejected.
+- Remote installation remains pending the manual GitHub App registration and credential configuration in `docs/21_GITHUB_APP_SETUP.md`.
 
 ## Day 2 — Mon Jul 20 (investigation core)
 

@@ -108,6 +108,7 @@ After rotation, apply files in this order using the Supabase SQL Editor or migra
 
 1. `supabase/migrations/202607190001_atlas_memory.sql`
 2. `supabase/migrations/202607190002_auth_workspaces.sql`
+3. `supabase/migrations/202607190003_github_app.sql`
 
 Then verify:
 

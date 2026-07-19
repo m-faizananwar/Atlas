@@ -45,13 +45,15 @@ Start with **[PROJECT_IDEA.md](PROJECT_IDEA.md)** for the consolidated idea, wor
 | 16 | [System Persona](docs/16_SYSTEM_PERSONA.md) | 17 | [Hosted Demo & Testing](docs/17_HOSTED_DEMO_AND_TESTING.md) |
 | 18 | [Project Status Report](docs/18_PROJECT_STATUS_REPORT.md) | 19 | [Final Setup Plan](docs/19_FINAL_SETUP_PLAN.md) |
 | 20 | [Professional MVP & Auth](docs/20_PROFESSIONAL_MVP_AND_AUTH.md) | — | [Competitive Landscape](docs/COMPETITIVE-LANDSCAPE.md) |
-| — | [Decision Log](docs/DECISION-LOG.md) | — | — |
+| 21 | [GitHub App Setup](docs/21_GITHUB_APP_SETUP.md) | — | [Decision Log](docs/DECISION-LOG.md) |
 
 ## Current build status
 
 Atlas has two deliberate security zones: a **private product workspace** at `/app` requiring a validated account, and a **public evaluation sandbox** at `/demo`. A persistent SQLite identity provider makes signup/sign-in work immediately during local MVP development; configured hosted environments use Supabase Auth and RLS. Both providers create real accounts and server-validated sessions—neither is a workspace bypass. The sandbox streams the deterministic scenario without an account but never grants workspace access.
 
 The authenticated workspace is a complete product shell rather than a static dashboard. Overview, Deployments, Incidents, Repositories, Engineering Memory, Settings, and the control room are protected routes. Repository connections and workspace settings persist through the active data provider, incident and deployment records are inspectable, and every visible primary action leads to a working surface.
+
+Repository authorization uses a real GitHub App flow: OAuth state/PKCE, official installation and repository selection, installation ownership verification, durable SQLite/Supabase records, signed idempotent webhooks, and automatic unsync when repository access is removed or the App is uninstalled. The built-in checkout fixture remains clearly labelled synthetic. App registration and credentialed GitHub testing require the one-time operator steps in [GitHub App Setup](docs/21_GITHUB_APP_SETUP.md).
 
 The operational workflow is a runnable replay MVP with optional live GPT-5.6 and Codex adapters. It streams the entire demo flow through real Next.js API/SSE endpoints: deploy → incident → investigation → TimeShift → ProofPatch → a real fixture red-to-green verification → operator-approved recovery → postmortem.
 
