@@ -12,6 +12,10 @@ function repositoriesUrl(message: string) {
   return new URL(`/app/repositories?github=${encodeURIComponent(message)}`, base);
 }
 
+function clearFlow(response: NextResponse) {
+  response.cookies.set(GITHUB_FLOW_COOKIE, "", { path: "/api/github", maxAge: 0, httpOnly: true, sameSite: "lax" });
+}
+
 export async function GET(request: NextRequest) {
   const workspace = await requireWorkspaceData("/app/repositories");
   const cookieStore = await cookies();
@@ -19,7 +23,7 @@ export async function GET(request: NextRequest) {
   const installationId = request.nextUrl.searchParams.get("installation_id");
   if (!flow || flow.stage !== "installation" || flow.workspaceId !== workspace.workspace.id || !flow.userToken || !installationId || !/^\d+$/.test(installationId)) {
     const response = NextResponse.redirect(repositoriesUrl("invalid-installation"));
-    response.cookies.delete(GITHUB_FLOW_COOKIE);
+    clearFlow(response);
     return response;
   }
 
@@ -36,12 +40,12 @@ export async function GET(request: NextRequest) {
       repositories,
     });
     const response = NextResponse.redirect(repositoriesUrl("connected"));
-    response.cookies.delete(GITHUB_FLOW_COOKIE);
+    clearFlow(response);
     response.headers.set("Cache-Control", "private, no-store");
     return response;
   } catch {
     const response = NextResponse.redirect(repositoriesUrl("sync-failed"));
-    response.cookies.delete(GITHUB_FLOW_COOKIE);
+    clearFlow(response);
     return response;
   }
 }

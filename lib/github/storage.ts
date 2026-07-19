@@ -3,6 +3,7 @@ import "server-only";
 import {
   applyLocalGitHubRepositoryChange,
   claimLocalGitHubDelivery,
+  releaseLocalGitHubDelivery,
   syncLocalGitHubInstallation,
   updateLocalGitHubInstallationState,
 } from "@/lib/auth/local";
@@ -85,6 +86,16 @@ export async function claimGitHubDelivery(deliveryId: string, eventName: string)
   if (!error) return true;
   if (error.code === "23505") return false;
   throw new Error(`Could not record GitHub webhook delivery: ${error.message}`);
+}
+
+export async function releaseGitHubDelivery(deliveryId: string) {
+  if (!isSupabaseConfigured()) {
+    releaseLocalGitHubDelivery(deliveryId);
+    return;
+  }
+  const admin = createAdminClient();
+  if (!admin) return;
+  await admin.from("github_webhook_deliveries").delete().eq("delivery_id", deliveryId);
 }
 
 export async function updateGitHubInstallationState(installationId: string, status: "active" | "suspended" | "uninstalled") {

@@ -12,6 +12,10 @@ function repositoriesUrl(message: string) {
   return new URL(`/app/repositories?github=${encodeURIComponent(message)}`, base);
 }
 
+function clearFlow(response: NextResponse) {
+  response.cookies.set(GITHUB_FLOW_COOKIE, "", { path: "/api/github", maxAge: 0, httpOnly: true, sameSite: "lax" });
+}
+
 export async function GET(request: NextRequest) {
   const workspace = await requireWorkspaceData("/app/repositories");
   const cookieStore = await cookies();
@@ -20,7 +24,7 @@ export async function GET(request: NextRequest) {
   const state = request.nextUrl.searchParams.get("state");
   if (!flow || flow.stage !== "oauth" || flow.workspaceId !== workspace.workspace.id || !code || !state || state !== flow.state || !flow.verifier) {
     const response = NextResponse.redirect(repositoriesUrl("invalid-flow"));
-    response.cookies.delete(GITHUB_FLOW_COOKIE);
+    clearFlow(response);
     return response;
   }
 
@@ -48,7 +52,7 @@ export async function GET(request: NextRequest) {
     return response;
   } catch {
     const response = NextResponse.redirect(repositoriesUrl("oauth-failed"));
-    response.cookies.delete(GITHUB_FLOW_COOKIE);
+    clearFlow(response);
     return response;
   }
 }
