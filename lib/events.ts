@@ -8,6 +8,7 @@ export type EventKind =
   | "agent.started"
   | "agent.step"
   | "timeline.updated"
+  | "memory.recalled"
   | "counterfactual.result"
   | "runtime.status"
   | "codex.progress"
@@ -21,6 +22,7 @@ export type EventKind =
 
 export type AtlasEvent = {
   id: string;
+  seq: number;
   type: EventKind;
   ts: number;
   payload: Record<string, unknown>;

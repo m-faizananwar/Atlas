@@ -84,11 +84,11 @@ The live path remains in-process. Supabase is an optional persistence adapter, n
 
 ```
 agent / target / scenario → run-scoped event bus → SSE → browser
-                                └─ async batch → AtlasStore → Supabase (hosted)
+                                └─ ordered async queue → AtlasStore → Supabase (hosted)
 ```
 
 1. `ATLAS_STORAGE=memory` is the default clone-and-run path and requires no credentials.
-2. `ATLAS_STORAGE=supabase` currently selects Supabase identity/workspace/GitHub metadata when configured. Incident/event/patch/postmortem persistence through an `AtlasStore` adapter remains planned.
+2. `ATLAS_STORAGE=supabase` with a server-only service-role key enables the implemented ordered projection of runs, events, incidents, evidence, patches, verifications, postmortems, and reusable memories. The remote acceptance gate remains pending until migrations are applied.
 3. The browser never receives the service-role key; all persistent writes go through Next.js server code.
 4. A Supabase failure degrades to memory mode and never interrupts SSE or the proof gate.
 5. Committed JSON/Markdown fixtures remain available for repository inspection and replay.
@@ -106,7 +106,7 @@ const state = {
 // persistence = fs.writeFileSync of artifacts at phase boundaries
 ```
 
-The executable live form is a bounded `Map<runId, RunState>` so each browser has this state independently. The map expires idle runs after two hours and retains at most 100 active runs. A future `AtlasStore` adapter can persist these artifacts asynchronously.
+The executable live form is a bounded `Map<runId, RunState>` so each browser has this state independently. The map expires idle runs after two hours and retains at most 100 active runs. The Supabase adapter consumes the same events asynchronously and never delays SSE; a later matching run can recall the persisted root-cause pattern.
 
 Supabase is useful only when the UI demonstrates cross-run memory (for example, “I remember a similar cache namespace injury”). If hosted credentials are absent, every judge workflow must remain complete.
 

@@ -173,6 +173,19 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 - Keep Supabase and GitHub persistence outside the replay critical path.
 - Use a controlled Atlas-owned target or fixture; never ask judges to connect an enterprise production environment.
 
+### Credential-safe repository transport and Engineering Memory
+
+**Built with Codex**
+- Replaced credentialed Git clone/push URLs with a temporary mode-0700 askpass helper and minimal Git environment; added URL/credential contract tests.
+- Added the server-only `AtlasStore` interface and ordered Supabase projection for runs, events, incidents, evidence, patches, verification, recovery, postmortems, and root-cause memories.
+- Added deterministic fingerprint retrieval, a visible `memory.recalled` event for later matching runs, and an end-to-end Supabase persistence verifier that cleans up its synthetic records.
+
+**Verified**
+- Fourteen unit/security/projection tests, production build, and TypeScript validation pass.
+- The no-database replay journey still passes all 12 assertions in 7.6 seconds.
+- With `ATLAS_STORAGE=supabase` enabled against the configured but unmigrated project, all remote writes failed closed while the full 12-assertion journey still passed in 7.6 seconds; persistence is not on the SSE/proof critical path.
+- Remote Supabase persistence remains intentionally unclaimed until all migrations are applied and `test:supabase-persistence` passes.
+
 ## Day 3 — Tue Jul 21 AM (patch loop + polish)
 
 - _(fill in)_

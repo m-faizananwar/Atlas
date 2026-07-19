@@ -18,7 +18,7 @@
  */
 
 const BASE = process.argv[2] || process.env.ATLAS_URL || "http://127.0.0.1:3000";
-const RUN = `smoke${Date.now()}`;
+const RUN = process.env.ATLAS_RUN_ID || `smoke${Date.now()}`;
 
 const events = [];
 let failures = 0;
@@ -106,6 +106,9 @@ try {
     const rc = timeline.payload?.rootCause;
     assert(Boolean(rc?.statement), "root cause has a statement");
     assert((rc?.evidenceRefs?.length ?? 0) > 0, "root cause cites evidence");
+  }
+  if (process.env.ATLAS_EXPECT_MEMORY_RECALL === "true") {
+    assert(await waitFor("memory.recalled", 15_000), "Engineering Memory retrieves the prior matching incident");
   }
 
   await post("/api/patch");

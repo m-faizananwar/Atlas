@@ -23,6 +23,12 @@ export function repoProofPatchEnabled() {
   return process.env.ATLAS_REPO_PROOFPATCH_ENABLED !== "false";
 }
 
+export function supabasePersistenceConfigured() {
+  return process.env.ATLAS_STORAGE === "supabase"
+    && Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL)
+    && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
 export function publicRuntimeConfiguration() {
   const mode = atlasMode();
   return {
@@ -30,6 +36,6 @@ export function publicRuntimeConfiguration() {
     openAIConfigured: hasOpenAIKey(),
     codexConfigured: Boolean(process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY),
     repoProofPatchEnabled: repoProofPatchEnabled(),
-    storage: process.env.ATLAS_STORAGE === "supabase" ? "supabase" : "memory",
+    storage: supabasePersistenceConfigured() ? "supabase" : "memory",
   };
 }

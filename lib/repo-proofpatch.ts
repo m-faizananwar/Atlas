@@ -2,12 +2,18 @@ import "server-only";
 
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { access, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { access, chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Codex, type ThreadEvent } from "@openai/codex-sdk";
 import { emit } from "@/lib/bus";
 import { createInstallationToken, createPullRequest, revokeInstallationToken } from "@/lib/github/app";
+import {
+  GIT_ASKPASS_SCRIPT,
+  gitCredentialEnvironment,
+  hardenedGitArguments,
+  githubRepositoryUrl,
+} from "@/lib/github/git-auth";
 
 const exec = promisify(execFile);
 
@@ -140,8 +146,12 @@ async function runInContainer(input: {
   }
 }
 
-const git = (cwd: string, args: string[], timeout = 60_000) =>
-  exec("git", args, { cwd, timeout, maxBuffer: 8 * 1024 * 1024 });
+const git = (
+  cwd: string,
+  args: string[],
+  timeout = 60_000,
+  env?: NodeJS.ProcessEnv,
+) => exec("git", hardenedGitArguments(args), { cwd, timeout, maxBuffer: 8 * 1024 * 1024, env });
 
 function tail(output: string, lines = 24) {
   return output.split("\n").slice(-lines).join("\n");
@@ -194,20 +204,28 @@ export async function proofPatchRepository(input: {
   const codexHome = await mkdtemp(path.join(tmpdir(), "atlas-codex-"));
   const containerName = runnerName(runId);
   const dependencyVolume = `${containerName}-deps`;
+  const askPassPath = path.join(codexHome, "git-askpass.mjs");
   let token = "";
 
   try {
     // ── 1. clone the real repository ────────────────────────────────────────
     emit(runId, "codex.progress", { text: `Cloning ${input.fullName}` });
     token = await createInstallationToken(input.installationId);
-    const cloneUrl = `https://x-access-token:${token}@github.com/${input.fullName}.git`;
-    await exec(
-      "git",
-      ["clone", "--depth", "1", "--branch", input.defaultBranch, cloneUrl, sandbox],
-      { timeout: CLONE_TIMEOUT_MS },
+    const repositoryUrl = githubRepositoryUrl(input.fullName);
+    await writeFile(askPassPath, GIT_ASKPASS_SCRIPT, { encoding: "utf8", mode: 0o700 });
+    await chmod(askPassPath, 0o700);
+    const gitEnv = gitCredentialEnvironment({
+      token,
+      askPassPath,
+      home: codexHome,
+      path: process.env.PATH,
+    });
+    await git(
+      tmpdir(),
+      ["clone", "--depth", "1", "--branch", input.defaultBranch, repositoryUrl, sandbox],
+      CLONE_TIMEOUT_MS,
+      gitEnv,
     );
-    // Drop the credentialed remote immediately; re-added only to push.
-    await git(sandbox, ["remote", "set-url", "origin", `https://github.com/${input.fullName}.git`]);
 
     await mkdir(path.join(codexHome, ".tmp"), { recursive: true });
     await mkdir(path.join(codexHome, ".npm"), { recursive: true });
@@ -257,8 +275,8 @@ ${tail(before.output, 40)}`,
     for await (const event of events) mapCodexEvent(runId, event);
 
     // ── 4. guardrail: tests must not have been touched ──────────────────────
-    await git(sandbox, ["add", "-N", "."]);
-    const { stdout: nameOutput } = await git(sandbox, ["diff", "--name-only"]);
+    await git(sandbox, ["add", "-N", "."], 60_000, gitEnv);
+    const { stdout: nameOutput } = await git(sandbox, ["diff", "--name-only"], 60_000, gitEnv);
     const files = [...new Set(nameOutput.split("\n").map((file) => file.trim()).filter(Boolean))];
     if (files.length === 0) throw new Error("Codex produced no changes");
     if (files.length > MAX_CHANGED_FILES) throw new Error(`Refusing an oversized patch touching ${files.length} files.`);
@@ -280,7 +298,7 @@ ${tail(before.output, 40)}`,
       throw new Error(`Patch rejected because \`${testCommand}\` still fails:\n${tail(after.output)}`);
     }
 
-    const { stdout: diff } = await git(sandbox, ["diff", "--", ...files]);
+    const { stdout: diff } = await git(sandbox, ["diff", "--", ...files], 60_000, gitEnv);
     if (Buffer.byteLength(diff, "utf8") > MAX_DIFF_BYTES) {
       throw new Error("Refusing a patch larger than 256 KiB.");
     }
@@ -301,12 +319,10 @@ ${tail(before.output, 40)}`,
     // ── 6. only a proven patch may become a pull request ────────────────────
     if (after.ok && input.openPullRequest) {
       emit(runId, "codex.progress", { text: "Opening a pull request" });
-      await git(sandbox, ["checkout", "-b", branch]);
-      await git(sandbox, ["add", "--", ...files]);
-      await git(sandbox, ["-c", "user.name=Atlas", "-c", "user.email=atlas@users.noreply.github.com", "commit", "-m", `Atlas ProofPatch: make \`${testCommand}\` pass`]);
-      await git(sandbox, ["remote", "set-url", "origin", cloneUrl]);
-      await git(sandbox, ["push", "origin", branch], CLONE_TIMEOUT_MS);
-      await git(sandbox, ["remote", "set-url", "origin", `https://github.com/${input.fullName}.git`]);
+      await git(sandbox, ["checkout", "-b", branch], 60_000, gitEnv);
+      await git(sandbox, ["add", "--", ...files], 60_000, gitEnv);
+      await git(sandbox, ["-c", "user.name=Atlas", "-c", "user.email=atlas@users.noreply.github.com", "commit", "-m", `Atlas ProofPatch: make \`${testCommand}\` pass`], 60_000, gitEnv);
+      await git(sandbox, ["push", "origin", branch], CLONE_TIMEOUT_MS, gitEnv);
 
       const pr = await createPullRequest({
         token,

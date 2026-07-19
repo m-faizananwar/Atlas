@@ -47,22 +47,16 @@ Atlas and `checkout-service` run as separate long-lived containers. The target i
 
 ## Storage contract
 
-`ATLAS_STORAGE=memory` is the implemented incident path. The following `AtlasStore` contract is planned for durable Engineering Memory; it is not yet implemented by both adapters:
+`ATLAS_STORAGE=memory` remains the critical incident path. The implemented optional `AtlasStore` contract projects the same events into Supabase without delaying SSE:
 
 ```ts
 interface AtlasStore {
-  createRun(input: CreateRun): Promise<Run>;
-  appendEvents(runId: string, events: AtlasEvent[]): Promise<void>;
-  saveIncident(incident: Incident): Promise<void>;
-  saveEvidence(evidence: EvidenceRef[]): Promise<void>;
-  savePatch(patch: PatchSummary): Promise<void>;
-  saveVerification(result: VerifyResult): Promise<void>;
-  savePostmortem(postmortem: Postmortem): Promise<void>;
-  findSimilarIncidents(input: SimilarityQuery): Promise<Memory[]>;
+  appendEvent(runId: string, event: AtlasEvent): Promise<void>;
+  findSimilarMemories(fingerprint: string, limit?: number): Promise<StoredMemory[]>;
 }
 ```
 
-Persistence is asynchronous and batched. Any error opens a non-blocking “Memory running locally” status and continues the run in memory.
+Persistence is asynchronous, ordered per run, idempotent on event sequence, and service-role mediated. Errors are contained outside the event/SSE path; the remote persistence and later-run recall gate is exercised by `npm run test:supabase-persistence -- <atlas-url>` after migrations are applied.
 
 ## Security boundaries
 
@@ -131,6 +125,8 @@ Persistence is asynchronous and batched. Any error opens a non-blocking “Memor
 - [ ] A later run can retrieve one relevant prior incident.
 - [ ] Supabase outage/time-out falls back to memory without breaking the demo.
 - [ ] Anonymous clients cannot write privileged rows.
+
+**Verified failure mode (2026-07-20):** with effective Supabase persistence enabled against the configured project before migrations, PostgREST rejected the absent tables but Atlas still completed all 12 judge-flow assertions in 7.6 seconds. This proves persistence failure does not interrupt SSE, proof, approval, recovery, or the postmortem-ready event.
 
 ### Replay and failure modes
 

@@ -194,14 +194,17 @@ Atlas offers no rollback action. Recovery requires:
 - Strict candidate → verification → ready lifecycle; approval appears only after proof.
 - Server-side recovery proof gate (409 before proof, 200 after proof).
 - Full HTTP/SSE and in-app browser replay smoke tests.
-- Same-origin mutation enforcement, required run IDs, a no-secret health endpoint, and ten unit/security/contract tests.
+- Same-origin mutation enforcement, required run IDs, a no-secret health endpoint, and fourteen unit/security/projection tests.
+- Server-only Supabase `AtlasStore` projection for the full incident record plus deterministic later-run similarity recall; local contract/build tests pass, remote persistence remains blocked on unapplied migrations.
+- Configured-but-unmigrated Supabase outage test: effective storage reported `supabase`, remote table operations failed, and the complete 12-assertion replay still passed in 7.6 seconds.
+- GitHub installation credentials now use a temporary mode-0700 askpass helper and minimal Git environment, never a credentialed clone/push URL or process argument.
 - Strict no-fallback live GPT/Codex insurance run: 39 events in 65.3 seconds with evidence-linked investigation, Codex patch source, red-to-green proof, approved recovery, and postmortem.
 - Public Docker image and Render Blueprint. The image reports healthy, embeds no configured server secret, enforces replay/memory/repository-runner-disabled, and passes the 12-assertion journey in 7.7 seconds.
 
 ### Scaffolded or not yet exercised
 
 - Remote Supabase signup/login/recovery and RLS behavior: application and migrations implemented; Auth/key connectivity works, but the corrected real-GET verifier returns `PGRST205` for every Atlas table because migrations are not applied remotely.
-- Persistent Engineering Memory Supabase adapter: schema exists, application adapter does not.
+- Persistent Engineering Memory Supabase adapter: application projection and later-run recall are implemented; remote end-to-end verification is pending the unapplied schema.
 - Hosted target topology and acceptance plan.
 - `record` mode writes normalized, redacted, timed JSONL stage artifacts. A final known-good recording is still required before replacing the committed deterministic recordings.
 
@@ -210,8 +213,6 @@ Atlas offers no rollback action. Recovery requires:
 - Live GPT-5.6 TimeShift and Postmortem agents.
 - Credentialed known-good GPT/Codex insurance recordings (the recorder and deterministic JSONL artifacts now exist).
 - Hosted checkout-service target and real synthetic traffic generator.
-- `AtlasStore` interface, memory adapter, and Supabase adapter.
-- Cross-run incident similarity retrieval.
 - Credentialed GitHub App installation test and optional ProofPatch pull-request creation.
 - Final screenshots, video, hosted URL, `/feedback` ID, and Devpost submission.
 

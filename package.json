@@ -17,7 +17,8 @@
     "test:e2e": "node scripts/smoke.mjs",
     "test:proofpatch-security": "node scripts/proofpatch-security-smoke.mjs",
     "test:supabase-schema": "node --env-file-if-exists=.env.local scripts/verify-supabase.mjs",
-    "test:supabase-auth": "node --env-file-if-exists=.env.local scripts/verify-supabase-auth.mjs"
+    "test:supabase-auth": "node --env-file-if-exists=.env.local scripts/verify-supabase-auth.mjs",
+    "test:supabase-persistence": "node --env-file-if-exists=.env.local scripts/verify-supabase-persistence.mjs"
   },
   "dependencies": {
     "@openai/agents": "^0.13.5",

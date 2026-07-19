@@ -172,10 +172,10 @@ ATLAS_STORAGE=supabase
 SUPABASE_SERVICE_ROLE_KEY=SET_SERVER_ONLY_IF_REQUIRED
 ```
 
-- Define the `AtlasStore` interface and retain the bounded memory implementation.
-- Add a server-only Supabase adapter.
-- Persist incident, evidence, patch, verification, approval, postmortem, and extracted memories asynchronously.
-- Add one deterministic similar-incident lookup suitable for the demo.
+- [x] Define the `AtlasStore` interface and retain the bounded memory implementation.
+- [x] Add a server-only Supabase adapter with ordered per-run writes.
+- [x] Project incident, evidence, patch, verification, recovery, postmortem, and extracted memory asynchronously.
+- [x] Add deterministic fingerprint retrieval and a visible `memory.recalled` event for a later matching run.
 - Fall back immediately to memory on timeout/error and show “Memory running locally.”
 
 ### Persistent-memory gate
@@ -309,7 +309,7 @@ The local replay gate passes: lint, contracts, TypeScript, production build, zer
 
 ### Required for the persistent-memory claim
 
-- [ ] Supabase adapter is connected after credential rotation.
+- [ ] Supabase adapter passes `npm run test:supabase-persistence -- <atlas-url>` after migration and credential rotation.
 - [ ] Completed memory survives restart.
 - [ ] Similar prior incident is retrieved in the UI.
 - [ ] Database outage demonstrably falls back to memory.

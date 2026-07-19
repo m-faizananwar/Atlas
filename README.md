@@ -83,11 +83,19 @@ Atlas gives a software system an evidence-grounded operational persona: telemetr
 npm run check                              # lint · unit tests · build · typecheck
 npm start                                  # then, in another terminal:
 npm run test:e2e -- http://127.0.0.1:3000  # full HTTP/SSE journey, 12 assertions
+npm run test:supabase-schema               # after applying all migrations
+npm run test:supabase-auth                 # two-account provisioning + RLS isolation
+npm run test:supabase-persistence -- http://127.0.0.1:3000
 ```
 
 `npm run check` is the gate. `test:e2e` drives deploy → incident → investigation →
 ProofPatch → red-to-green proof → approval-gated recovery → postmortem and exits
 non-zero if any invariant breaks.
+
+When `ATLAS_STORAGE=supabase` and the server-only service-role key are configured,
+Atlas asynchronously persists the complete incident record and can recall a matching
+root-cause memory in a later run. The persistence verifier drives two complete runs,
+asserts durable red-to-green artifacts plus later-run recall, and removes its synthetic rows.
 
 ## Getting started
 
