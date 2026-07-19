@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowUpRight, LogIn, Play, UserPlus } from "lucide-react";
+import { ArrowUpRight, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function SiteNav() {
@@ -30,33 +30,27 @@ export function SiteNav() {
           <span className="font-display text-lg font-bold tracking-tight">atlas</span>
         </a>
 
-        <div className="flex shrink-0 items-center gap-2">
+        {/* One primary action. Sign-in stays a quiet secondary link so the
+            evaluation path is never ambiguous. */}
+        <div className="flex shrink-0 items-center gap-3">
           <a
             href="#loop"
-            className="text-muted-foreground hover:text-foreground hidden h-8 items-center rounded-full px-3 text-sm font-medium transition-colors sm:inline-flex"
+            className="text-muted-foreground hover:text-foreground hidden h-8 items-center rounded-full px-2 text-sm font-medium transition-colors sm:inline-flex"
           >
             The loop
           </a>
           <Link
             href="/login"
-            className="text-muted-foreground hover:text-foreground hidden h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors lg:inline-flex"
+            className="text-muted-foreground hover:text-foreground hidden h-8 items-center rounded-full px-2 text-sm font-medium transition-colors lg:inline-flex"
           >
-            <LogIn className="size-3.5" />
             Sign in
-          </Link>
-          <Link
-            href="/signup"
-            className="hidden h-8 items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 text-sm font-medium text-white/75 transition-colors hover:bg-white/[0.09] hover:text-white md:inline-flex"
-          >
-            <UserPlus className="size-3.5" />
-            Create account
           </Link>
           <Link
             href="/demo"
             className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-black transition-colors hover:bg-white/90"
           >
             <Play className="size-3.5 fill-current" />
-            Guest demo
+            Run the demo
             <ArrowUpRight className="size-4" />
           </Link>
         </div>

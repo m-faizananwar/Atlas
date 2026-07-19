@@ -20,6 +20,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Eyebrow, Dot } from "@/components/ui/eyebrow";
 import { cn } from "@/lib/utils";
+import { ContextBanner } from "@/components/workspace/context-banner";
 
 type Health = "READY" | "DEPLOYING" | "DEGRADED" | "RECOVERED";
 type Tone = "signal" | "warn" | "fail" | "ok";
@@ -286,6 +287,10 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
 
       {/* Main */}
       <main className="grain mx-auto w-full max-w-[1400px] flex-1 px-5 py-6 sm:px-8">
+        <ContextBanner
+          surface={workspaceMode ? "workspace" : "sandbox"}
+          identityLabel={workspaceMode ? identityLabel : undefined}
+        />
         <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div>
             <Eyebrow>Project / checkout-service</Eyebrow>
