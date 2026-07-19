@@ -2,12 +2,12 @@ import "server-only";
 
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdtemp, rm, readFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Codex, type ThreadEvent } from "@openai/codex-sdk";
 import { emit } from "@/lib/bus";
-import { createInstallationToken, createPullRequest } from "@/lib/github/app";
+import { createInstallationToken, createPullRequest, revokeInstallationToken } from "@/lib/github/app";
 
 const exec = promisify(execFile);
 
@@ -31,19 +31,17 @@ const exec = promisify(execFile);
 const CLONE_TIMEOUT_MS = 120_000;
 const TEST_TIMEOUT_MS = 180_000;
 const CODEX_TIMEOUT_MS = 240_000;
+const MAX_CHANGED_FILES = 24;
+const MAX_DIFF_BYTES = 256 * 1024;
+const NODE_RUNNER_IMAGE = process.env.ATLAS_NODE_RUNNER_IMAGE || "node:22-bookworm-slim";
 
 /** Only these commands may be run as a project's test step. */
 const ALLOWED_TEST_COMMANDS = new Set([
   "npm test",
   "npm run test",
-  "pnpm test",
-  "yarn test",
   "node --test",
   "npx vitest run",
   "npx jest",
-  "pytest",
-  "go test ./...",
-  "cargo test",
 ]);
 
 export type RepoProofResult = {
@@ -69,14 +67,66 @@ function assertAllowedCommand(command: string) {
   return normalized;
 }
 
-async function run(command: string, cwd: string, timeout: number) {
-  const [file, ...args] = command.split(" ");
+function safeProcessEnv(home: string) {
+  return {
+    PATH: process.env.PATH || "/usr/local/bin:/usr/bin:/bin",
+    HOME: home,
+    TMPDIR: path.join(home, ".tmp"),
+    CI: "1",
+    NO_COLOR: "1",
+    LANG: "C.UTF-8",
+    LC_ALL: "C.UTF-8",
+    npm_config_cache: path.join(home, ".npm"),
+  };
+}
+
+function runnerName(runId: string) {
+  return `atlas-${runId.toLowerCase().replace(/[^a-z0-9_.-]/g, "").slice(0, 40) || "run"}`;
+}
+
+async function removeRunner(name: string) {
+  await exec("docker", ["rm", "-f", name], { timeout: 15_000, env: dockerProcessEnv() }).catch(() => undefined);
+}
+
+async function removeVolume(name: string) {
+  await exec("docker", ["volume", "rm", "-f", name], { timeout: 15_000, env: dockerProcessEnv() }).catch(() => undefined);
+}
+
+function dockerProcessEnv() {
+  return {
+    PATH: process.env.PATH || "/usr/local/bin:/usr/bin:/bin",
+    HOME: process.env.HOME || tmpdir(),
+    NODE_ENV: process.env.NODE_ENV || "production",
+    ...(process.env.DOCKER_HOST ? { DOCKER_HOST: process.env.DOCKER_HOST } : {}),
+  };
+}
+
+async function runInContainer(input: {
+  command: string;
+  cwd: string;
+  timeout: number;
+  name: string;
+  dependencyVolume: string;
+  network: boolean;
+}) {
+  await removeRunner(input.name);
+  const dockerArgs = [
+    "run", "--rm", "--name", input.name,
+    "--cpus", "1", "--memory", "1024m", "--pids-limit", "256",
+    "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+    "--network", input.network ? "bridge" : "none",
+    "--tmpfs", "/tmp:rw,noexec,nosuid,size=256m",
+    "-e", "CI=1", "-e", "NO_COLOR=1", "-e", "HOME=/tmp/atlas-home",
+    "-v", `${input.cwd}:/workspace`, "-w", "/workspace",
+    "--mount", `type=volume,source=${input.dependencyVolume},target=/workspace/node_modules`,
+    NODE_RUNNER_IMAGE,
+    "sh", "-lc", input.command,
+  ];
   try {
-    const { stdout, stderr } = await exec(file, args, {
-      cwd,
-      timeout,
+    const { stdout, stderr } = await exec("docker", dockerArgs, {
+      timeout: input.timeout,
       maxBuffer: 8 * 1024 * 1024,
-      env: { ...process.env, CI: "1", NO_COLOR: "1" },
+      env: dockerProcessEnv(),
     });
     return { ok: true, output: `${stdout}${stderr}`.trim() };
   } catch (error) {
@@ -85,6 +135,8 @@ async function run(command: string, cwd: string, timeout: number) {
       ok: false,
       output: `${failure.stdout ?? ""}${failure.stderr ?? ""}`.trim() || (failure.message ?? "failed"),
     };
+  } finally {
+    await removeRunner(input.name);
   }
 }
 
@@ -95,6 +147,25 @@ function tail(output: string, lines = 24) {
   return output.split("\n").slice(-lines).join("\n");
 }
 
+async function exists(file: string) {
+  return access(file).then(() => true, () => false);
+}
+
+async function installDependencies(cwd: string, name: string, dependencyVolume: string) {
+  if (!(await exists(path.join(cwd, "package.json")))) {
+    throw new Error("Atlas currently supports Node.js repositories with a package.json file.");
+  }
+  const hasLock = await exists(path.join(cwd, "package-lock.json"));
+  const command = hasLock
+    ? "npm ci --ignore-scripts --no-audit --no-fund"
+    : "npm install --package-lock=false --ignore-scripts --no-audit --no-fund";
+  return runInContainer({ command, cwd, name, dependencyVolume, network: true, timeout: TEST_TIMEOUT_MS });
+}
+
+function redact(value: string, token: string) {
+  return token ? value.replaceAll(token, "[REDACTED_GITHUB_TOKEN]") : value;
+}
+
 function mapCodexEvent(runId: string, event: ThreadEvent) {
   if (event.type === "item.completed" && event.item.type === "file_change") {
     for (const change of event.item.changes) {
@@ -102,7 +173,7 @@ function mapCodexEvent(runId: string, event: ThreadEvent) {
     }
   }
   if (event.type === "item.started" && event.item.type === "command_execution") {
-    emit(runId, "codex.progress", { text: "Running the project's own test command" });
+    emit(runId, "codex.progress", { text: "Codex is inspecting the restricted working tree" });
   }
   if (event.type === "turn.failed") throw new Error(event.error.message);
   if (event.type === "error") throw new Error(event.message);
@@ -115,17 +186,20 @@ export async function proofPatchRepository(input: {
   fullName: string;
   defaultBranch: string;
   testCommand: string;
-  installCommand?: string;
   openPullRequest?: boolean;
 }): Promise<RepoProofResult> {
   const { runId } = input;
   const testCommand = assertAllowedCommand(input.testCommand);
   const sandbox = await mkdtemp(path.join(tmpdir(), "atlas-repo-"));
+  const codexHome = await mkdtemp(path.join(tmpdir(), "atlas-codex-"));
+  const containerName = runnerName(runId);
+  const dependencyVolume = `${containerName}-deps`;
+  let token = "";
 
   try {
     // ── 1. clone the real repository ────────────────────────────────────────
     emit(runId, "codex.progress", { text: `Cloning ${input.fullName}` });
-    const token = await createInstallationToken(input.installationId);
+    token = await createInstallationToken(input.installationId);
     const cloneUrl = `https://x-access-token:${token}@github.com/${input.fullName}.git`;
     await exec(
       "git",
@@ -135,15 +209,15 @@ export async function proofPatchRepository(input: {
     // Drop the credentialed remote immediately; re-added only to push.
     await git(sandbox, ["remote", "set-url", "origin", `https://github.com/${input.fullName}.git`]);
 
-    if (input.installCommand) {
-      emit(runId, "codex.progress", { text: "Installing dependencies" });
-      const installed = await run(assertAllowedCommand(input.installCommand), sandbox, TEST_TIMEOUT_MS);
-      if (!installed.ok) throw new Error(`Dependency install failed:\n${tail(installed.output)}`);
-    }
+    await mkdir(path.join(codexHome, ".tmp"), { recursive: true });
+    await mkdir(path.join(codexHome, ".npm"), { recursive: true });
+    emit(runId, "codex.progress", { text: "Installing dependencies in an isolated container" });
+    const installed = await installDependencies(sandbox, `${containerName}-install`, dependencyVolume);
+    if (!installed.ok) throw new Error(`Dependency install failed:\n${tail(redact(installed.output, token))}`);
 
     // ── 2. reproduce: the test must genuinely fail ──────────────────────────
     emit(runId, "codex.progress", { text: `Reproducing with \`${testCommand}\`` });
-    const before = await run(testCommand, sandbox, TEST_TIMEOUT_MS);
+    const before = await runInContainer({ command: testCommand, cwd: sandbox, name: `${containerName}-before`, dependencyVolume, network: false, timeout: TEST_TIMEOUT_MS });
     if (before.ok) {
       throw new Error(
         "Nothing to prove: the test command already passes on this repository. " +
@@ -154,13 +228,17 @@ export async function proofPatchRepository(input: {
 
     // ── 3. Codex repairs the real working tree, offline ─────────────────────
     emit(runId, "codex.progress", { text: "Codex is repairing the working tree" });
-    const codex = new Codex({ apiKey: process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY });
+    const codex = new Codex({
+      apiKey: process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY,
+      env: safeProcessEnv(codexHome),
+    });
     const thread = codex.startThread({
       workingDirectory: sandbox,
       sandboxMode: "workspace-write",
       approvalPolicy: "never",
       networkAccessEnabled: false,
       modelReasoningEffort: "medium",
+      additionalDirectories: [codexHome],
     });
 
     const { events } = await thread.runStreamed(
@@ -170,7 +248,7 @@ Rules:
 - Fix the source. Do NOT edit, delete, skip, weaken, or rewrite tests to make them pass.
 - Do not add or upgrade dependencies.
 - Keep the change as small as possible and scoped to the actual cause.
-- Run \`${testCommand}\` yourself and stop once it passes.
+- Do not run package scripts or tests. Atlas runs the proof independently in an isolated container.
 
 Failing output:
 ${tail(before.output, 40)}`,
@@ -179,9 +257,11 @@ ${tail(before.output, 40)}`,
     for await (const event of events) mapCodexEvent(runId, event);
 
     // ── 4. guardrail: tests must not have been touched ──────────────────────
+    await git(sandbox, ["add", "-N", "."]);
     const { stdout: nameOutput } = await git(sandbox, ["diff", "--name-only"]);
-    const files = nameOutput.split("\n").map((f) => f.trim()).filter(Boolean);
+    const files = [...new Set(nameOutput.split("\n").map((file) => file.trim()).filter(Boolean))];
     if (files.length === 0) throw new Error("Codex produced no changes");
+    if (files.length > MAX_CHANGED_FILES) throw new Error(`Refusing an oversized patch touching ${files.length} files.`);
 
     const touchedTests = files.filter((f) => /(^|\/)(tests?|__tests__|spec)\//i.test(f) || /\.(test|spec)\.[a-z]+$/i.test(f));
     if (touchedTests.length) {
@@ -190,14 +270,20 @@ ${tail(before.output, 40)}`,
 
     // ── 5. prove: the same command must now pass ────────────────────────────
     emit(runId, "codex.progress", { text: `Re-running \`${testCommand}\`` });
-    const after = await run(testCommand, sandbox, TEST_TIMEOUT_MS);
+    const after = await runInContainer({ command: testCommand, cwd: sandbox, name: `${containerName}-after`, dependencyVolume, network: false, timeout: TEST_TIMEOUT_MS });
     emit(runId, "verify.output", {
       line: after.ok
         ? `✓ \`${testCommand}\` passes after the patch (proved on ${input.fullName})`
         : `! \`${testCommand}\` still fails — patch rejected`,
     });
+    if (!after.ok) {
+      throw new Error(`Patch rejected because \`${testCommand}\` still fails:\n${tail(after.output)}`);
+    }
 
     const { stdout: diff } = await git(sandbox, ["diff", "--", ...files]);
+    if (Buffer.byteLength(diff, "utf8") > MAX_DIFF_BYTES) {
+      throw new Error("Refusing a patch larger than 256 KiB.");
+    }
     const branch = `atlas/proofpatch-${Date.now().toString(36)}`;
 
     const result: RepoProofResult = {
@@ -216,7 +302,8 @@ ${tail(before.output, 40)}`,
     if (after.ok && input.openPullRequest) {
       emit(runId, "codex.progress", { text: "Opening a pull request" });
       await git(sandbox, ["checkout", "-b", branch]);
-      await git(sandbox, ["-c", "user.name=Atlas", "-c", "user.email=atlas@users.noreply.github.com", "commit", "-am", `Atlas ProofPatch: make \`${testCommand}\` pass`]);
+      await git(sandbox, ["add", "--", ...files]);
+      await git(sandbox, ["-c", "user.name=Atlas", "-c", "user.email=atlas@users.noreply.github.com", "commit", "-m", `Atlas ProofPatch: make \`${testCommand}\` pass`]);
       await git(sandbox, ["remote", "set-url", "origin", cloneUrl]);
       await git(sandbox, ["push", "origin", branch], CLONE_TIMEOUT_MS);
       await git(sandbox, ["remote", "set-url", "origin", `https://github.com/${input.fullName}.git`]);
@@ -252,8 +339,17 @@ ${tail(before.output, 40)}`,
     });
 
     return result;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "ProofPatch failed";
+    throw new Error(redact(message, token));
   } finally {
+    await removeRunner(`${containerName}-install`);
+    await removeRunner(`${containerName}-before`);
+    await removeRunner(`${containerName}-after`);
+    await removeVolume(dependencyVolume);
+    if (token) await revokeInstallationToken(token).catch(() => undefined);
     await rm(sandbox, { recursive: true, force: true });
+    await rm(codexHome, { recursive: true, force: true });
   }
 }
 

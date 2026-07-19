@@ -79,6 +79,24 @@ export async function createInstallationToken(installationId: string): Promise<s
   return result.token;
 }
 
+/** Revoke a short-lived installation token as soon as a ProofPatch run ends. */
+export async function revokeInstallationToken(token: string): Promise<void> {
+  const response = await fetch("https://api.github.com/installation/token", {
+    method: "DELETE",
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+      "X-GitHub-Api-Version": API_VERSION,
+      "User-Agent": "atlas-build-week",
+    },
+    cache: "no-store",
+  });
+  if (!response.ok && response.status !== 401) {
+    const detail = await response.text();
+    throw new Error(`GitHub token revocation ${response.status}: ${detail.slice(0, 200)}`);
+  }
+}
+
 /** Open a pull request on a user repository using an installation token. */
 export async function createPullRequest(input: {
   token: string;

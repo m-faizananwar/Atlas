@@ -7,6 +7,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 600;
 
+const activeRuns = new Set<string>();
+
 /**
  * Run ProofPatch against a repository the signed-in user has connected.
  *
@@ -14,6 +16,10 @@ export const maxDuration = 600;
  * test command, so it is never exposed on the public sandbox.
  */
 export async function POST(request: Request) {
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) {
+    return Response.json({ ok: false, error: "Cross-origin request rejected." }, { status: 403 });
+  }
   // Fails closed if there is no validated workspace session.
   let workspace;
   try {
@@ -26,7 +32,6 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as {
     fullName?: string;
     testCommand?: string;
-    installCommand?: string;
     openPullRequest?: boolean;
   } | null;
 
@@ -52,6 +57,12 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, error: "Repository is archived." }, { status: 409 });
   }
 
+  const activeKey = `${workspace.workspace.id}:${connected.fullName}`;
+  if (activeRuns.has(activeKey)) {
+    return Response.json({ ok: false, error: "A ProofPatch run is already active for this repository." }, { status: 409 });
+  }
+  activeRuns.add(activeKey);
+
   void (async () => {
     try {
       const result = await proofPatchRepository({
@@ -60,7 +71,6 @@ export async function POST(request: Request) {
         fullName: connected.fullName,
         defaultBranch: connected.defaultBranch || "main",
         testCommand: body.testCommand!,
-        installCommand: body.installCommand,
         openPullRequest: body.openPullRequest === true,
       });
       emit(runId, "patch.ready", {
@@ -76,6 +86,8 @@ export async function POST(request: Request) {
       const message = error instanceof Error ? error.message : "ProofPatch failed";
       emit(runId, "verify.result", { passed: false, tests: [] });
       emit(runId, "atlas.voice", { tone: "pain", message });
+    } finally {
+      activeRuns.delete(activeKey);
     }
   })();
 

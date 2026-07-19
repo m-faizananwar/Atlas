@@ -121,7 +121,20 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 
 ## Day 2 — Mon Jul 20 (investigation core)
 
-- _(fill in — record first insurance run tonight)_
+**Built**
+- Added real-repository ProofPatch behind authenticated GitHub App ownership: clone an authorized repository, reproduce its actual failing test, let Codex repair source, independently rerun the identical command, and optionally open a branch and pull request.
+- Replaced host-process test execution with disposable Node 22 Docker runners. Dependency installation disables lifecycle scripts; proof containers receive no Atlas secrets, have no outbound network, drop Linux capabilities, and enforce CPU, memory, process, timeout, and temporary-filesystem limits.
+- Added per-repository concurrency locking, same-origin POST protection, installation-token revocation, test-file rejection, file/diff size limits, and support for newly created source files in commits.
+- Narrowed the honest supported contract to Node.js repositories and added `npm run test:proofpatch-security`.
+
+**Verification**
+- Latest production build includes `/api/repo/proofpatch` and passes type validation.
+- Unauthenticated ProofPatch returns 401; a cross-origin request returns 403.
+- Container smoke test proves a parent-process secret canary is absent, outbound test networking is blocked, the fixture fails before repair, and the identical test passes after repair.
+
+**Human decisions**
+- Prefer one ecosystem with a demonstrable isolation boundary over unsupported multi-language claims.
+- Keep `/demo` deterministic and public; permit real repository execution only for authenticated, explicitly installed repositories.
 
 ## Day 3 — Tue Jul 21 AM (patch loop + polish)
 

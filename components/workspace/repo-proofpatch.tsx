@@ -19,14 +19,9 @@ type Repo = {
 const TEST_COMMANDS = [
   "npm test",
   "npm run test",
-  "pnpm test",
-  "yarn test",
   "node --test",
   "npx vitest run",
   "npx jest",
-  "pytest",
-  "go test ./...",
-  "cargo test",
 ];
 
 /**
@@ -129,7 +124,8 @@ export function RepoProofPatch({ repositories }: { repositories: Repo[] }) {
       </div>
 
       <p className="text-muted-foreground mt-3 text-[13px] leading-relaxed">
-        Atlas clones the repository, runs your test command, and requires it to{" "}
+        Atlas clones a Node.js repository, installs dependencies without lifecycle scripts
+        inside a disposable container, runs your test command, and requires it to{" "}
         <span className="text-fail">fail</span> first. Codex then repairs the source —
         never the tests — and the same command must{" "}
         <span className="text-ok">pass</span> before anything is offered to you.

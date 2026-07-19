@@ -89,3 +89,11 @@
 **Security gate:** Credentials previously shared outside a secret manager must be rotated before remote migration or testing. Only the browser-safe publishable key may use a `NEXT_PUBLIC_*` variable; service-role credentials remain server-only.
 
 **Revised 2026-07-19:** A temporary local-session approach was evaluated and removed. Every `/app` route now fails closed without a server-validated Supabase user. `/demo` is the sole public operational experience; public pages must never offer direct workspace access, preview cookies, or bypass flags.
+
+## 2026-07-20 — Real-repository ProofPatch is Node-only and container-isolated
+
+**Decision:** Support a deliberately narrow real-repository wedge: authenticated GitHub App repositories with Node.js tests. Dependency installation and both proof executions run in disposable Docker containers; test networking is disabled and no Atlas environment variables enter the container. Codex receives a minimal environment, no network, and a run-scoped workspace. Arbitrary install commands and non-Node ecosystems are rejected.
+
+**Reason:** A fixed shell-command allowlist does not make repository package scripts trustworthy. Running them in the Next.js process would expose Atlas secrets and the host filesystem. A narrow, tested Node contract is more professional than advertising broad language support without equivalent isolation. The public synthetic demo remains independent of Docker and real repository access.
+
+**Proof policy:** The original test must fail; the same command must pass afterward; test-file edits, patches over 24 files, and diffs over 256 KiB are refused. Containers, dependency volumes, temporary directories, and installation tokens are cleaned up on every exit path. See [22_PROOFPATCH_SECURITY.md](22_PROOFPATCH_SECURITY.md).
