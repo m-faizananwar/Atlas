@@ -1,5 +1,7 @@
 # Atlas — API & Event Spec
 
+> **Verified behavior (2026-07-19):** action routes are phase-gated and run-scoped; invalid sequencing returns 409, recovery without explicit approval returns 400, recovery before proof returns 409, and duplicate recovery returns 409. SSE restores run history and sends 15-second heartbeats.
+
 ## HTTP endpoints
 
 Every request is scoped by an opaque browser run ID (`?run=<id>`; `x-atlas-run-id` is also accepted for non-EventSource clients). The SSE stream, actions, history, and reset operate only on that run.

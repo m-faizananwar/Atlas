@@ -140,6 +140,17 @@ Persistence is asynchronous and batched. Any error opens a non-blocking “Memor
 - [ ] SSE reconnect restores only the current run's history.
 - [ ] Complete replay succeeds 10/10 times inside the video timing budget.
 
+## Verified local acceptance — 2026-07-19
+
+- Production build, lint, TypeScript, evidence-contract tests, proof-gate tests, and dependency audit pass.
+- Ten consecutive no-key HTTP/SSE replay runs completed successfully.
+- Every recorded causal timeline node and root cause has at least one validated EvidenceRef.
+- The incident-derived test fails before the candidate and passes afterward in a temporary sandbox.
+- Recovery without explicit approval, recovery before proof, invalid phase ordering, and duplicate recovery are rejected server-side.
+- SSE history is run-scoped and the stream emits 15-second heartbeats.
+
+Hosted-target, Supabase, live-model, and media checks remain unverified because their external credentials or infrastructure are not available in this workspace.
+
 ## Final acceptance state
 
 The release is `RECOVERED`; measured latency and checkout errors are healthy; causal evidence, TimeShift, patch, failed-before/passed-after verification, approval, patched redeploy, postmortem, and Engineering Memory are visible. Atlas may say “I’m stable again” only after receiving healthy target measurements.

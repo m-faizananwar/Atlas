@@ -23,6 +23,7 @@ Thumbs.db
 # logs
 *.log
 npm-debug.log*
+.npm-cache/
 
 # local Codex session pointer
 .codex-session

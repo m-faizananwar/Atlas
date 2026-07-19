@@ -76,6 +76,18 @@ Atlas gives a software system an evidence-grounded operational persona: telemetr
 - **Codex** (`@openai/codex-sdk`, sandboxed `workspace-write`): the implemented ProofPatch adapter repairs a fresh fixture Git workspace with networking disabled and a one-file allowlist. Atlas independently checks the failing test before and passing test after. Codex is also being used to build the app—see the [build log](docs/10_BUILD_LOG.md) and add the primary `/feedback` session ID before submission.
 - **Deterministic scenario engine**: virtual clock + seeded metrics + a real git fixture repo. The AI's *reasoning* is live; the world it observes is reproducible. Synthetic telemetry is always labeled.
 
+## Verifying before you record or submit
+
+```bash
+npm run check                              # lint · unit tests · build · typecheck
+npm start                                  # then, in another terminal:
+npm run test:e2e -- http://127.0.0.1:3000  # full HTTP/SSE journey, 12 assertions
+```
+
+`npm run check` is the gate. `test:e2e` drives deploy → incident → investigation →
+ProofPatch → red-to-green proof → approval-gated recovery → postmortem and exits
+non-zero if any invariant breaks.
+
 ## Getting started
 
 **No API key required.** The full loop runs on seeded fixtures.

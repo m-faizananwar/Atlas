@@ -103,8 +103,8 @@ ATLAS_MODE=live
 
 ## 4. Record, replay, and hybrid reliability
 
-- Put every GPT and Codex call behind one recorder interface.
-- Persist run-scoped events as JSONL with inter-event timing.
+- [x] Put every implemented GPT and Codex call behind one recorder interface.
+- [x] Persist run-scoped events as JSONL with inter-event timing and path redaction.
 - Record at least three known-good complete runs.
 - Replay uses the same SSE/UI path as live mode.
 - Hybrid mode applies per-stage timeouts and resumes from the last completed stage without duplicating events.
@@ -280,6 +280,10 @@ Use [09_DEMO_SCRIPT.md](09_DEMO_SCRIPT.md) as the timing authority.
 - Fill Devpost category, description, video, repository, hosted URL, and session ID.
 - Submit by the internal 3:00 PM PT target, leaving two hours of buffer.
 - Reopen the submitted entry and verify every URL from a signed-out browser.
+
+## Current automated gate — 2026-07-19
+
+The local replay gate passes: lint, contracts, TypeScript, production build, zero-vulnerability dependency audit, real fixture red-to-green proof, and 10/10 HTTP/SSE journeys. The live GPT/Codex insurance run, hosted URL, screenshots/video, `/feedback` ID, and Devpost confirmation remain operator-owned blockers. Optional Supabase, GitHub App registration, and separate hosted-target work must not delay those blockers.
 
 ## 11. Final go/no-go gate
 

@@ -7,6 +7,8 @@
 **Current branch:** `main`  
 **Baseline commit when this report was prepared:** working tree after `40dfd5c`
 
+**Latest verification:** active `codex/submission-readiness` branch after `origin/main@bd3670c`.
+
 ## 1. Executive summary
 
 Atlas is an operationally self-aware software delivery system. It observes a release, detects when the system is hurt, explains the injury with evidence, explores a safer alternate timeline, prepares and proves a repair, requests human approval, performs a patched redeploy, verifies recovery, and remembers the incident.
@@ -151,6 +153,12 @@ Atlas offers no rollback action. Recovery requires:
 
 ### Implemented and exercised
 
+- Timed JSONL replay artifacts emitted through the shared run-scoped event bus.
+- Clickable causal evidence inspection with source, classification, label, and locator.
+- Route-level phase guards, duplicate-recovery rejection, and 15-second SSE heartbeats.
+- Automated evidence-contract, recovery-gate, and fixture-verifier tests.
+- Ten consecutive no-key HTTP/SSE replay journeys completed successfully on 2026-07-19.
+
 - Next.js landing page at `/`, no-login control room at `/demo`, and protected product at `/app`.
 - Persistent local email/password signup and sign-in, scrypt password hashing, token-hashed HttpOnly sessions, and server-side sign-out invalidation.
 - Supabase email/password signup, sign-in, password recovery/update, sign-out, and PKCE auth callback when configured.
@@ -193,14 +201,14 @@ Atlas offers no rollback action. Recovery requires:
 - Persistent Engineering Memory Supabase adapter: schema exists, application adapter does not.
 - Hosted topology and acceptance plan.
 - Live GPT/Codex adapters: implemented and build-validated, not credential-validated.
-- `record` mode contract: recognized, but JSONL persistence is not implemented yet.
+- `record` mode writes normalized, redacted, timed JSONL stage artifacts. A credentialed insurance run is still required before replacing the committed deterministic recordings.
 
 ### Not yet implemented
 
 - Live GPT-5.6 TimeShift and Postmortem agents.
 - Credentialed GPT/Codex insurance run and committed replay recording.
 - Full evidence drawer and resolvable causal edges in the UI.
-- Record/replay JSONL middleware and known-good recordings.
+- Credentialed known-good GPT/Codex insurance recordings (the recorder and deterministic JSONL artifacts now exist).
 - Hosted checkout-service target and real synthetic traffic generator.
 - Dockerfiles/container deployment configuration.
 - `AtlasStore` interface, memory adapter, and Supabase adapter.

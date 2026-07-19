@@ -58,3 +58,10 @@ This directory is the product and delivery source of truth. Start with the three
 - **Scaffolded:** contracts/schema/files exist, but the end-to-end capability is not connected.
 - **Planned:** specified only; do not describe it as working in the README, video, or Devpost submission.
 - **Submission-ready:** implemented, tested from a clean environment, documented, and demonstrated inside the video budget.
+
+## Verified snapshot — 2026-07-19
+
+- `npm run check` covers lint, unit/contract tests, production build, and TypeScript.
+- Ten consecutive no-key HTTP/SSE replay journeys passed, including evidence validation, real red-to-green verification, approval gating, recovery, and postmortem.
+- Live GPT-5.6 and Codex adapters are implemented but not credential-verified; public claims must retain that qualifier.
+- Documents 00–16 describe product intent and contracts. Documents 17–21 describe delivery and optional professional extensions. Document 13 remains the hackathon scope authority.
