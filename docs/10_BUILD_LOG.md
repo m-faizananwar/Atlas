@@ -4,6 +4,19 @@
 
 Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refactored/tested) · **GPT-5.6** (what the model designed/reasoned in-product) · **Human decisions** (architecture, prompts, product calls).
 
+## Submission-readiness hardening — Jul 19
+
+**Built**
+- Added committed timed JSONL replay artifacts, clickable causal evidence inspection, a working Markdown postmortem copy action, route-level phase guards, duplicate-recovery rejection, and SSE heartbeats.
+- Upgraded Next.js to 15.5.20 and added ESLint, unit/contract tests, TypeScript validation, and production build verification under `npm run check`.
+
+**Verification**
+- `npm run check` passes and `npm audit` reports zero vulnerabilities.
+- Ten consecutive no-key HTTP/SSE replay runs passed end to end with an evidence-linked timeline, real red-to-green fixture proof, approval-gated recovery, and postmortem.
+
+**Honesty boundary**
+- Live GPT-5.6 and Codex adapters remain compiled but uncredentialed because no project API key is installed. Do not describe them as live-verified until the operator completes and records the insurance run.
+
 ---
 
 ## Day 0 — Sat Jul 18 (setup & strategy)

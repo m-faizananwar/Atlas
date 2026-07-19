@@ -2,6 +2,8 @@
 
 *Derived from stack research (July 2026). Companion docs: [05_AGENT_ARCHITECTURE.md](05_AGENT_ARCHITECTURE.md), [06_SYSTEM_ARCHITECTURE.md](06_SYSTEM_ARCHITECTURE.md), [07_API_SPEC.md](07_API_SPEC.md).*
 
+> **Implementation note (2026-07-19):** replay is the verified default and emits committed timed JSONL artifacts through the same run-scoped event bus as live execution. The Agents SDK Investigator and Codex ProofPatch adapters compile but have not been credential-exercised. In replay, model narration is recorded/seeded and explicitly labelled; only the sandbox test execution is live.
+
 ## Summary
 
 A **single Next.js 15 App Router app** (one process, one language, TypeScript everywhere) containing:

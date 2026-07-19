@@ -1,0 +1,13 @@
+.git
+.next
+node_modules
+node_modules.*
+.atlas
+*.sqlite
+*.sqlite-*
+.env
+.env.*
+!.env.example
+npm-debug.log*
+coverage
+.DS_Store

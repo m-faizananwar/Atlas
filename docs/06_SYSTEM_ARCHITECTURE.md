@@ -1,5 +1,7 @@
 # Atlas — System Architecture
 
+> **Implementation note (2026-07-19):** the single-process Next.js application, run-scoped bounded registry, SSE, timed replay artifacts, controlled fixture, and verifier are operational. Optional identity/GitHub code is outside the judge-critical event path. A separate hosted checkout target remains optional and unimplemented.
+
 ## High-level diagram
 
 ```

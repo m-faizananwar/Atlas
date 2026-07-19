@@ -29,6 +29,16 @@
 - [ ] No unlicensed music/trademarks/private data/copied proprietary assets in video or repo.
 - [ ] Rules & Devpost page re-checked immediately before submitting (they can change).
 
+## Verified automatically on 2026-07-19
+
+- [x] MIT license is committed.
+- [x] README documents the no-key replay path and real-versus-seeded boundary.
+- [x] Lint, unit/contract tests, TypeScript, and production build pass.
+- [x] Ten consecutive HTTP/SSE replay runs completed with evidence validation, real red-to-green proof, approval gating, recovery, and postmortem.
+- [x] Dependency audit reports zero known vulnerabilities.
+
+External/operator-owned requirements above remain unchecked until their URLs, credentials, media, or submission confirmations exist.
+
 ## Submission-day timeline (Jul 21)
 
 | Time (PT) | Task |

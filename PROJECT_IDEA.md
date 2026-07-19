@@ -5,7 +5,7 @@
 **Hackathon:** OpenAI Build Week 2026  
 **Track:** Developer Tools  
 **Deadline:** July 21, 2026 at 5:00 PM PT  
-**Status:** Product specification and static prototype complete; runnable application not yet implemented.
+**Status (2026-07-19):** Runnable replay MVP, authenticated workspace, live GPT/Codex adapters, timed replay artifacts, evidence inspection, and automated proof checks are implemented. Live adapters still require a credentialed insurance run; video, hosted URL, `/feedback`, and Devpost submission remain operator-owned gates.
 
 ## 1. Executive summary
 
@@ -350,6 +350,10 @@ For every slice: implement → validate → record → update build log → keep
 **Professional product-spec repository: yes. Professional runnable software repository: not yet.**
 
 The structure is suitable for an agile hackathon only if the team stops expanding documents now and immediately builds the first replayable vertical slice. The current documentation is more than sufficient; implementation is the constraint.
+
+### Superseding assessment — 2026-07-19
+
+Section 14 above is the original kickoff assessment and is retained for history. The repository is now runnable: the no-key replay path, run-scoped SSE, evidence contracts, real fixture verifier, approval-gated recovery, professional workspace shell, and automated checks exist. Submission readiness still requires a credentialed GPT/Codex insurance run plus the hosted URL, screenshots, video, `/feedback` ID, and Devpost confirmation.
 
 ## 15. Definition of done
 

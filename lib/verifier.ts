@@ -10,8 +10,10 @@ const BUG = "return cache.get(`checkout:v2:${id}`);";
 const FIX = "return cache.get(`checkout:v2:${id}`) ?? cache.get(`checkout:${id}`);";
 
 export async function runFixtureTest(cwd: string) {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
   try {
-    const { stdout, stderr } = await exec(process.execPath, ["--test", "test/cache.test.js"], { cwd });
+    const { stdout, stderr } = await exec(process.execPath, ["--test", "test/cache.test.js"], { cwd, env });
     return { ok: true, output: `${stdout}${stderr}`.trim() };
   } catch (error) {
     const failure = error as { stdout?: string; stderr?: string };

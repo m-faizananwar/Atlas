@@ -56,6 +56,9 @@ export function subscribe(runId: string, listener: (event: AtlasEvent) => void) 
 }
 
 export function history(runId: string) { return [...stateFor(runId).log]; }
+export function hasEvent(runId: string, type: EventKind) {
+  return history(runId).some((event) => event.type === type);
+}
 export function hasPassingProof(runId: string) {
   const events = history(runId);
   let latestVerification = -1;
@@ -67,5 +70,10 @@ export function hasPassingProof(runId: string) {
   }
   if (latestVerification < 0 || events[latestVerification].payload.passed !== true) return false;
   return events.slice(latestVerification + 1).some((event) => event.type === "patch.ready");
+}
+export function canRecover(runId: string) {
+  const verified = hasPassingProof(runId);
+  const recovered = hasEvent(runId, "scenario.recovered");
+  return { allowed: verified && !recovered, verified, recovered };
 }
 export function resetBus(runId: string) { runs.delete(runId); }
