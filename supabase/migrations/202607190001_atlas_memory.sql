@@ -82,6 +82,7 @@ create table public.postmortems (
 create table public.memories (
   id uuid primary key default gen_random_uuid(),
   incident_id uuid not null references public.incidents(id) on delete cascade,
+  scope_key text not null default 'demo:synthetic:v1',
   memory_type text not null,
   content text not null,
   fingerprint text,
@@ -92,7 +93,7 @@ create table public.memories (
 
 create index events_run_occurred_idx on public.events(run_id, occurred_at);
 create index incidents_status_idx on public.incidents(status, started_at desc);
-create index memories_fingerprint_idx on public.memories(fingerprint) where fingerprint is not null;
+create index memories_scope_fingerprint_idx on public.memories(scope_key, fingerprint) where fingerprint is not null;
 
 alter table public.runs enable row level security;
 alter table public.incidents enable row level security;

@@ -10,5 +10,6 @@ export type StoredMemory = {
 
 export interface AtlasStore {
   appendEvent(runId: string, event: AtlasEvent): Promise<void>;
-  findSimilarMemories(fingerprint: string, limit?: number): Promise<StoredMemory[]>;
+  findSimilarMemories(scopeKey: string, fingerprint: string, limit?: number): Promise<StoredMemory[]>;
+  releaseRun?(runId: string): void;
 }

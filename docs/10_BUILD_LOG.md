@@ -186,6 +186,12 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 - With `ATLAS_STORAGE=supabase` enabled against the configured but unmigrated project, all remote writes failed closed while the full 12-assertion journey still passed in 7.6 seconds; persistence is not on the SSE/proof critical path.
 - Remote Supabase persistence remains intentionally unclaimed until all migrations are applied and `test:supabase-persistence` passes.
 
+**Security review follow-up**
+- Added an idempotent upgrade migration so already-initialized databases receive every uniqueness guarantee required by persistence upserts.
+- Scoped Engineering Memory retrieval explicitly to `demo:synthetic:v1`; future private workspaces require their own scope and cannot leak memories through fingerprint-only lookup.
+- Release completed persistence queues, errors, and per-run projection contexts after the postmortem flush so the long-running process remains bounded.
+- Re-ran fourteen tests, lint, production build, and TypeScript validation successfully after the hardening changes.
+
 ## Day 3 — Tue Jul 21 AM (patch loop + polish)
 
 - _(fill in)_
