@@ -2,17 +2,17 @@
 
 *Derived from stack research (July 2026). Companion docs: [05_AGENT_ARCHITECTURE.md](05_AGENT_ARCHITECTURE.md), [06_SYSTEM_ARCHITECTURE.md](06_SYSTEM_ARCHITECTURE.md), [07_API_SPEC.md](07_API_SPEC.md).*
 
-> **Implementation note (2026-07-19):** replay is the verified default and emits committed timed JSONL artifacts through the same run-scoped event bus as live execution. The Agents SDK Investigator and Codex ProofPatch adapters compile but have not been credential-exercised. In replay, model narration is recorded/seeded and explicitly labelled; only the sandbox test execution is live.
+> **Implementation note (2026-07-20):** replay is the verified public default and emits committed timed JSONL artifacts through the same run-scoped event bus as live execution. The Agents SDK Investigator and Codex ProofPatch adapters passed a strict no-fallback live insurance run: 39 events in 65.3 seconds with evidence-linked investigation, Codex patch, red-to-green proof, recovery, and postmortem. Replay narration remains explicitly recorded/seeded; its sandbox test execution is live.
 
 ## Summary
 
 A **single Next.js 15 App Router app** (one process, one language, TypeScript everywhere) containing:
 
 1. A **deterministic scenario engine** owning a virtual clock, seeded PRNG metrics, canned logs, and deploy lifecycle events.
-2. An **OpenAI Agents SDK (TS) multi-agent graph** (Release Commander → Investigator → Counterfactual → ProofPatch → Verifier → Postmortem) whose streamed run events are forwarded over **SSE** to a shadcn/ui dashboard.
+2. An **OpenAI Agents SDK (TS) Investigator** whose streamed progress and Zod-validated evidence result are forwarded over **SSE** to the dashboard. Seeded Release Commander, deterministic TimeShift, verifier, recovery, and postmortem stages share the same typed event contract.
 3. A **real local git fixture repo** (`fixtures/checkout-service`) that the Investigator reads with real `git show` and that **Codex (via `@openai/codex-sdk`)** patches and tests in a sandbox.
 
-**The honesty split:** everything the AI *says* is real model output; everything the AI *observes* is deterministic fixture data. The reasoning is genuinely live, but the world it reasons about never surprises us on stage. A record/replay layer caches every AI event stream so `ATLAS_MODE=replay` re-streams a known-good run token-by-token with zero network.
+**The honesty split:** in live mode, GPT-5.6's investigation is real model output over deterministic fixture evidence and Codex performs the source repair. In replay mode, committed validated agent events are re-streamed with zero network while the red-to-green test still executes for real. Seeded risk, TimeShift, recovery, and postmortem are deterministic in both paths and are never described as live model output.
 
 ## Stack decisions
 
@@ -20,15 +20,15 @@ A **single Next.js 15 App Router app** (one process, one language, TypeScript ev
 |---|---|---|
 | Framework | Next.js 15 App Router, run locally via `next start` | UI + API in one codebase; must be a long-lived Node process anyway (Codex SDK drives a local binary). **Never deploy to serverless** — SSE + local Codex both break. |
 | Language | TypeScript everywhere | `@openai/agents`, `@openai/codex-sdk`, and the UI share one `AtlasEvent` discriminated union. |
-| Models | `gpt-5.6` (sol) for Investigator + Counterfactual; `gpt-5.6-terra` for risk card, narration, postmortem | Latency/cost split. Reasoning effort: `medium` for streamed steps, `high` only for the counterfactual. Use `terra` during dev rehearsals to save rate limit. |
+| Models | `gpt-5.6` for the live Investigator; Codex SDK for live ProofPatch | The submitted public path uses deterministic replay. Live Counterfactual, risk, and postmortem agents remain future work. |
 | Orchestration | `@openai/agents` (TS Agents SDK) with handoffs + `stream: true` | `run_item_stream_event`s (tool_called, tool_output, handoff_occurred) map 1:1 onto the live investigation feed. Built-in tracing dashboard = extra judge evidence of real multi-agent work. |
 | Codegen | `@openai/codex-sdk`: `startThread({workingDirectory: FIXTURE_REPO, sandboxMode: "workspace-write"})`, `thread.runStreamed(prompt)`, `outputSchema` for the machine-readable patch summary, thread resume for the Verifier | Real agentic patching with streamed file-change events. Docs explicitly bless embedding Codex in CI/internal tools — our use is legitimate, not a hack. |
 | Transport | SSE (`ReadableStream` route handler + in-process EventEmitter bus) | One `EventSource`, auto-reconnect, trivially replayable. No WebSocket server to babysit. |
 | Storage | Run-scoped in-memory event logs on the critical path; SQLite local identity/GitHub metadata; optional Supabase hosted persistence | Concurrent browsers are isolated by opaque run ID. Database persistence never blocks the judge journey. |
 | Source authorization | GitHub App OAuth-first installation + installation tokens + signed webhooks | Repository URLs are identifiers, not credentials. Selected repositories persist per workspace and uninstall immediately revokes sync state. |
-| UI | shadcn/ui + Tailwind, dark theme (visual system from `/prototype`) | Fastest credible ops-console look. |
-| Charts | shadcn charts (Recharts) — area charts with `ReferenceLine` deploy/flag markers | The "chart heals itself" recovery moment. |
-| Diff view | `react-diff-viewer-continued` or Shiki unified diff | Patch reveal moment. |
+| UI | Custom React components + Tailwind, dark theme (visual system from `/prototype`) | Production-shaped ops-console without an unused component dependency. |
+| Charts | Custom React/CSS/SVG visualizations | The "chart heals itself" recovery moment without Recharts. |
+| Diff view | Purpose-built unified-diff presentation | Patch reveal moment with controlled fixture content. |
 
 ## The scenario engine (deterministic heart)
 
@@ -70,7 +70,7 @@ for await (const ev of events) bus.emit(mapCodexEvent(ev));
 // and passes after the Codex change.
 ```
 
-The patch prompt embeds the Investigator's root-cause JSON and scopes tightly ("guard the flag path / add timeout+fallback in processor.ts; add a regression test; touch nothing else").
+The patch prompt scopes tightly to the existing failing regression test and one allowlisted source file. It explicitly forbids editing, deleting, skipping, or weakening tests and forbids adding dependencies.
 
 ## Error handling & risks
 

@@ -46,6 +46,8 @@ alter table public.workspaces enable row level security;
 alter table public.workspace_members enable row level security;
 alter table public.projects enable row level security;
 
+grant usage on schema public to authenticated;
+
 create or replace function public.is_workspace_member(target_workspace_id uuid)
 returns boolean
 language sql
@@ -70,6 +72,9 @@ as $$
   where workspace_id = target_workspace_id and user_id = auth.uid()
   limit 1;
 $$;
+
+revoke all on function public.is_workspace_member(uuid) from public;
+revoke all on function public.workspace_role(uuid) from public;
 
 create policy "profiles_select_self" on public.profiles
   for select to authenticated using (id = auth.uid());
@@ -141,6 +146,8 @@ begin
   return new;
 end;
 $$;
+
+revoke all on function public.handle_new_atlas_user() from public;
 
 create trigger on_auth_user_created_atlas
   after insert on auth.users

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The final judge experience must show Atlas supervising a real, controlled service—not an enterprise's production environment and not only a browser animation. We host a synthetic `checkout-service`, send real synthetic requests through it, and let Atlas observe measured degradation and recovery.
+This document defines the target measured-service topology and the final verification gates. **Current status:** the verified judge path is a deployable Atlas container using the controlled fixture and real red-to-green test execution. The separate measured `checkout-service` and traffic generator are not implemented and must not be implied in the submission unless completed.
 
 Synthetic traffic and fixture telemetry are labelled synthetic everywhere. No external enterprise data, credentials, repositories, or infrastructure are used.
 
@@ -28,7 +28,7 @@ Atlas and `checkout-service` run as separate long-lived containers. The target i
 
 ## Judge paths
 
-### Hosted path (primary video and easiest evaluation)
+### Target measured-service path (not yet implemented)
 
 1. Open the public Atlas URL; no login.
 2. Atlas creates an opaque isolated run ID.
@@ -37,7 +37,7 @@ Atlas and `checkout-service` run as separate long-lived containers. The target i
 5. Approve investigation; GPT-5.6 reconstructs the evidence-linked causal chain.
 6. Run TimeShift against the observed incident.
 7. Codex prepares a candidate in an isolated fixture workspace.
-8. The incident-derived test fails before and passes after the candidate.
+8. The immutable incident-specific test fails before and the identical test passes after the candidate.
 9. Human approves the patched redeploy; the target changes to repaired behavior.
 10. Atlas measures recovery and stores the postmortem/memory.
 
@@ -47,7 +47,7 @@ Atlas and `checkout-service` run as separate long-lived containers. The target i
 
 ## Storage contract
 
-`ATLAS_STORAGE=memory` is the default. `ATLAS_STORAGE=supabase` enables persistence in the hosted environment. Both implement:
+`ATLAS_STORAGE=memory` is the implemented incident path. The following `AtlasStore` contract is planned for durable Engineering Memory; it is not yet implemented by both adapters:
 
 ```ts
 interface AtlasStore {
@@ -116,7 +116,7 @@ Persistence is asynchronous and batched. Any error opens a non-blocking “Memor
 
 ### ProofPatch and safety
 
-- [ ] Incident-derived test genuinely fails before the patch.
+- [ ] Immutable incident-specific test genuinely fails before the patch and cannot be changed by Codex.
 - [ ] The same test passes afterward.
 - [ ] Full fixture suite passes.
 - [ ] Verification failure keeps recovery locked.
@@ -145,11 +145,25 @@ Persistence is asynchronous and batched. Any error opens a non-blocking “Memor
 - Production build, lint, TypeScript, evidence-contract tests, proof-gate tests, and dependency audit pass.
 - Ten consecutive no-key HTTP/SSE replay runs completed successfully.
 - Every recorded causal timeline node and root cause has at least one validated EvidenceRef.
-- The incident-derived test fails before the candidate and passes afterward in a temporary sandbox.
+- The immutable incident-specific test fails before the candidate and passes afterward in a temporary sandbox.
 - Recovery without explicit approval, recovery before proof, invalid phase ordering, and duplicate recovery are rejected server-side.
 - SSE history is run-scoped and the stream emits 15-second heartbeats.
 
 Hosted-target, Supabase, live-model, and media checks remain unverified because their external credentials or infrastructure are not available in this workspace.
+
+## Verified production-server acceptance — 2026-07-20
+
+- `npm run check` passes: lint, unit tests, production build, and TypeScript validation.
+- The production HTTP/SSE smoke completed the full loop with 40 run-scoped events in 70.2 seconds.
+- Investigation produced an evidence-linked root cause; the regression failed before and passed after the Codex patch; recovery without explicit approval returned an error; approved recovery produced healthy state and a postmortem.
+- Signed-out requests to `/app`, `/app/control-room`, `/app/repositories`, and `/app/settings` redirect to `/login` with the safe destination preserved.
+- Unauthenticated repository ProofPatch returns `401`.
+- Same-origin public workflow actions work; cross-origin and `Sec-Fetch-Site: cross-site` mutations return `403`.
+- `/api/health` and the container health check provide a hosting readiness signal without exposing secrets.
+- The exact public Docker image built successfully with a 1.2 MB secret-excluded context, reported healthy, enforced `replay` + memory + repository-runner disabled, contained no configured server secret in its filesystem, and passed the 12-assertion HTTP/SSE journey in 7.7 seconds.
+- A separate strict `ATLAS_MODE=live` run passed with no replay fallback: 39 events in 65.3 seconds and `patch source: codex`.
+
+Supabase Auth responds successfully with the configured browser key and reports signup enabled. The Atlas public tables are still absent: migration installation and account-isolation tests remain open and must not be claimed as verified.
 
 ## Final acceptance state
 

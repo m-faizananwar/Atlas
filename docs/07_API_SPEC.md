@@ -15,7 +15,7 @@ Every request is scoped by an opaque browser run ID (`?run=<id>`; `x-atlas-run-i
 | POST | `/api/patch` | `{incidentId}` | `{patchId}` | ProofPatch → Verifier pipeline |
 | POST | `/api/recover` | `{incidentId, plan: "patched_redeploy", apply: true}` | `{ok}` | Requires passing proof gate and explicit approval click; no rollback action |
 | GET | `/api/runtime` | — | `{mode, openAIConfigured, codexConfigured, storage}` | Non-secret capability status only |
-| GET | `/api/postmortem/:id` | — | markdown | Export |
+| GET | `/api/health` | — | `{ok, service, identity, storage}` | No-secret container health/readiness signal |
 | POST | `/api/demo/reset` | — | `{ok}` | Dev/demo only; also a hotkey |
 
 Authenticated GitHub App lifecycle:
@@ -29,7 +29,7 @@ Authenticated GitHub App lifecycle:
 
 The webhook handles installation delete/suspend/unsuspend and repository added/removed events. Uninstall marks synchronization inactive but retains Atlas incident history. No OAuth user token or installation token is stored in the database.
 
-Hosted-target adapter endpoints (internal/private network only):
+Planned hosted-target adapter endpoints (not implemented in the current source):
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -103,6 +103,7 @@ PatchSummary       { filesChanged: string[]; testNames: string[];
 ## Conventions
 
 - SSE responses set `Content-Type: text/event-stream`, `Cache-Control: no-cache`, immediate flush, 15s heartbeat comments.
+- Browser-triggered mutation routes reject a mismatched `Origin` and `Sec-Fetch-Site: cross-site`. Signed GitHub webhooks use HMAC verification instead because GitHub is intentionally cross-origin.
 - Every event carries a monotonically increasing `seq` and `ts` (added by the bus) — recordings preserve inter-event timing for realistic replay.
 - Event IDs and sequences are monotonic within a run. Different browser runs never share an emitter or event log.
 - Evidence refs are resolvable by the UI: `commit` → diff drawer (real `git show`), `metric_window` → chart region highlight, `log` → log excerpt drawer, `flag_event` → flight-recorder entry.

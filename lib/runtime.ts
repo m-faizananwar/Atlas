@@ -19,12 +19,17 @@ export function hasOpenAIKey() {
   return Boolean(process.env.OPENAI_API_KEY);
 }
 
+export function repoProofPatchEnabled() {
+  return process.env.ATLAS_REPO_PROOFPATCH_ENABLED !== "false";
+}
+
 export function publicRuntimeConfiguration() {
   const mode = atlasMode();
   return {
     mode,
     openAIConfigured: hasOpenAIKey(),
     codexConfigured: Boolean(process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY),
+    repoProofPatchEnabled: repoProofPatchEnabled(),
     storage: process.env.ATLAS_STORAGE === "supabase" ? "supabase" : "memory",
   };
 }

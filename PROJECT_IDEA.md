@@ -71,7 +71,7 @@ This is a defensible position—not a claim that no competitor has any of these 
 ### Stage 1 — Release Commander
 
 **Input:** Release diff, migration surface, feature-flag change, affected service.  
-**Process:** GPT-5.6 returns a typed risk assessment with cited factors.  
+**Process:** The MVP emits a seeded typed risk assessment with cited scenario factors. A live GPT-5.6 Release Commander is planned.
 **Output:** Risk score, watch list, safeguards, and affected surfaces.  
 **Human gate:** Deploy or cancel.  
 **Fallback:** A deterministic recorded assessment; risk analysis never blocks the demo.
@@ -100,14 +100,14 @@ This is a defensible position—not a claim that no competitor has any of these 
 ### Stage 5 — TimeShift
 
 **Input:** The causal graph and a curated intervention such as “keep `cache_v2` disabled.”  
-**Process:** A deterministic paired metric series supplies the alternate observation; GPT-5.6 explains how the graph changes.  
+**Process:** The current MVP replays a deterministic curated alternate branch and paired metric series. Live GPT-5.6 explanation is planned.
 **Output:** A branching real-versus-alternate timeline, removed causal edges, predicted outcome, and bounded confidence.  
 **Honesty boundary:** TimeShift is counterfactual analysis over a deterministic fixture, not a claim to reproduce arbitrary production systems.
 
 ### Stage 6 — ProofPatch
 
 **Input:** Root-cause contract, evidence bundle, and fixture repository.  
-**Process:** Codex works in a scoped workspace to add a regression test and narrow patch.  
+**Process:** Atlas first locks and runs the existing incident-specific regression test; Codex may modify only the scoped source file and is forbidden to alter the test.
 **Output:** Diff, changed files, test names, summary, and blast-radius assessment.  
 **Human gate:** Review before application or recovery.  
 **Fallback:** Replay the recorded Codex event stream, apply the recorded diff, and still run the real tests.
@@ -129,7 +129,7 @@ This is a defensible position—not a claim that no competitor has any of these 
 ### Stage 9 — Engineering Memory
 
 **Input:** Evidence, hypotheses, counterfactual, patch, tests, approvals, and recovery.  
-**Process:** GPT-5.6 creates a structured postmortem without inventing missing facts.  
+**Process:** The MVP emits a deterministic postmortem-ready artifact from validated incident events. A full GPT-5.6 postmortem writer is planned.
 **Output:** Markdown report with summary, impact, timeline, root cause, remediation, prevention insight, and follow-ups.
 
 ## 6. Demo scenario

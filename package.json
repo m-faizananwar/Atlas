@@ -15,7 +15,9 @@
     "test:smoke": "node scripts/smoke.mjs",
     "check": "npm run lint && npm test && npm run build && npm run typecheck",
     "test:e2e": "node scripts/smoke.mjs",
-    "test:proofpatch-security": "node scripts/proofpatch-security-smoke.mjs"
+    "test:proofpatch-security": "node scripts/proofpatch-security-smoke.mjs",
+    "test:supabase-schema": "node --env-file-if-exists=.env.local scripts/verify-supabase.mjs",
+    "test:supabase-auth": "node --env-file-if-exists=.env.local scripts/verify-supabase-auth.mjs"
   },
   "dependencies": {
     "@openai/agents": "^0.13.5",

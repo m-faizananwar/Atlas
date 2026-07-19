@@ -64,16 +64,16 @@
 
 ### FR7 — ProofPatch (verified fix generation)
 - FR7.1 Invoke Codex against the seeded repo to generate a narrowly scoped patch addressing the root cause.
-- FR7.2 Generate tests that reproduce the failure, run patch + tests in a sandboxed checkout, capture pass/fail.
-- FR7.3 Present a PR-style review: diff, generated tests, sandbox run output, scope/blast-radius summary. Human must click Approve.
+- FR7.2 Lock an incident-specific regression test before invoking Codex, prove it fails, forbid Codex from editing it, then rerun the identical test after the patch and capture pass/fail.
+- FR7.3 Present a PR-style review: diff, immutable test identity, red-to-green sandbox output, and scope/blast-radius summary. Human must click Approve.
 
 ### FR8 — Recovery (verified patched redeploy)
 - FR8.1 Offer one verified patched-redeploy plan with blast radius and evidence.
 - FR8.2 On approval, replay recovery in the simulator; dashboard returns to HEALTHY.
 
 ### FR9 — Engineering Memory (postmortem)
-- FR9.1 Auto-generate a postmortem: summary, impact, causal chain with evidence, counterfactual insight, remediation, follow-ups.
-- FR9.2 Exportable as markdown.
+- FR9.1 MVP: emit a postmortem-ready record after verified recovery. Target: generate a full summary, impact, evidence-linked causal chain, counterfactual insight, remediation, and follow-ups.
+- FR9.2 Markdown export is a post-hackathon target.
 
 ### FR10 — Demo mode
 - FR10.1 `ATLAS_MODE=replay` runs the entire scenario off recorded AI outputs with realistic streaming pacing — zero network dependency, zero live-API failure risk.

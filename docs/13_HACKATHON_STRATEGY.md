@@ -10,21 +10,25 @@ Last reviewed: 2026-07-18. Deadline: **Jul 21, 5:00 PM PT** (Jul 22, 5:00 AM GMT
 
 | Criterion | Our proof |
 |---|---|
-| Technological implementation | Codex embedded IN the product (patch generation) + app built WITH Codex; Agents SDK multi-agent graph; GPT-5.6 structured outputs; real sandboxed tests |
+| Technological implementation | Codex embedded in the product and used to build it; Agents SDK GPT-5.6 Investigator; typed evidence; immutable red-to-green sandbox proof |
 | Design | One coherent loop with a start, progress, result, next action; streaming states; no spinners |
 | Potential impact | Specific persona + quantified pain, demonstrated (not asserted) end-to-end |
-| Quality of idea | TimeShift counterfactual (leads) + incident-derived regression test as the fix gate + the loop that connects them (see COMPETITIVE-LANDSCAPE §F for what is and isn't defensible) |
+| Quality of idea | TimeShift counterfactual (leads) + immutable incident-specific regression oracle as the fix gate + the loop that connects them (see COMPETITIVE-LANDSCAPE §F for calibrated claims) |
 
 ## Must-have (the demo IS the product)
 
 1. Deploy simulation + control room dashboard
 2. Streaming AI investigation + causal timeline with evidence links
-3. ProofPatch: Codex-generated patch + tests + real red→green sandbox run
+3. ProofPatch: immutable test red + Codex-generated source patch + identical test green in a real sandbox
 4. TimeShift counterfactual (curated chips at minimum)
 5. Recovery + auto-postmortem
 6. Record/replay demo mode (no-API-key judge experience)
 7. Beautiful UI (prototype's control-room aesthetic)
 8. Hosted judge path: Atlas supervises our controlled `checkout-service` target receiving synthetic traffic; each judge gets an isolated run.
+
+## Professional shell (implemented, never demo-critical)
+
+Local/Supabase account providers protect every `/app/*` route. A real GitHub App can connect a workspace repository, and authenticated ProofPatch can operate on that connected repository. These surfaces demonstrate a credible MVP after the judge sees `/demo`; database, GitHub, and Docker availability must never block the public replay.
 
 ## Nice-to-have (only if ahead of schedule)
 
@@ -32,7 +36,7 @@ Supabase-backed cross-run Engineering Memory (memory fallback remains mandatory)
 
 ## Explicitly NOT building
 
-Auth, billing, orgs, settings, permissions, mobile, real GitHub App, real observability integrations, multi-repo. Mock or omit.
+Billing, enterprise organization/permission administration, mobile, arbitrary observability integrations, and broad multi-repo automation. Do not expand the implemented account/GitHub shell beyond what the core story needs.
 
 ## Daily milestones
 

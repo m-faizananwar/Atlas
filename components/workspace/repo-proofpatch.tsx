@@ -29,7 +29,13 @@ const TEST_COMMANDS = [
  * clones the repo, runs the project's own test command, and only surfaces a
  * patch if that command failed first and passes after.
  */
-export function RepoProofPatch({ repositories }: { repositories: Repo[] }) {
+export function RepoProofPatch({
+  repositories,
+  enabled,
+}: {
+  repositories: Repo[];
+  enabled: boolean;
+}) {
   const usable = repositories.filter((r) => !r.archived);
   const [repo, setRepo] = useState(usable[0]?.fullName ?? "");
   const [testCommand, setTestCommand] = useState("npm test");
@@ -78,6 +84,23 @@ export function RepoProofPatch({ repositories }: { repositories: Repo[] }) {
     };
     return () => stream.close();
   }, [runId]);
+
+  if (!enabled) {
+    return (
+      <Card className="p-6">
+        <Eyebrow>ProofPatch on your repository</Eyebrow>
+        <h3 className="font-display mt-1.5 text-base font-semibold tracking-tight">
+          Isolated runner not attached
+        </h3>
+        <p className="text-muted-foreground mt-3 text-[13px] leading-relaxed">
+          This judge host keeps real repository execution disabled. Run Atlas on
+          a trusted development machine with Docker, or attach the dedicated
+          ProofPatch worker, to reproduce and repair a connected repository.
+          The public incident demo still performs its complete red → green proof.
+        </p>
+      </Card>
+    );
+  }
 
   async function start() {
     if (!runId || !repo) return;

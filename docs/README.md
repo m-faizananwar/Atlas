@@ -13,6 +13,7 @@ This directory is the product and delivery source of truth. Start with the three
 | [Professional MVP and auth](20_PROFESSIONAL_MVP_AND_AUTH.md) | Account routes, Supabase setup, protected workspace, and verification matrix |
 | [GitHub App setup](21_GITHUB_APP_SETUP.md) | Real repository authorization, persistence, webhooks, and uninstall lifecycle |
 | [ProofPatch security](22_PROOFPATCH_SECURITY.md) | Real-repository container boundary, supported commands, cleanup, and smoke test |
+| [Deployment runbook](23_DEPLOYMENT.md) | Render Blueprint, permanent URLs, secret boundary, and hosted release gate |
 
 ## Product
 
@@ -39,6 +40,7 @@ This directory is the product and delivery source of truth. Start with the three
 | 20 | [Professional MVP, authentication, and workspaces](20_PROFESSIONAL_MVP_AND_AUTH.md) |
 | 21 | [GitHub App setup and lifecycle](21_GITHUB_APP_SETUP.md) |
 | 22 | [ProofPatch real-repository security boundary](22_PROOFPATCH_SECURITY.md) |
+| 23 | [Render deployment and hosted release gate](23_DEPLOYMENT.md) |
 
 ## Hackathon delivery
 
@@ -64,4 +66,4 @@ This directory is the product and delivery source of truth. Start with the three
 - `npm run check` covers lint, unit/contract tests, production build, and TypeScript.
 - Ten consecutive no-key HTTP/SSE replay journeys passed, including evidence validation, real red-to-green verification, approval gating, recovery, and postmortem.
 - Live GPT-5.6 and Codex adapters are implemented but not credential-verified; public claims must retain that qualifier.
-- Documents 00–16 describe product intent and contracts. Documents 17–21 describe delivery and optional professional extensions. Document 13 remains the hackathon scope authority.
+- Documents 00–16 describe product intent and contracts. Documents 17–23 describe delivery and optional professional extensions. Document 13 remains the hackathon scope authority.

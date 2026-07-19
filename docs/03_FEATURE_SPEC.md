@@ -2,22 +2,22 @@
 
 Every feature ships with: clear input, structured output, loading state, failure state, and a human-approval boundary. Demo priority drives build order — a feature that doesn't make the 3-minute demo better is a distraction.
 
-> **Current implementation snapshot (2026-07-19):** the table below records the kickoff baseline. The control room, run-scoped Flight Recorder/SSE, replay Investigator, evidence-labelled timeline, curated TimeShift, ProofPatch with real red-to-green verification, approval-gated recovery, postmortem artifact, and no-key timed replay are implemented. The live GPT Investigator and Codex adapters compile but remain uncredentialed. Release Commander remains seeded; free-text TimeShift and architecture graph remain cut.
+> **Current implementation snapshot (2026-07-20):** the control room, run-scoped Flight Recorder/SSE, replay Investigator, evidence-labelled timeline, curated deterministic TimeShift, ProofPatch with immutable-test red-to-green verification, approval-gated recovery, postmortem artifact, and no-key timed replay are implemented. The live GPT Investigator and Codex adapters passed a strict no-fallback run. Release Commander remains seeded; live/free-text TimeShift, live postmortem generation, and the architecture graph remain cut.
 
 ## Priority index
 
 | Feature | Demo priority | Status |
 |---|---|---|
-| Deployment Control Room (dashboard) | ★★★★★ | Prototype (static HTML in `/prototype`) |
-| Flight Recorder event stream | ★★★★★ | Not started |
-| Production Investigator | ★★★★★ | Not started |
-| ProofPatch + Verification | ★★★★★ | Not started |
-| TimeShift counterfactual | ★★★★★ (signature moment) | Not started |
-| Incident Timeline visualization | ★★★★★ | Not started |
+| Deployment Control Room (dashboard) | ★★★★★ | Implemented |
+| Flight Recorder event stream | ★★★★★ | Implemented |
+| Production Investigator | ★★★★★ | Replay + verified live adapter |
+| ProofPatch + Verification | ★★★★★ | Replay + verified live Codex adapter |
+| TimeShift counterfactual | ★★★★★ (signature moment) | Curated deterministic scenario |
+| Incident Timeline visualization | ★★★★★ | Implemented |
 | Recovery (verified patched redeploy) | ★★★★ | Runnable replay slice |
-| Engineering Memory / postmortem | ★★★★ | Not started |
-| Release Commander risk card | ★★★ | Not started |
-| Demo Mode (replay engine) | ★★★★★ (infrastructure) | Not started |
+| Engineering Memory / postmortem | ★★★★ | Deterministic artifact implemented |
+| Release Commander risk card | ★★★ | Seeded card implemented |
+| Demo Mode (replay engine) | ★★★★★ (infrastructure) | Implemented and stress-tested |
 | Architecture graph | ★★ (cut if behind) | Not started |
 | AI release notes | ★ (cut) | Cut |
 | Synthetic user testing | ★ (cut) | Cut |
@@ -36,7 +36,7 @@ Every feature ships with: clear input, structured output, loading state, failure
 ## 2. Release Commander (pre-deploy risk)
 
 - **Problem:** The riskiest deploys (migration + flag + hot path) look identical to safe ones in CI.
-- **Solution:** GPT-5.6 structured risk assessment over the release diff before deploy.
+- **Solution:** The current MVP uses a seeded, evidence-linked risk assessment over the fixed release scenario. A live GPT-5.6 risk agent is a post-hackathon extension.
 - **Inputs:** Commit list + diffs, migration files, flag changes, (fixture) historical incident notes.
 - **Outputs (JSON contract):** `{ score: 0-100, level: LOW|MEDIUM|HIGH, factors: [{title, detail, evidence_ref, weight}], affected_surfaces: [], safeguards: [] }`
 - **UI:** Risk card on the deploy pane; HIGH risk shows amber "Deploy anyway" confirmation — which the demo clicks, making the AI's foresight part of the story.
@@ -69,7 +69,7 @@ Every feature ships with: clear input, structured output, loading state, failure
 ## 6. TimeShift (counterfactual replay) — signature feature
 
 - **Problem:** Postmortems answer "what happened," never "which intervention would have prevented it."
-- **Solution:** Counterfactual simulation: pick/type a "what if" (flag never enabled; migration deferred; rollout capped at 5%), GPT-5.6 re-reasons the causal graph with that edge removed and predicts the alternate outcome.
+- **Solution:** The current MVP offers one curated intervention—keep `cache_v2` disabled—and deterministically replays the validated scenario model with the causal edge removed. Free-text GPT-5.6 counterfactuals are a post-hackathon extension.
 - **Inputs:** Causal timeline + counterfactual premise.
 - **Outputs:** `{premise, altered_timeline[], removed_edges[], predicted_metrics, verdict: "incident prevented|reduced|unchanged", confidence, reasoning}`
 - **UI:** Branching timeline — real (red path) vs counterfactual (green path) diverging at the intervention point; predicted metric sparklines.
@@ -78,9 +78,9 @@ Every feature ships with: clear input, structured output, loading state, failure
 ## 7. ProofPatch (verified fix)
 
 - **Problem:** AI-suggested code without proof shifts the verification burden to the exhausted on-call.
-- **Solution:** Codex generates a narrowly scoped patch against the seeded repo *and* tests that reproduce the failure; both run in a sandboxed checkout; results attached.
+- **Solution:** Atlas first runs an immutable incident-specific regression test and requires it to fail. Codex may change only the allowlisted source file—not the test—inside an isolated checkout. Atlas then independently reruns the identical test and requires it to pass.
 - **Inputs:** Root cause + evidence, repo checkout, failing behavior description.
-- **Outputs:** `{diff, tests[], sandbox_run: {before: fail, after: pass, output}, scope: files/lines, blast_radius, pr_draft: {title, body}}`
+- **Outputs:** `{diff, tests[], sandbox_run: {before: fail, after: pass, output}, scope: files/lines, blast_radius}`; the connected-repository path can optionally prepare a pull request after proof.
 - **UI:** PR-style review pane — diff viewer, test file, red→green sandbox output, "Approve patch" button. Codex invocation is shown by name (judging visibility).
 - **Failure:** sandbox failure → Codex gets one repair iteration → else fall back to cached verified patch.
 
@@ -93,7 +93,7 @@ Every feature ships with: clear input, structured output, loading state, failure
 ## 9. Engineering Memory (postmortem)
 
 - **Problem:** Postmortems are late, thin, or skipped.
-- **Solution:** GPT-5.6 composes the postmortem from artifacts already produced (timeline, root cause, counterfactual, patch, recovery): summary, impact, causal chain w/ evidence, what would have prevented it (from TimeShift), follow-ups. Markdown export.
+- **Solution:** The MVP deterministically assembles a postmortem marker from validated scenario artifacts after recovery. Full GPT-5.6-authored Markdown composition and export are post-hackathon extensions.
 - **UI:** Rendered document with evidence links; "copy as markdown."
 
 ## 10. Demo Mode (replay engine) — infrastructure, build first
@@ -104,4 +104,4 @@ Every feature ships with: clear input, structured output, loading state, failure
 
 ## Cut list (explicitly not building)
 
-Auth, billing, orgs, settings, permissions, mobile, real GitHub App, real observability integrations, multi-repo, release notes generator, synthetic user testing, architecture graph (unless time remains after polish).
+Billing, enterprise organization/permission administration, mobile, real observability integrations, broad multi-repo automation, release notes generator, synthetic user testing, and architecture graph. The professional account/workspace shell and GitHub App integration are implemented outside the no-login judge loop.

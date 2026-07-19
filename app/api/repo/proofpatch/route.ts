@@ -1,7 +1,9 @@
 import { proofPatchRepository } from "@/lib/repo-proofpatch";
 import { requireWorkspaceData } from "@/lib/workspace";
-import { runIdFromRequest } from "@/lib/run";
+import { missingRunIdResponse, runIdFromRequest } from "@/lib/run";
 import { emit } from "@/lib/bus";
+import { rejectCrossOriginMutation } from "@/lib/http-security";
+import { repoProofPatchEnabled } from "@/lib/runtime";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,10 +18,8 @@ const activeRuns = new Set<string>();
  * test command, so it is never exposed on the public sandbox.
  */
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
-    return Response.json({ ok: false, error: "Cross-origin request rejected." }, { status: 403 });
-  }
+  const rejected = rejectCrossOriginMutation(request);
+  if (rejected) return rejected;
   // Fails closed if there is no validated workspace session.
   let workspace;
   try {
@@ -27,8 +27,15 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ ok: false, error: "Sign in required." }, { status: 401 });
   }
+  if (!repoProofPatchEnabled()) {
+    return Response.json(
+      { ok: false, error: "Real-repository ProofPatch is not enabled on this host." },
+      { status: 503 },
+    );
+  }
 
   const runId = runIdFromRequest(request);
+  if (!runId) return missingRunIdResponse();
   const body = (await request.json().catch(() => null)) as {
     fullName?: string;
     testCommand?: string;

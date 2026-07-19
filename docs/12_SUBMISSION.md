@@ -36,6 +36,9 @@
 - [x] Lint, unit/contract tests, TypeScript, and production build pass.
 - [x] Ten consecutive HTTP/SSE replay runs completed with evidence validation, real red-to-green proof, approval gating, recovery, and postmortem.
 - [x] Dependency audit reports zero known vulnerabilities.
+- [x] Strict no-fallback live run completed: GPT-5.6 investigation + Codex repair, 39 streamed events in 65.3 seconds.
+- [x] Production Docker image is healthy, contains no configured server secret, and passes the complete replay journey in an isolated container.
+- [x] Private workspace boundary passed local account tests: signup, authenticated navigation, sign-out, and direct-route redirect.
 
 External/operator-owned requirements above remain unchecked until their URLs, credentials, media, or submission confirmations exist.
 
@@ -58,7 +61,8 @@ Inspiration → engineers lose hours reconstructing what the machines already wi
 What it does → the closed loop: deploy → risk → detect → investigate → verified fix → recover → postmortem
 How we built it → Next.js + OpenAI Agents SDK (GPT-5.6) + Codex SDK embedded in-product; deterministic scenario engine; record/replay
 How Codex was used → built the app (session ID) + generates the verified patch inside the product
-How GPT-5.6 was used → risk prediction, causal investigation, TimeShift counterfactuals, postmortem
+How GPT-5.6 was used → live evidence-linked causal investigation through five controlled read-only tools and a Zod-validated result
+How deterministic stages work → seeded risk, TimeShift, and postmortem consume the same validated event record; they are not presented as live model output
 Challenges → honest simulation, demo determinism, streaming UX
 What's next → real integrations (GitHub App, Datadog), learned risk models
 ```

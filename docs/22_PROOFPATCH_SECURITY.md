@@ -56,8 +56,14 @@ before repair, and the same test passes afterward.
 
 ## Hosting requirement
 
-The Atlas host must provide a Docker daemon and must not expose its Docker socket
-to any user-controlled container. The Atlas application is the only component
-allowed to create runners. A later multi-tenant release should move this runner
-behind a separately authenticated worker service or a managed micro-VM provider;
-the browser/API contract does not need to change.
+The default public judge container sets `ATLAS_REPO_PROOFPATCH_ENABLED=false`
+and receives no Docker socket. It hosts the complete `/demo` journey, including
+the controlled fixture's real red-to-green proof, without accepting arbitrary
+repository code.
+
+Real-repository ProofPatch is enabled on a trusted development host where Atlas
+runs directly beside Docker. A production multi-tenant release must move this
+runner behind a separately authenticated worker service or a managed micro-VM
+provider. Mounting the host Docker socket into the public web container would
+grant host-equivalent privilege and is intentionally not part of the deployment
+profile.

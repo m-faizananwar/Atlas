@@ -36,7 +36,7 @@
 
 ## 2026-07-18 — Honesty split
 
-**Decision:** All AI reasoning is real model output; all telemetry/world state is deterministic fixtures, labeled synthetic. No fabricated "production" claims.
+**Decision:** In live/hybrid mode, GPT-5.6 investigation and Codex repair are real model/agent output over deterministic fixtures. The public replay path re-emits validated recordings; seeded risk, TimeShift, recovery, and postmortem remain deterministic. No fabricated "production" claims.
 
 **Reason:** Judges (esp. technical staff) punish fakery; determinism guarantees the demo; the split is itself a defensible engineering story.
 
@@ -74,6 +74,20 @@
 
 **Reason:** A measured failure in a real hosted target is stronger than a browser-only animation, while using an enterprise's production environment would be unsafe and non-reproducible. Persistent memory supports the living-system thesis only when the demo retrieves a relevant prior incident. Database availability must never determine whether a judge can complete the workflow.
 
+**Revised 2026-07-20:** the separate measured target and Supabase Engineering Memory adapter are not implemented. The verified deployable judge path is the Atlas replay container with real fixture red-to-green execution. Submission materials must describe the measured target as future topology unless it ships.
+
+## 2026-07-20 — Same-origin mutation boundary and health contract
+
+**Decision:** Every browser-triggered workflow mutation rejects a mismatched `Origin` or `Sec-Fetch-Site: cross-site`; signed GitHub webhooks remain exempt because signature verification is their trust boundary. Atlas exposes a no-secret `/api/health` endpoint and the container checks it directly.
+
+**Reason:** Public replay actions can still consume AI and compute resources. A public judge path is not permission for unrelated sites to start Atlas workflows in a judge's browser. The health contract gives a long-running container host a deterministic readiness/restart signal.
+
+## 2026-07-20 — Public web service and repository runner are separate trust zones
+
+**Decision:** The Render judge service runs deterministic `/demo`, Supabase-backed accounts, and the protected workspace without a Docker socket. `ATLAS_REPO_PROOFPATCH_ENABLED=false` removes the non-working action from that host. Real-repository ProofPatch remains enabled only on a trusted direct host until it moves behind an authenticated worker or micro-VM service.
+
+**Reason:** A Docker-socket mount grants the web process host-equivalent control. It is not a professional multi-tenant isolation boundary. The controlled fixture's real red-to-green proof remains fully available to judges, while the verified real-repository wedge is demonstrated from a trusted environment.
+
 ## 2026-07-19 — Live runtime preserves the replay contract
 
 **Decision:** The GPT-5.6 Investigator and Codex ProofPatch emit the same run-scoped event types as deterministic replay. `replay` never calls external AI, `live` fails visibly rather than substituting seeded output, and `hybrid` may visibly fall back to replay.
@@ -103,3 +117,11 @@
 **Reason:** A fixed shell-command allowlist does not make repository package scripts trustworthy. Running them in the Next.js process would expose Atlas secrets and the host filesystem. A narrow, tested Node contract is more professional than advertising broad language support without equivalent isolation. The public synthetic demo remains independent of Docker and real repository access.
 
 **Proof policy:** The original test must fail; the same command must pass afterward; test-file edits, patches over 24 files, and diffs over 256 KiB are refused. Containers, dependency volumes, temporary directories, and installation tokens are cleaned up on every exit path. See [22_PROOFPATCH_SECURITY.md](22_PROOFPATCH_SECURITY.md).
+
+## 2026-07-20 — Missing run IDs fail closed
+
+**Decision:** every incident stream and action route requires a validated opaque run ID. Missing or unsafe values return HTTP 400; there is no shared fallback run.
+
+**Reason:** the browser already creates one ID per tab. A shared server fallback was unnecessary and could let raw clients observe or reset the same incident state.
+
+**Consequence:** the public UI and smoke runner are unchanged, while direct API clients must supply `?run=<safe-id>` or `x-atlas-run-id`.

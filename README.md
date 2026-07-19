@@ -17,14 +17,14 @@ The engineer supervises. Not debugs.
 | Before deploy | **Release Commander** | Predicts deployment risk from the diff, migration surface, and flag changes |
 | During deploy | **Flight Recorder** | Records every deployment event with timestamps and evidence |
 | Incident | **Production Investigator + TimeShift** | Reconstructs the causal timeline; simulates counterfactual timelines ("what if the flag was never enabled?") |
-| Remediation | **ProofPatch** | Codex generates a scoped patch against an incident-derived regression test, verified in a sandbox before human review |
-| After | **Engineering Memory** | Explains *why* with evidence; writes the postmortem |
+| Remediation | **ProofPatch** | Codex generates a scoped patch against an immutable incident-specific regression test, verified red-to-green before human review |
+| After | **Engineering Memory** | Preserves the evidence-linked incident record and surfaces a postmortem-ready artifact |
 
 ## Why it's different
 
 Existing projects each close two or three arcs of this loop, and consistently miss the same two. The Argo Rollouts self-healing demos close deploy → detect → rollback → PR, but never gate on a proven fix and never predict risk. Aurora closes investigate → RCA → PR → postmortem, but never touches rollout state or verifies its patch. OpenAI's own Aardvark reproduces-then-patches — from a commit, never from production telemetry.
 
-Atlas closes all six arcs with a **verification gate between the fix and the redeploy**, and adds a counterfactual branch we could not find offered against a real incident anywhere. Test-first repair is well established *from written issues* (SWE-bench grades on it); deriving the reproducing test from a **production telemetry anomaly** is the part that isn't. Full prior-art accounting, including what refutes our earlier claims: [competitive analysis §F](docs/COMPETITIVE-LANDSCAPE.md) · [project blueprint](PROJECT_IDEA.md).
+Atlas demonstrates all six arcs with a **verification gate between the fix and the redeploy**, and adds a counterfactual branch we did not find composed into the same shipping workflow. Test-first repair is well established; our MVP does not claim dynamic test generation. Its defensible contribution is carrying one incident-specific behavioral oracle, evidence record, repair, and human recovery decision through one continuous interface. Full prior-art accounting: [competitive analysis §F](docs/COMPETITIVE-LANDSCAPE.md) · [project blueprint](PROJECT_IDEA.md).
 
 ## Documentation
 
@@ -46,6 +46,7 @@ Start with **[PROJECT_IDEA.md](PROJECT_IDEA.md)** for the consolidated idea, wor
 | 18 | [Project Status Report](docs/18_PROJECT_STATUS_REPORT.md) | 19 | [Final Setup Plan](docs/19_FINAL_SETUP_PLAN.md) |
 | 20 | [Professional MVP & Auth](docs/20_PROFESSIONAL_MVP_AND_AUTH.md) | — | [Competitive Landscape](docs/COMPETITIVE-LANDSCAPE.md) |
 | 21 | [GitHub App Setup](docs/21_GITHUB_APP_SETUP.md) | 22 | [ProofPatch Security](docs/22_PROOFPATCH_SECURITY.md) |
+| 23 | [Deployment Runbook](docs/23_DEPLOYMENT.md) | — | [Render Blueprint](render.yaml) |
 | — | [Decision Log](docs/DECISION-LOG.md) | — | [Build Log](docs/10_BUILD_LOG.md) |
 
 ## Current build status
@@ -58,13 +59,13 @@ Repository authorization uses a real GitHub App flow: OAuth state/PKCE, official
 
 The authenticated Repositories page also exposes the real product wedge: select an authorized Node.js repository and its test command, then Atlas clones it with a short-lived installation token, reproduces the failure in a disposable container, lets Codex repair only the temporary working tree, reruns the identical test without network access, and optionally opens a PR only after a red-to-green proof. The supported commands and isolation boundary are documented in [ProofPatch Security](docs/22_PROOFPATCH_SECURITY.md).
 
-The operational workflow is a runnable replay MVP with optional live GPT-5.6 and Codex adapters. It streams the entire demo flow through real Next.js API/SSE endpoints: deploy → incident → investigation → TimeShift → ProofPatch → a real fixture red-to-green verification → operator-approved recovery → postmortem.
+The operational workflow is a runnable replay MVP through real Next.js API/SSE endpoints: deploy → incident → investigation → deterministic TimeShift → ProofPatch → real fixture red-to-green verification → operator-approved recovery → postmortem-ready artifact. Live/hybrid mode uses GPT-5.6 for the Investigator and Codex for ProofPatch; the other named stages remain deterministic.
 
-The target telemetry is intentionally seeded and labeled synthetic. In replay mode, the investigation and candidate patch are deterministic, but the patch is applied to a temporary copy of `fixtures/checkout-service` and verified with a real native Node test that fails before and passes after. In live or hybrid mode, the Agents SDK investigator reads controlled evidence tools and Codex repairs a fresh Git sandbox. Those live paths compile, but must not be described as live-verified until a credentialed insurance run has been recorded.
+The target telemetry is intentionally seeded and labeled synthetic. In replay mode, the investigation and candidate patch are deterministic, but the patch is applied to a temporary copy of `fixtures/checkout-service` and verified with a real native Node test that fails before and passes after. In live or hybrid mode, the Agents SDK investigator reads controlled evidence tools and Codex repairs a fresh Git sandbox. A strict no-fallback live insurance run passed on Jul 20: 39 streamed events in 65.3 seconds, evidence-linked investigation, Codex patch, red-to-green proof, recovery, and postmortem.
 
 Every browser receives an opaque run ID and its own bounded in-memory event log. Multiple judges can use the same running instance without seeing or resetting one another's incident stream; a judge running a fresh clone is isolated by process as well.
 
-The final hosted judge path runs Atlas beside a controlled `checkout-service` target receiving real synthetic requests. Supabase owns product accounts/workspaces and can optionally persist Engineering Memory; the event stream and no-key local replay remain independent of the database. See [Professional MVP & Auth](docs/20_PROFESSIONAL_MVP_AND_AUTH.md) and [Hosted Demo and Final Testing](docs/17_HOSTED_DEMO_AND_TESTING.md).
+The verified deployable judge path is the single Atlas container in deterministic replay mode. A separate measured `checkout-service` target is a documented post-MVP topology, not part of the current build. Supabase is intended to own hosted account/workspace/GitHub metadata once migrations are applied; the event stream and no-key replay remain independent of it. See [Professional MVP & Auth](docs/20_PROFESSIONAL_MVP_AND_AUTH.md) and [Hosted Demo and Final Testing](docs/17_HOSTED_DEMO_AND_TESTING.md).
 
 ## Atlas as a living software system
 
@@ -72,9 +73,9 @@ Atlas gives a software system an evidence-grounded operational persona: telemetr
 
 ## Live AI stack
 
-- **GPT-5.6** (OpenAI Agents SDK, TypeScript): the implemented live Investigator uses five read-only evidence tools and a Zod-validated structured result. Live TimeShift and postmortem generation remain follow-up work.
+- **GPT-5.6** (OpenAI Agents SDK, TypeScript): the live Investigator uses five read-only evidence tools and a Zod-validated structured result. Its strict live path passed the full insurance run; deterministic TimeShift and postmortem stages remain on the shared event contract.
 - **Codex** (`@openai/codex-sdk`, sandboxed `workspace-write`): the implemented ProofPatch adapter repairs a fresh fixture Git workspace with networking disabled and a one-file allowlist. Atlas independently checks the failing test before and passing test after. Codex is also being used to build the app—see the [build log](docs/10_BUILD_LOG.md) and add the primary `/feedback` session ID before submission.
-- **Deterministic scenario engine**: virtual clock + seeded metrics + a real git fixture repo. The AI's *reasoning* is live; the world it observes is reproducible. Synthetic telemetry is always labeled.
+- **Deterministic scenario engine**: virtual clock + seeded metrics + a real git fixture repo. In live/hybrid mode the Investigator/Codex path is live; in default replay mode the agent-facing artifacts are deterministic while the red-to-green test execution remains real. Synthetic telemetry is always labeled.
 
 ## Verifying before you record or submit
 
@@ -129,6 +130,20 @@ The service-role key is not required for browser authentication and must never b
 
 `npm run build && npm start` for a production build.
 
+The long-running public container profile passes browser-safe Supabase values at
+**build time** (required by Next.js), preserves local account data, and exposes a
+health check:
+
+```bash
+docker compose --env-file .env.local up --build
+```
+
+For safety, this judge-facing profile receives no Docker socket and displays the
+authenticated real-repository runner as unavailable. `/demo` still includes the
+complete controlled red → green proof. Run authenticated repository ProofPatch
+directly on a trusted development host with Docker until the runner is deployed
+as a separately authenticated worker or micro-VM service.
+
 To verify the real-repository execution boundary locally, start Docker and run:
 
 ```bash
@@ -158,9 +173,9 @@ For `live` or `hybrid`, set `OPENAI_API_KEY`. A hosted Codex run can use the sam
 | The regression test, executed in a temp sandbox | Anomaly onset and detection |
 | The red→green gate and server-side recovery lock | Investigation + patch only in replay mode |
 | GPT evidence tools and Codex sandbox in live/hybrid mode | The controlled checkout-service world |
-| Authorized-repository clone, containerized test, Codex repair, and optional PR | — |
+| Authenticated connected-repository path when a GitHub App and trusted Docker-capable runner are configured | This runner is deliberately disabled in the public container profile |
 
-Synthetic telemetry is labelled as such in the interface. Live GPT-5.6 and Codex adapters are wired behind the same event contract but have not yet been exercised with project credentials. A static design prototype of the original concept is in [`prototype/`](prototype/).
+Synthetic telemetry is labelled as such in the interface. Live GPT-5.6 and Codex use the same validated event contract as replay and have passed a strict credentialed insurance run. A static design prototype of the original concept is in [`prototype/`](prototype/).
 
 ## Demo
 

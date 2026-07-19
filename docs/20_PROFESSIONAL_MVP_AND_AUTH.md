@@ -109,6 +109,7 @@ After rotation, apply files in this order using the Supabase SQL Editor or migra
 1. `supabase/migrations/202607190001_atlas_memory.sql`
 2. `supabase/migrations/202607190002_auth_workspaces.sql`
 3. `supabase/migrations/202607190003_github_app.sql`
+4. `supabase/migrations/202607200004_function_privileges.sql`
 
 Then verify:
 
@@ -185,4 +186,4 @@ Recommended line:
 
 ## 8. Current readiness statement
 
-As of 2026-07-19, persistent local authentication, Supabase auth routes and SSR clients, fail-closed middleware, all protected workspace pages, persistent repository/settings actions, the RLS migration, and the public judge sandbox are implemented. The local identity path is server-validated and durable; no workspace-preview bypass exists. A real remote Supabase signup/login/recovery run is not yet complete because exposed credentials must be rotated first; do not claim credential-verified Supabase authentication until every configured-mode check passes.
+As of 2026-07-20, persistent local authentication, Supabase auth routes and SSR clients, fail-closed middleware, all protected workspace pages, persistent repository/settings actions, the RLS migrations, and the public judge sandbox are implemented. A disposable local production test proved account creation, automatic workspace data, all protected routes, sign-out, and immediate relock. Supabase Auth and the configured browser key respond, but `npm run test:supabase-schema` correctly returns `PGRST205` for every Atlas table: remote migrations remain unapplied. Do not claim hosted workspace or RLS verification until all four migrations, `test:supabase-schema`, and `test:supabase-auth` pass.

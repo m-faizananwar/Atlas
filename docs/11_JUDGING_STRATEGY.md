@@ -8,10 +8,10 @@ Stage One is a viability screen (fits theme, uses required tools). Stage Two wei
 *"How thoroughly and skillfully does the project use Codex? Does the code reflect genuine effort and a working, non-trivial implementation?"*
 
 What we show:
-- ✅ **Codex used twice-over:** (a) the app itself is built inside Codex (build log + `/feedback` session ID), and (b) **Codex is embedded in the product** via `@openai/codex-sdk` — it generates the patch + tests live, streamed into the UI. Almost no competitor project will have Codex *inside* the product.
-- ✅ Multi-agent orchestration with the official OpenAI Agents SDK (handoffs, streamed run items, tracing dashboard screenshots as evidence).
-- ✅ GPT-5.6 structured outputs (zod-validated risk, timeline, counterfactual contracts) — not free-text prompting.
-- ✅ Real sandboxed verification: vitest actually runs; test results are real.
+- ✅ **Codex used twice-over:** (a) the app itself is built inside Codex (build log + `/feedback` session ID), and (b) **Codex is embedded in the product** via `@openai/codex-sdk` — it repairs an isolated source file against an immutable incident-specific regression test, with progress streamed into the UI. Codex is forbidden from editing or weakening the test.
+- ✅ Official OpenAI Agents SDK Investigator with five controlled read-only evidence tools, streamed progress, and a Zod-validated causal result. Do not claim implemented handoffs or tracing screenshots unless they are captured before submission.
+- ✅ GPT-5.6 structured output for the live Investigator: five controlled read-only evidence tools produce a Zod-validated causal timeline. Seeded risk, TimeShift, and postmortem stages are deterministic and share the same validated event contract.
+- ✅ Real sandboxed verification: the native Node regression test actually runs before and after; results are real.
 - ✅ Record/replay engineering (judges can run the full experience with no API key).
 
 ## Criterion 2 — Design
@@ -37,7 +37,7 @@ What we show:
 
 Our differentiation script (backed by the competitive research):
 1. **The closed loop is the composition we can defend.** Sentry, Datadog, Resolve, Harness, incident.io, and others overlap substantially with individual stages. In the products reviewed, we did not find Atlas's exact risk → evidence → counterfactual → verified patch → supervised recovery → postmortem flow demonstrated as one unbroken workflow.
-2. **Incident-derived regression test as the gate.** The precise claim — do not broaden it: *no product derives a failing regression test from a production incident and proves it green as the gate on the fix.* Verification loops themselves are NOT novel as of July 2026 (see §Pre-empt below). Three qualifiers are load-bearing: the oracle is a **behavioral test**, not a static analyzer; the test is **new and incident-derived**, not the existing suite; red→green is **demonstrated**, not asserted.
+2. **Incident-specific regression oracle as the gate.** The implemented claim—do not broaden it—is that Atlas converts the seeded incident contract into an immutable behavioral regression oracle, demonstrates it red before remediation, prevents Codex from modifying it, and demonstrates the identical test green before approval. The current MVP does **not** dynamically generate a new test. Verification loops themselves are not novel (see §Pre-empt below); our defensible value is the incident-to-proof-to-supervised-recovery continuity.
 3. **TimeShift counterfactual replay.** The claim that survives cleanest. No shipping product lets an engineer point at a real production incident and ask "what if we hadn't enabled that flag." Claim *product* novelty, not *conceptual* novelty — counterfactual RCA is published research (NetCause, arXiv 2606.13543; Causal Agent Replay, arXiv 2606.08275) and a technical judge may know it.
 4. **Risk wired to investigation.** "We flagged this deploy HIGH risk pre-release — for exactly the reason that broke."
 
