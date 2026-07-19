@@ -45,7 +45,8 @@ Start with **[PROJECT_IDEA.md](PROJECT_IDEA.md)** for the consolidated idea, wor
 | 16 | [System Persona](docs/16_SYSTEM_PERSONA.md) | 17 | [Hosted Demo & Testing](docs/17_HOSTED_DEMO_AND_TESTING.md) |
 | 18 | [Project Status Report](docs/18_PROJECT_STATUS_REPORT.md) | 19 | [Final Setup Plan](docs/19_FINAL_SETUP_PLAN.md) |
 | 20 | [Professional MVP & Auth](docs/20_PROFESSIONAL_MVP_AND_AUTH.md) | — | [Competitive Landscape](docs/COMPETITIVE-LANDSCAPE.md) |
-| 21 | [GitHub App Setup](docs/21_GITHUB_APP_SETUP.md) | — | [Decision Log](docs/DECISION-LOG.md) |
+| 21 | [GitHub App Setup](docs/21_GITHUB_APP_SETUP.md) | 22 | [ProofPatch Security](docs/22_PROOFPATCH_SECURITY.md) |
+| — | [Decision Log](docs/DECISION-LOG.md) | — | [Build Log](docs/10_BUILD_LOG.md) |
 
 ## Current build status
 
@@ -54,6 +55,8 @@ Atlas has two deliberate security zones: a **private product workspace** at `/ap
 The authenticated workspace is a complete product shell rather than a static dashboard. Overview, Deployments, Incidents, Repositories, Engineering Memory, Settings, and the control room are protected routes. Repository connections and workspace settings persist through the active data provider, incident and deployment records are inspectable, and every visible primary action leads to a working surface.
 
 Repository authorization uses a real GitHub App flow: OAuth state/PKCE, official installation and repository selection, installation ownership verification, durable SQLite/Supabase records, signed idempotent webhooks, and automatic unsync when repository access is removed or the App is uninstalled. The built-in checkout fixture remains clearly labelled synthetic. App registration and credentialed GitHub testing require the one-time operator steps in [GitHub App Setup](docs/21_GITHUB_APP_SETUP.md).
+
+The authenticated Repositories page also exposes the real product wedge: select an authorized Node.js repository and its test command, then Atlas clones it with a short-lived installation token, reproduces the failure in a disposable container, lets Codex repair only the temporary working tree, reruns the identical test without network access, and optionally opens a PR only after a red-to-green proof. The supported commands and isolation boundary are documented in [ProofPatch Security](docs/22_PROOFPATCH_SECURITY.md).
 
 The operational workflow is a runnable replay MVP with optional live GPT-5.6 and Codex adapters. It streams the entire demo flow through real Next.js API/SSE endpoints: deploy → incident → investigation → TimeShift → ProofPatch → a real fixture red-to-green verification → operator-approved recovery → postmortem.
 
@@ -114,6 +117,12 @@ The service-role key is not required for browser authentication and must never b
 
 `npm run build && npm start` for a production build.
 
+To verify the real-repository execution boundary locally, start Docker and run:
+
+```bash
+npm run test:proofpatch-security
+```
+
 ### Runtime modes
 
 ```env
@@ -137,6 +146,7 @@ For `live` or `hybrid`, set `OPENAI_API_KEY`. A hosted Codex run can use the sam
 | The regression test, executed in a temp sandbox | Anomaly onset and detection |
 | The red→green gate and server-side recovery lock | Investigation + patch only in replay mode |
 | GPT evidence tools and Codex sandbox in live/hybrid mode | The controlled checkout-service world |
+| Authorized-repository clone, containerized test, Codex repair, and optional PR | — |
 
 Synthetic telemetry is labelled as such in the interface. Live GPT-5.6 and Codex adapters are wired behind the same event contract but have not yet been exercised with project credentials. A static design prototype of the original concept is in [`prototype/`](prototype/).
 

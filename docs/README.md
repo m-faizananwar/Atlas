@@ -12,6 +12,7 @@ This directory is the product and delivery source of truth. Start with the three
 | [Hosted demo and testing](17_HOSTED_DEMO_AND_TESTING.md) | Hosted target topology, Supabase role, security, and acceptance matrix |
 | [Professional MVP and auth](20_PROFESSIONAL_MVP_AND_AUTH.md) | Account routes, Supabase setup, protected workspace, and verification matrix |
 | [GitHub App setup](21_GITHUB_APP_SETUP.md) | Real repository authorization, persistence, webhooks, and uninstall lifecycle |
+| [ProofPatch security](22_PROOFPATCH_SECURITY.md) | Real-repository container boundary, supported commands, cleanup, and smoke test |
 
 ## Product
 
@@ -37,6 +38,7 @@ This directory is the product and delivery source of truth. Start with the three
 | 17 | [Hosted demo and final testing](17_HOSTED_DEMO_AND_TESTING.md) |
 | 20 | [Professional MVP, authentication, and workspaces](20_PROFESSIONAL_MVP_AND_AUTH.md) |
 | 21 | [GitHub App setup and lifecycle](21_GITHUB_APP_SETUP.md) |
+| 22 | [ProofPatch real-repository security boundary](22_PROOFPATCH_SECURITY.md) |
 
 ## Hackathon delivery
 
