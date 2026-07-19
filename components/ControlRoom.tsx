@@ -24,7 +24,9 @@ import { ContextBanner } from "@/components/workspace/context-banner";
 
 type Health = "READY" | "DEPLOYING" | "DEGRADED" | "RECOVERED";
 type Tone = "signal" | "warn" | "fail" | "ok";
-type RootCauseView = { title: string; statement: string; confidence: number };
+type EvidenceView = { id: string; source: string; classification: "observed" | "inferred" | "uncertain"; label: string; locator: string };
+type CausalNodeView = { label: string; finding: string; classification: EvidenceView["classification"]; evidenceRefs: EvidenceView[] };
+type RootCauseView = { title: string; statement: string; confidence: number; evidenceRefs: EvidenceView[] };
 type PatchView = { summary: string; diff: string; files: string[]; source: "codex" | "replay" };
 type RuntimeView = {
   mode: "replay" | "live" | "hybrid" | "record";
@@ -46,7 +48,8 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
   const [flight, setFlight] = useState<FlightEvent[]>(initialFlight);
   const [steps, setSteps] = useState<string[]>([]);
   const [rootCause, setRootCause] = useState<RootCauseView | null>(null);
-  const [causalNodes, setCausalNodes] = useState<string[]>(timelineNodes);
+  const [causalNodes, setCausalNodes] = useState<CausalNodeView[]>(timelineNodes.map((label) => ({ label, finding: "Replay evidence will resolve after investigation.", classification: "uncertain", evidenceRefs: [] })));
+  const [selectedEvidence, setSelectedEvidence] = useState<EvidenceView | null>(null);
   const [timeShift, setTimeShift] = useState(false);
   const [patch, setPatch] = useState<PatchView | null>(null);
   const [patchSteps, setPatchSteps] = useState<string[]>([]);
@@ -110,16 +113,16 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
           {
             const result = event.payload as {
               title?: string;
-              rootCause?: { statement?: string; confidence?: number };
-              timeline?: Array<{ label?: string }>;
+              rootCause?: { statement?: string; confidence?: number; evidenceRefs?: EvidenceView[] };
+              timeline?: CausalNodeView[];
             };
             setRootCause({
               title: result.title ?? "Evidence-linked root cause",
               statement: result.rootCause?.statement ?? "Atlas connected the deployment change to the production anomaly.",
               confidence: result.rootCause?.confidence ?? 0,
+              evidenceRefs: result.rootCause?.evidenceRefs ?? [],
             });
-            const labels = result.timeline?.map((node) => node.label).filter((label): label is string => Boolean(label));
-            if (labels?.length) setCausalNodes(labels);
+            if (result.timeline?.length) setCausalNodes(result.timeline);
           }
           setBusy(null);
           break;
@@ -528,13 +531,19 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
           >
             <div className="flex flex-wrap items-center gap-2">
               {causalNodes.map((node, index) => (
-                <div key={node} className="animate-draw flex items-center gap-2">
-                  <div className="border-signal/30 bg-signal/[0.07] rounded-md border px-3 py-1.5 text-xs">
+                <div key={node.label} className="animate-draw flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEvidence(node.evidenceRefs[0] ?? null)}
+                    className="border-signal/30 bg-signal/[0.07] hover:border-signal/70 rounded-md border px-3 py-1.5 text-left text-xs transition-colors"
+                    aria-label={`Open evidence for ${node.label}`}
+                  >
                     <span className="text-signal mr-2 font-mono text-[10px]">
                       {index + 1}
                     </span>
-                    {node}
-                  </div>
+                    {node.label}
+                    <span className="text-muted-foreground ml-2 font-mono text-[9px] uppercase">{node.classification}</span>
+                  </button>
                   {index < causalNodes.length - 1 && (
                     <ArrowRight className="text-muted-foreground/50 size-3.5" />
                   )}
@@ -542,9 +551,18 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
               ))}
             </div>
             <p className="text-muted-foreground mt-4 font-mono text-[10px] leading-relaxed">
-              Each connection links to a synthetic deploy event, feature flag event,
-              metric window, or log reference.
+              Select a node to inspect the exact synthetic commit, deploy event, flag event, metric window, or log reference.
             </p>
+            {selectedEvidence && (
+              <div className="border-signal/30 bg-background/70 mt-4 rounded-lg border p-4" role="region" aria-label="Evidence detail">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone="signal">{selectedEvidence.classification}</Badge>
+                  <span className="text-muted-foreground font-mono text-[10px] uppercase">{selectedEvidence.source}</span>
+                </div>
+                <p className="mt-2 text-[13px] font-medium">{selectedEvidence.label}</p>
+                <code className="text-signal mt-2 block break-all font-mono text-[10px]">{selectedEvidence.locator}</code>
+              </div>
+            )}
           </Panel>
         )}
 
@@ -662,7 +680,7 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
             <p className="text-[13px] font-medium">
               Postmortem drafted: cache namespace rollout caused a cold-cache stampede.
             </p>
-            <Button variant="outline" size="sm" className="ml-auto">
+            <Button variant="outline" size="sm" className="ml-auto" onClick={() => void navigator.clipboard.writeText(`# INC-2026-0719 — Cache namespace rollout caused a cold-cache stampede\n\nSynthetic demo incident. cache_v2 enabled a cold namespace, synchronous database reads raised p95 latency to 842 ms and checkout errors to 7.8%. The incident-derived regression test failed before the scoped fallback and passed afterward. A human approved the patched redeploy; health recovered to 198 ms p95 and 0.4% errors.`)}>
               Copy as markdown
             </Button>
           </Card>

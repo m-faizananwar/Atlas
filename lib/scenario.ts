@@ -2,6 +2,7 @@ import { emit } from "@/lib/bus";
 import { investigateWithAgent } from "@/lib/agents/investigator";
 import { patchWithCodex } from "@/lib/agents/codex";
 import { allowsReplayFallback, atlasMode, wantsLiveRuntime } from "@/lib/runtime";
+import { recordStage, replayRecording } from "@/lib/recording";
 import { verifyCandidatePatch } from "@/lib/verifier";
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -54,6 +55,9 @@ export async function runDeployment(runId: string) {
 }
 
 async function replayInvestigationEvents(runId: string) {
+  await replayRecording(runId, "investigator");
+  return;
+  /* c8 ignore start -- retained as an emergency inline fallback while recordings are reviewed */
   for (const step of [
     "Reading deployed checkout-service commits",
     "Comparing healthy and degraded metric windows",
@@ -64,6 +68,7 @@ async function replayInvestigationEvents(runId: string) {
     await delay(520);
   }
   emit(runId, "timeline.updated", replayInvestigation);
+  /* c8 ignore stop */
 }
 
 export async function runInvestigation(runId: string) {
@@ -72,8 +77,16 @@ export async function runInvestigation(runId: string) {
   try {
     if (wantsLiveRuntime()) {
       runtimeStatus(runId, "live", "gpt-5.6", "GPT investigation is reading controlled evidence tools");
-      const result = await investigateWithAgent(runId);
-      emit(runId, "timeline.updated", result);
+      if (atlasMode() === "record") {
+        await recordStage(runId, "investigator", async () => {
+          const result = await investigateWithAgent(runId);
+          emit(runId, "timeline.updated", result);
+          return result;
+        });
+      } else {
+        const result = await investigateWithAgent(runId);
+        emit(runId, "timeline.updated", result);
+      }
     } else {
       await replayInvestigationEvents(runId);
     }
@@ -93,16 +106,12 @@ export async function runInvestigation(runId: string) {
 
 export async function runCounterfactual(runId: string) {
   emit(runId, "agent.started", { agent: "TimeShift" });
-  await delay(550);
-  emit(runId, "counterfactual.result", { verdict: "prevented", confidence: 87, detail: "If cache_v2 had remained disabled, the legacy reader would have served warm keys: p95 198 ms, checkout errors 0.4%." });
+  await replayRecording(runId, "timeshift");
   emit(runId, "atlas.voice", { tone: "thinking", message: "In the alternate timeline, keeping cache_v2 off prevents this incident with 87% confidence." });
 }
 
 async function replayPatch(runId: string) {
-  for (const text of ["Confining change to cache namespace fallback", "Applying the known-good replay candidate", "Running independent sandbox verification"]) {
-    emit(runId, "codex.progress", { text });
-    await delay(420);
-  }
+  await replayRecording(runId, "proofpatch");
   const result = await verifyCandidatePatch();
   return {
     ...result,
@@ -120,7 +129,9 @@ export async function runPatch(runId: string) {
     let result;
     if (wantsLiveRuntime()) {
       runtimeStatus(runId, "live", "codex", "Codex is repairing an isolated fixture workspace");
-      result = await patchWithCodex(runId);
+      result = atlasMode() === "record"
+        ? await recordStage(runId, "proofpatch", () => patchWithCodex(runId))
+        : await patchWithCodex(runId);
     } else {
       result = await replayPatch(runId);
     }

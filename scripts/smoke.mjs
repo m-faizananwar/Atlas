@@ -19,7 +19,6 @@
 
 const BASE = process.argv[2] || process.env.ATLAS_URL || "http://127.0.0.1:3000";
 const RUN = `smoke${Date.now()}`;
-const TIMEOUT_MS = Number(process.env.SMOKE_TIMEOUT_MS || 240_000);
 
 const events = [];
 let failures = 0;

@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   BrainCircuit,
   CheckCircle2,
-  Clock3,
   Code2,
   Database,
   ExternalLink,
