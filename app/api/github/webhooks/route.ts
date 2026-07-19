@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mapGitHubRepository, type GitHubRepository } from "@/lib/github/app";
 import { githubAppConfig } from "@/lib/github/config";
-import { applyGitHubRepositoryChange, claimGitHubDelivery, updateGitHubInstallationState } from "@/lib/github/storage";
+import { applyGitHubRepositoryChange, claimGitHubDelivery, releaseGitHubDelivery, updateGitHubInstallationState } from "@/lib/github/storage";
 import { verifyGitHubWebhook } from "@/lib/github/webhook";
 
 export const runtime = "nodejs";
@@ -49,6 +49,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
+    await releaseGitHubDelivery(deliveryId);
     return NextResponse.json({ error: error instanceof Error ? error.message : "Webhook processing failed." }, { status: 500 });
   }
 }

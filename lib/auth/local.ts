@@ -442,6 +442,12 @@ export function claimLocalGitHubDelivery(deliveryId: string, eventName: string) 
   return result.changes === 1;
 }
 
+export function releaseLocalGitHubDelivery(deliveryId: string) {
+  const db = openDatabase();
+  db.prepare("delete from local_github_webhook_deliveries where delivery_id = ?").run(deliveryId);
+  db.close();
+}
+
 export function updateLocalGitHubInstallationState(installationId: string, status: "active" | "suspended" | "uninstalled") {
   const db = openDatabase();
   const now = Date.now();
