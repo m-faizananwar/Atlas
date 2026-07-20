@@ -51,7 +51,7 @@ Start with **[PROJECT_IDEA.md](PROJECT_IDEA.md)** for the consolidated idea, wor
 
 ## Current build status
 
-Atlas has two deliberate security zones: a **private product workspace** at `/app` requiring a validated account, and a **public evaluation sandbox** at `/demo`. A persistent SQLite identity provider makes signup/sign-in work immediately during local MVP development; configured hosted environments use Supabase Auth and RLS. Both providers create real accounts and server-validated sessions—neither is a workspace bypass. The sandbox streams the deterministic scenario without an account but never grants workspace access.
+Atlas has two deliberate security zones: a **private product workspace** at `/app` requiring a validated account, and a **public evaluation sandbox** at `/demo`. A persistent SQLite identity provider makes signup/sign-in work immediately during local MVP development; configured hosted environments use Supabase Auth and RLS. Both providers create real accounts and server-validated sessions—neither is a workspace bypass. New accounts begin with no workspace or fabricated operational data. After GitHub proves access, Atlas creates one isolated workspace per selected repository. The sandbox streams the deterministic scenario without an account but never grants workspace access.
 
 The authenticated workspace is a complete product shell rather than a static dashboard. Overview, Deployments, Incidents, Repositories, Engineering Memory, Settings, and the control room are protected routes. Repository connections and workspace settings persist through the active data provider, incident and deployment records are inspectable, and every visible primary action leads to a working surface.
 
@@ -106,7 +106,7 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:3000**, create an account at **/signup**, and Atlas will provision a persistent local workspace and starter project. `/app` and `/app/control-room` always require a validated account session. `/demo` remains the separate no-login evaluation sandbox.
+Open **http://localhost:3000** and create an account at **/signup**. The account intentionally starts empty; attach an authorized GitHub repository and Atlas creates its repository workspace automatically. Selecting several repositories creates one workspace per repository, switchable from the sidebar. `/app` and `/app/control-room` always require a validated account session. `/demo` remains the separate no-login evaluation sandbox.
 
 ### Professional account setup
 
@@ -121,7 +121,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_ROTATED_PUBLISHABLE_KEY
 
 2. Apply the SQL migrations in filename order from `supabase/migrations/`.
 3. In Supabase Auth URL Configuration, set the Site URL to this app's origin and allow `<origin>/auth/callback` for local and hosted environments.
-4. Start Atlas, create an account at `/signup`, confirm the email if enabled, then enter the protected workspace at `/app`.
+4. Start Atlas, create an account at `/signup`, confirm the email if enabled, then authorize at least one repository from the onboarding screen. Atlas creates the protected repository workspace only after GitHub verifies access.
 
 The service-role key is not required for browser authentication and must never be exposed through `NEXT_PUBLIC_*`. Detailed setup, route behavior, production SMTP guidance, and acceptance checks are in [docs/20_PROFESSIONAL_MVP_AND_AUTH.md](docs/20_PROFESSIONAL_MVP_AND_AUTH.md).
 

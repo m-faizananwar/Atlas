@@ -133,3 +133,11 @@
 **Reason:** Fingerprint similarity is not an authorization boundary. Explicit scoping prevents a matching root-cause pattern from revealing one workspace's memory to another run while preserving safe cross-run learning inside the synthetic judge experience.
 
 **Operational consequence:** Persistence queues and per-run projection contexts are released after the postmortem flush. A follow-up migration upgrades databases that applied the initial schema before scoped memory and required upsert indexes were introduced.
+
+## 2026-07-20 — Workspaces represent verified repositories, not accounts
+
+**Decision:** Account creation provisions identity and profile only. Atlas creates one stable workspace and one non-synthetic project for each repository only after the GitHub App flow verifies installation access. The sidebar switches among memberships through a server-validated HttpOnly active-workspace cookie.
+
+**Reason:** An empty account must not look as though it owns a checkout service, incident, latency metric, or learned memory. Repository-scoped workspaces make isolation and provenance understandable: every operational claim belongs to a system the user explicitly authorized.
+
+**Lifecycle:** Repository removal or App uninstall marks synchronization inactive but preserves historical evidence. An exact-match migration deletes untouched legacy starter workspaces only; any workspace with a real repository or non-starter project is preserved.

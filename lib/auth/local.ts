@@ -43,7 +43,24 @@ function databasePath() {
   return process.env.ATLAS_LOCAL_DB_PATH || path.join(process.cwd(), ".atlas", "atlas.sqlite");
 }
 
-function openDatabase() {
+/**
+ * One connection for the process, schema applied once.
+ *
+ * This previously opened a fresh SQLite connection on every call, re-ran the
+ * whole `create table if not exists` block including every index, and closed
+ * it again. A single workspace page load does that a dozen-plus times, and the
+ * cost showed up as multi-second delays on every navigation — the interface
+ * looked frozen because it was waiting on repeated schema work, not on data.
+ *
+ * better-sqlite3 is synchronous and safe to share within a process, so the
+ * handle is cached and the DDL runs on first use. Callers no longer close it;
+ * closing a shared handle is what made per-call connections necessary in the
+ * first place.
+ */
+let cachedDb: Database.Database | null = null;
+
+function openDatabase(): Database.Database {
+  if (cachedDb) return cachedDb;
   const file = databasePath();
   mkdirSync(path.dirname(file), { recursive: true });
   const db = new Database(file);
@@ -171,6 +188,7 @@ function openDatabase() {
           )
       );
   `);
+  cachedDb = db;
   return db;
 }
 
@@ -216,7 +234,7 @@ async function issueSession(userId: string) {
   db.prepare(
     "insert into local_sessions (token_hash, user_id, expires_at, created_at) values (?, ?, ?, ?)",
   ).run(tokenHash(token), userId, now + SESSION_TTL_SECONDS * 1000, now);
-  db.close();
+  // handle is shared for the process lifetime; see openDatabase
 
   const cookieStore = await cookies();
   cookieStore.set(LOCAL_SESSION_COOKIE, token, {
@@ -247,13 +265,13 @@ export async function registerLocalAccount(input: {
       // Repository workspaces are provisioned only after GitHub proves access.
     })();
   } catch (error) {
-    db.close();
+    // handle is shared for the process lifetime; see openDatabase
     if (error instanceof Error && error.message.includes("UNIQUE constraint failed: local_users.email")) {
       return { ok: false, reason: "exists" };
     }
     return { ok: false, reason: "failed" };
   }
-  db.close();
+  // handle is shared for the process lifetime; see openDatabase
   await issueSession(userId);
   return { ok: true };
 }
@@ -263,7 +281,7 @@ export async function signInLocalAccount(input: { email: string; password: strin
   const row = db.prepare(
     "select id, password_hash, password_salt from local_users where email = ?",
   ).get(normalizeEmail(input.email)) as { id: string; password_hash: string; password_salt: string } | undefined;
-  db.close();
+  // handle is shared for the process lifetime; see openDatabase
   if (!row) return false;
 
   const actual = Buffer.from(hashPassword(input.password, Buffer.from(row.password_salt, "base64url")), "base64url");
@@ -290,7 +308,7 @@ export async function getLocalWorkspaceContext(): Promise<LocalWorkspaceContext 
   const projects = db.prepare(
     "select id, name, service_name, repository_url from local_projects where workspace_id = ? order by created_at asc limit 6",
   ).all(selected.id) as LocalWorkspaceContext["projects"];
-  db.close();
+  // handle is shared for the process lifetime; see openDatabase
   return {
     user: account.user,
     workspace: { id: selected.id, name: selected.name, slug: selected.slug },
@@ -320,7 +338,7 @@ export async function getLocalAccountContext(): Promise<LocalAccountContext | nu
   } | undefined;
   if (!row) {
     db.prepare("delete from local_sessions where token_hash = ?").run(tokenHash(token));
-    db.close();
+    // handle is shared for the process lifetime; see openDatabase
     return null;
   }
   const workspaces = db.prepare(`
@@ -330,7 +348,7 @@ export async function getLocalAccountContext(): Promise<LocalAccountContext | nu
     where m.user_id = ?
     order by w.created_at asc
   `).all(row.user_id) as LocalAccountContext["workspaces"];
-  db.close();
+  // handle is shared for the process lifetime; see openDatabase
   return {
     user: { id: row.user_id, email: row.email, fullName: row.full_name },
     workspaces,
@@ -387,7 +405,7 @@ export async function getLocalOperationalData(workspaceId: string): Promise<Loca
     private: Boolean(repository.private),
     archived: Boolean(repository.archived),
   }));
-  db.close();
+  // handle is shared for the process lifetime; see openDatabase
   return { deployments, incidents, memories, githubInstallations, githubRepositories };
 }
 
@@ -496,7 +514,7 @@ export function syncLocalGitHubInstallation(input: {
     }
     return [...ids.values()];
   })();
-  db.close();
+  // handle is shared for the process lifetime; see openDatabase
   return workspaceIds;
 }
 
@@ -505,14 +523,14 @@ export function claimLocalGitHubDelivery(deliveryId: string, eventName: string) 
   const result = db.prepare(
     "insert or ignore into local_github_webhook_deliveries (delivery_id, event_name, received_at) values (?, ?, ?)",
   ).run(deliveryId, eventName, Date.now());
-  db.close();
+  // handle is shared for the process lifetime; see openDatabase
   return result.changes === 1;
 }
 
 export function releaseLocalGitHubDelivery(deliveryId: string) {
   const db = openDatabase();
   db.prepare("delete from local_github_webhook_deliveries where delivery_id = ?").run(deliveryId);
-  db.close();
+  // handle is shared for the process lifetime; see openDatabase
 }
 
 export function updateLocalGitHubInstallationState(installationId: string, status: "active" | "suspended" | "uninstalled") {
@@ -526,7 +544,7 @@ export function updateLocalGitHubInstallationState(installationId: string, statu
     db.prepare("update local_github_repositories set sync_status = 'uninstalled', last_synced_at = ? where github_installation_id = ?")
       .run(now, installationId);
   }
-  db.close();
+  // handle is shared for the process lifetime; see openDatabase
   return result.changes > 0;
 }
 
@@ -540,7 +558,7 @@ export function applyLocalGitHubRepositoryChange(input: {
     "select workspace_id, installed_by from local_github_installations where github_installation_id = ?",
   ).get(input.installationId) as { workspace_id: string; installed_by: string | null } | undefined;
   if (!installation) {
-    db.close();
+    // handle is shared for the process lifetime; see openDatabase
     return false;
   }
   const now = Date.now();
@@ -580,7 +598,7 @@ export function applyLocalGitHubRepositoryChange(input: {
     for (const id of input.removedIds) remove.run(now, id, input.installationId);
     db.prepare("update local_github_installations set status = 'active', updated_at = ? where github_installation_id = ?").run(now, input.installationId);
   })();
-  db.close();
+  // handle is shared for the process lifetime; see openDatabase
   return true;
 }
 
@@ -592,7 +610,7 @@ export async function updateLocalWorkspace(input: { fullName: string; workspaceN
     db.prepare("update local_users set full_name = ? where id = ?").run(input.fullName, context.user.id);
     db.prepare("update local_workspaces set name = ? where id = ?").run(input.workspaceName, context.workspace.id);
   })();
-  db.close();
+  // handle is shared for the process lifetime; see openDatabase
   return true;
 }
 
@@ -604,7 +622,7 @@ export async function updateLocalAccountPassword(password: string) {
     "select user_id from local_sessions where token_hash = ? and expires_at > ?",
   ).get(tokenHash(token), Date.now()) as { user_id: string } | undefined;
   if (!session) {
-    db.close();
+    // handle is shared for the process lifetime; see openDatabase
     return false;
   }
   const salt = randomBytes(16);
@@ -613,7 +631,7 @@ export async function updateLocalAccountPassword(password: string) {
     salt.toString("base64url"),
     session.user_id,
   );
-  db.close();
+  // handle is shared for the process lifetime; see openDatabase
   return true;
 }
 
@@ -622,7 +640,7 @@ export async function signOutLocalAccount() {
   if (token) {
     const db = openDatabase();
     db.prepare("delete from local_sessions where token_hash = ?").run(tokenHash(token));
-    db.close();
+    // handle is shared for the process lifetime; see openDatabase
   }
   const cookieStore = await cookies();
   cookieStore.delete(LOCAL_SESSION_COOKIE);

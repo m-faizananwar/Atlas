@@ -18,9 +18,13 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import type { WorkspaceData } from "@/lib/workspace";
+import type { RepoRelease } from "@/lib/github/releases";
 import { cn } from "@/lib/utils";
 import { WorkspaceShell } from "@/components/workspace/workspace-shell";
 import { WorkspaceSettingsForm } from "@/components/workspace/workspace-forms";
+
+/** A release plus the repository it came from, since the page spans several. */
+type WorkspaceRelease = RepoRelease & { fullName: string };
 
 function formatRelative(timestamp: number) {
   const minutes = Math.max(1, Math.round((Date.now() - timestamp) / 60_000));
@@ -29,26 +33,165 @@ function formatRelative(timestamp: number) {
   return `${hours}h ago`;
 }
 
-export function DeploymentsPage({ data }: { data: WorkspaceData }) {
-  const highRisk = data.deployments.filter((deployment) => deployment.risk >= 60).length;
+const RELEASE_STATE: Record<
+  WorkspaceRelease["state"],
+  { label: string; dot: string; text: string }
+> = {
+  published: { label: "Published", dot: "bg-ok", text: "text-ok" },
+  prerelease: { label: "Prerelease", dot: "bg-warn", text: "text-warn" },
+  draft: { label: "Draft", dot: "bg-white/30", text: "text-white/45" },
+  tag: { label: "Tag", dot: "bg-primary/60", text: "text-primary" },
+};
+
+/**
+ * Release history read from the connected repositories.
+ *
+ * This page used to render an array that was empty on every code path. It now
+ * shows what the repository actually records — the tags and releases the team
+ * cut — because Atlas has no deployment pipeline of its own and inventing one
+ * would undermine the only thing the product asks to be trusted about.
+ *
+ * Two absences are deliberate and stated in the UI rather than hidden: a tag
+ * is not proof of a production deploy, and no risk score exists until Release
+ * Commander has analysed that ref.
+ */
+export function DeploymentsPage({
+  data,
+  releases,
+  unreachable,
+  hasRepositories,
+}: {
+  data: WorkspaceData;
+  releases: WorkspaceRelease[];
+  unreachable: boolean;
+  hasRepositories: boolean;
+}) {
+  const analysed = releases.filter((release) => release.risk !== null).length;
   return (
-    <WorkspaceShell data={data} active="deployments" eyebrow="deployments" title="Release supervision" description="Every release carries its risk context, commit evidence, and a direct path into the live control room.">
+    <WorkspaceShell
+      data={data}
+      active="deployments"
+      eyebrow="deployments"
+      title="Release supervision"
+      description="Releases and tags read directly from the repositories you connected. Atlas observes them; it does not cut, promote, or roll back a release."
+    >
       <section className="mt-8 grid gap-3 sm:grid-cols-3">
-        <Stat label="Tracked releases" value={String(data.deployments.length)} tone="text-white" />
-        <Stat label="High-risk" value={String(highRisk)} tone="text-warn" />
+        <Stat label="Releases found" value={String(releases.length)} tone="text-white" />
+        <Stat
+          label="Risk-analysed"
+          value={`${analysed}/${releases.length || 0}`}
+          tone={analysed > 0 ? "text-primary" : "text-white/40"}
+        />
         <Stat label="Approval policy" value="Locked" tone="text-primary" />
       </section>
+
       <section className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-[#101414]">
-        <div className="grid grid-cols-[1fr_auto] items-center border-b border-white/8 px-5 py-4"><div><p className="font-mono text-[9px] tracking-wider text-white/30 uppercase">Release ledger</p><h2 className="font-display mt-1 text-lg font-semibold">Deployment history</h2></div><Activity className="size-4 text-primary" /></div>
-        {data.deployments.map((deployment) => (
-          <div key={deployment.id} className="grid gap-4 border-b border-white/7 px-5 py-5 last:border-0 md:grid-cols-[1fr_120px_120px_130px] md:items-center">
-            <div><div className="flex items-center gap-2"><span className={cn("size-1.5 rounded-full", deployment.status === "healthy" ? "bg-ok" : "bg-warn")} /><p className="text-sm font-medium text-white/80">{deployment.version}</p></div><p className="mt-2 font-mono text-[9px] text-white/28">commit {deployment.commitSha} · {formatRelative(deployment.createdAt)}</p></div>
-            <div><p className="font-mono text-[8px] text-white/25 uppercase">Status</p><p className="mt-1 text-xs capitalize text-white/60">{deployment.status}</p></div>
-            <div><p className="font-mono text-[8px] text-white/25 uppercase">Risk score</p><p className={cn("mt-1 text-xs font-semibold", deployment.risk >= 60 ? "text-warn" : "text-ok")}>{deployment.risk}/100</p></div>
-            <Link href="/app/control-room" className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-xs text-white/60 transition-colors hover:bg-white/[0.07] hover:text-white">Supervise <ArrowUpRight className="size-3.5" /></Link>
+        <div className="grid grid-cols-[1fr_auto] items-center border-b border-white/8 px-5 py-4">
+          <div>
+            <p className="font-mono text-[9px] tracking-wider text-white/30 uppercase">
+              From GitHub
+            </p>
+            <h2 className="font-display mt-1 text-lg font-semibold">Release history</h2>
           </div>
-        ))}
+          <Activity className="text-primary size-4" />
+        </div>
+
+        {releases.length === 0 ? (
+          <div className="px-5 py-10 text-center">
+            <p className="text-sm text-white/55">
+              {!hasRepositories
+                ? "No repository connected yet."
+                : unreachable
+                  ? "Could not reach GitHub for the connected repositories."
+                  : "No releases or tags found in the connected repositories."}
+            </p>
+            <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-white/35">
+              {!hasRepositories
+                ? "Atlas reads release history from the repositories you authorise, and only those."
+                : unreachable
+                  ? "This is usually a revoked installation or a rate limit. Nothing is cached, so the page will recover on its own once access returns."
+                  : "Atlas lists what the repository records. A repository that has never been tagged has no release history to show."}
+            </p>
+            {!hasRepositories && (
+              <Link
+                href="/app/repositories"
+                className="mt-5 inline-flex h-9 items-center gap-2 rounded-lg bg-white px-3.5 text-xs font-semibold text-black transition-all hover:-translate-y-0.5 hover:bg-white/90"
+              >
+                Connect a repository <ArrowUpRight className="size-3.5" />
+              </Link>
+            )}
+          </div>
+        ) : (
+          releases.map((release) => {
+            const state = RELEASE_STATE[release.state];
+            return (
+              <div
+                key={release.id}
+                className="grid gap-4 border-b border-white/7 px-5 py-5 last:border-0 md:grid-cols-[1fr_110px_120px_120px] md:items-center"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className={cn("size-1.5 shrink-0 rounded-full", state.dot)} />
+                    <p className="truncate text-sm font-medium text-white/80">{release.name}</p>
+                  </div>
+                  <p className="mt-2 truncate font-mono text-[9px] text-white/28">
+                    {release.fullName}
+                    {release.commitSha && ` · ${release.commitSha}`}
+                    {release.publishedAt && ` · ${formatRelative(release.publishedAt)}`}
+                    {release.author && ` · ${release.author}`}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="font-mono text-[8px] text-white/25 uppercase">State</p>
+                  <p className={cn("mt-1 text-xs", state.text)}>{state.label}</p>
+                </div>
+
+                {/* Absent, not zero. A tag carries nothing risk could be
+                    derived from, and a fabricated number here would be the
+                    one lie that discredits the proof gate. */}
+                <div>
+                  <p className="font-mono text-[8px] text-white/25 uppercase">Risk</p>
+                  <p
+                    className={cn(
+                      "mt-1 text-xs font-semibold",
+                      release.risk === null
+                        ? "text-white/30"
+                        : release.risk >= 60
+                          ? "text-warn"
+                          : "text-ok",
+                    )}
+                    title={
+                      release.risk === null
+                        ? "Not analysed. Run Release Commander against this ref to produce a score."
+                        : undefined
+                    }
+                  >
+                    {release.risk === null ? "Not analysed" : `${release.risk}/100`}
+                  </p>
+                </div>
+
+                <a
+                  href={release.htmlUrl}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-xs text-white/60 transition-colors hover:bg-white/[0.07] hover:text-white"
+                >
+                  View <ExternalLink className="size-3.5" />
+                </a>
+              </div>
+            );
+          })
+        )}
       </section>
+
+      {releases.length > 0 && (
+        <p className="mt-4 text-[11px] leading-relaxed text-white/30">
+          A tag records that a version was cut, not that it reached production.
+          Atlas reports what the repository knows and does not infer deployment
+          state it cannot observe.
+        </p>
+      )}
     </WorkspaceShell>
   );
 }

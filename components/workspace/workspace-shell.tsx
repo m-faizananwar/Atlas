@@ -19,7 +19,7 @@ import { WorkspaceSwitcher } from "@/components/workspace/workspace-switcher";
 
 export type WorkspaceSection = "overview" | "deployments" | "incidents" | "repositories" | "memory" | "settings";
 
-const nav: Array<{ id: WorkspaceSection; name: string; href: Route; icon: typeof LayoutDashboard }> = [
+export const nav: Array<{ id: WorkspaceSection; name: string; href: Route; icon: typeof LayoutDashboard }> = [
   { id: "overview", name: "Overview", href: "/app", icon: LayoutDashboard },
   { id: "deployments", name: "Deployments", href: "/app/deployments", icon: Boxes },
   { id: "incidents", name: "Incidents", href: "/app/incidents", icon: TriangleAlert },
@@ -62,6 +62,7 @@ export function WorkspaceShell({
               <Link
                 key={item.id}
                 href={item.href}
+                prefetch
                 aria-current={active === item.id ? "page" : undefined}
                 // Staggered so the rail resolves top-to-bottom instead of
                 // appearing all at once; the delay is per-index and tiny.
@@ -99,6 +100,7 @@ export function WorkspaceShell({
             <p className="px-3 pt-7 pb-2 font-mono text-[9px] tracking-[0.17em] text-white/25 uppercase">Manage</p>
             <Link
               href="/app/settings"
+              prefetch
               aria-current={active === "settings" ? "page" : undefined}
               className={cn(
                 "group relative flex h-9 items-center gap-3 rounded-lg px-3 text-xs transition-all duration-200",
@@ -137,7 +139,7 @@ export function WorkspaceShell({
             <WorkspaceSwitcher currentId={data.workspace.id} workspaces={data.workspaces} />
           </div>
           <div className="mb-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
-            {nav.map((item) => <Link key={item.id} href={item.href} className={cn("shrink-0 rounded-full border px-3 py-1.5 text-[10px]", active === item.id ? "border-primary/35 bg-primary/10 text-primary" : "border-white/10 text-white/40")}>{item.name}</Link>)}
+            {nav.map((item) => <Link key={item.id} href={item.href} prefetch className={cn("shrink-0 rounded-full border px-3 py-1.5 text-[10px]", active === item.id ? "border-primary/35 bg-primary/10 text-primary" : "border-white/10 text-white/40")}>{item.name}</Link>)}
           </div>
           <header className="flex flex-wrap items-start justify-between gap-4 border-b border-white/8 pb-6">
             <div>
