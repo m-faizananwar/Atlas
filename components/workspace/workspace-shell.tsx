@@ -58,15 +58,70 @@ export function WorkspaceShell({
           </div>
           <nav className="mt-5 flex-1 space-y-1 px-3">
             <p className="px-3 pb-2 font-mono text-[9px] tracking-[0.17em] text-white/25 uppercase">Workspace</p>
-            {nav.map((item) => (
-              <Link key={item.id} href={item.href} className={cn("flex h-9 items-center gap-3 rounded-lg px-3 text-xs transition-colors", active === item.id ? "bg-primary/[0.09] text-primary shadow-[inset_2px_0_0_rgba(145,234,210,0.75)]" : "text-white/42 hover:bg-white/[0.035] hover:text-white/75")}>
-                <item.icon className="size-4" strokeWidth={1.7} />
+            {nav.map((item, index) => (
+              <Link
+                key={item.id}
+                href={item.href}
+                aria-current={active === item.id ? "page" : undefined}
+                // Staggered so the rail resolves top-to-bottom instead of
+                // appearing all at once; the delay is per-index and tiny.
+                style={{ animationDelay: `${index * 28}ms` }}
+                className={cn(
+                  "group animate-rise relative flex h-9 items-center gap-3 rounded-lg px-3 text-xs transition-all duration-200",
+                  active === item.id
+                    ? "bg-primary/[0.10] text-primary font-medium"
+                    : "text-white/42 hover:translate-x-0.5 hover:bg-white/[0.045] hover:text-white/85",
+                )}
+              >
+                {/* The active marker is its own element so it can animate in
+                    rather than being an inset shadow that pops. */}
+                <span
+                  className={cn(
+                    "bg-primary absolute top-1/2 left-0 h-4 w-[2px] -translate-y-1/2 rounded-r transition-all duration-200",
+                    active === item.id ? "opacity-100" : "h-0 opacity-0",
+                  )}
+                />
+                <item.icon
+                  className={cn(
+                    "size-4 shrink-0 transition-all duration-200",
+                    active === item.id ? "text-primary" : "text-white/35 group-hover:text-white/70",
+                  )}
+                  strokeWidth={1.7}
+                />
                 {item.name}
-                {item.id === "incidents" && data.incidents.length > 0 && <span className="ml-auto rounded-full bg-fail/10 px-1.5 py-0.5 font-mono text-[8px] text-fail">{data.incidents.length}</span>}
+                {item.id === "incidents" && data.incidents.length > 0 && (
+                  <span className="bg-fail/12 text-fail ml-auto rounded-full px-1.5 py-0.5 font-mono text-[8px]">
+                    {data.incidents.length}
+                  </span>
+                )}
               </Link>
             ))}
             <p className="px-3 pt-7 pb-2 font-mono text-[9px] tracking-[0.17em] text-white/25 uppercase">Manage</p>
-            <Link href="/app/settings" className={cn("flex h-9 items-center gap-3 rounded-lg px-3 text-xs transition-colors", active === "settings" ? "bg-primary/[0.09] text-primary shadow-[inset_2px_0_0_rgba(145,234,210,0.75)]" : "text-white/42 hover:bg-white/[0.035] hover:text-white/75")}><Settings className="size-4" /> Settings</Link>
+            <Link
+              href="/app/settings"
+              aria-current={active === "settings" ? "page" : undefined}
+              className={cn(
+                "group relative flex h-9 items-center gap-3 rounded-lg px-3 text-xs transition-all duration-200",
+                active === "settings"
+                  ? "bg-primary/[0.10] text-primary font-medium"
+                  : "text-white/42 hover:translate-x-0.5 hover:bg-white/[0.045] hover:text-white/85",
+              )}
+            >
+              <span
+                className={cn(
+                  "bg-primary absolute top-1/2 left-0 h-4 w-[2px] -translate-y-1/2 rounded-r transition-all duration-200",
+                  active === "settings" ? "opacity-100" : "h-0 opacity-0",
+                )}
+              />
+              <Settings
+                className={cn(
+                  "size-4 shrink-0 transition-all duration-200",
+                  active === "settings" ? "text-primary" : "text-white/35 group-hover:text-white/70",
+                )}
+                strokeWidth={1.7}
+              />
+              Settings
+            </Link>
           </nav>
           <div className="border-t border-white/8 p-3">
             <div className="flex items-center gap-2.5 rounded-xl px-2 py-2">
@@ -77,7 +132,10 @@ export function WorkspaceShell({
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 px-5 py-6 sm:px-8 lg:px-10 lg:py-8 xl:px-14">
+        <main className="min-w-0 flex-1 px-5 py-6 sm:px-8 lg:px-10 lg:py-8 xl:px-14 stagger-children">
+          <div className="mb-4 lg:hidden">
+            <WorkspaceSwitcher currentId={data.workspace.id} workspaces={data.workspaces} />
+          </div>
           <div className="mb-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
             {nav.map((item) => <Link key={item.id} href={item.href} className={cn("shrink-0 rounded-full border px-3 py-1.5 text-[10px]", active === item.id ? "border-primary/35 bg-primary/10 text-primary" : "border-white/10 text-white/40")}>{item.name}</Link>)}
           </div>
