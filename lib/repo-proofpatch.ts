@@ -7,7 +7,15 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { Codex, type ThreadEvent } from "@openai/codex-sdk";
 import { emit } from "@/lib/bus";
-import { ALL_TEST_COMMANDS, isTestPath, stackForCommand, type Stack } from "@/lib/stacks";
+import {
+  ALL_TEST_COMMANDS,
+  CUSTOM_IMAGES,
+  CUSTOM_STACK,
+  isSafeCustomCommand,
+  isTestPath,
+  stackForCommand,
+  type Stack,
+} from "@/lib/stacks";
 import { createInstallationToken, createPullRequest, revokeInstallationToken } from "@/lib/github/app";
 import {
   GIT_ASKPASS_SCRIPT,
@@ -56,14 +64,35 @@ export type RepoProofResult = {
   pullRequestUrl?: string;
 };
 
-function assertAllowedCommand(command: string) {
+/**
+ * Resolve a command to the stack that will run it.
+ *
+ * A known command maps to its stack. Anything else runs as a custom stack in a
+ * curated image — the container, not this function, is the security boundary
+ * (see lib/stacks.ts), so the only checks here are that the command cannot
+ * chain a second one and that the image is one we offer.
+ */
+function resolveRun(command: string, imageId?: string): { command: string; stack: Stack } {
   const normalized = command.trim().replace(/\s+/g, " ");
-  if (!ALLOWED_TEST_COMMANDS.has(normalized)) {
+
+  const known = stackForCommand(normalized);
+  if (known) return { command: normalized, stack: known };
+
+  if (!isSafeCustomCommand(normalized)) {
     throw new Error(
-      `Test command not allowed: "${normalized}". Allowed: ${[...ALLOWED_TEST_COMMANDS].join(", ")}`,
+      `Rejected command "${normalized}": custom commands must be a single command with no shell chaining.`,
     );
   }
-  return normalized;
+
+  const selected = CUSTOM_IMAGES.find((entry) => entry.id === imageId);
+  if (imageId && !selected) {
+    throw new Error(`Unknown runner image "${imageId}".`);
+  }
+
+  return {
+    command: normalized,
+    stack: { ...CUSTOM_STACK, image: selected?.image ?? CUSTOM_STACK.image },
+  };
 }
 
 function safeProcessEnv(home: string) {
@@ -161,6 +190,8 @@ async function exists(file: string) {
 
 /** Confirm the checkout really is the stack the chosen command belongs to. */
 async function assertStackPresent(cwd: string, stack: Stack) {
+  // A custom stack declares no markers: the operator chose the command.
+  if (stack.detect.length === 0) return;
   for (const marker of stack.detect) {
     if (marker.includes("*")) {
       // Cheap glob: only used for patterns like "*.gemspec".
@@ -209,12 +240,12 @@ export async function proofPatchRepository(input: {
   fullName: string;
   defaultBranch: string;
   testCommand: string;
+  /** Curated runner image id; only consulted for custom (unrecognised) commands. */
+  runnerImageId?: string;
   openPullRequest?: boolean;
 }): Promise<RepoProofResult> {
   const { runId } = input;
-  const testCommand = assertAllowedCommand(input.testCommand);
-  const stack = stackForCommand(testCommand);
-  if (!stack) throw new Error(`No supported stack owns the command "${testCommand}".`);
+  const { command: testCommand, stack } = resolveRun(input.testCommand, input.runnerImageId);
   const sandbox = await mkdtemp(path.join(tmpdir(), "atlas-repo-"));
   const codexHome = await mkdtemp(path.join(tmpdir(), "atlas-codex-"));
   const containerName = runnerName(runId);

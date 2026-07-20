@@ -39,6 +39,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as {
     fullName?: string;
     testCommand?: string;
+    runnerImageId?: string;
     openPullRequest?: boolean;
   } | null;
 
@@ -78,6 +79,7 @@ export async function POST(request: Request) {
         fullName: connected.fullName,
         defaultBranch: connected.defaultBranch || "main",
         testCommand: body.testCommand!,
+        runnerImageId: body.runnerImageId,
         openPullRequest: body.openPullRequest === true,
       });
       emit(runId, "patch.ready", {

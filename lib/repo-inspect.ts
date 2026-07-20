@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createInstallationToken, getRepositoryFile, revokeInstallationToken } from "@/lib/github/app";
-import { STACKS, type Stack, type StackId } from "@/lib/stacks";
+import { CUSTOM_IMAGES, STACKS, type Stack, type StackId } from "@/lib/stacks";
 
 /**
  * Inspect a connected repository well enough to tell the operator, *before*
@@ -21,6 +21,10 @@ export type RepoInspection = {
   /** Commands valid for the detected stack (all of them if undetected). */
   availableCommands: string[];
   hasLockfile: boolean;
+  /** Runner images offered when the operator supplies their own command. */
+  customImages: { id: string; label: string; image: string }[];
+  /** True when this repository must (or may) run with a custom command. */
+  supportsCustom: boolean;
   /** Non-empty means ProofPatch will refuse this repository. */
   blockers: string[];
   notes: string[];
@@ -65,6 +69,8 @@ export async function inspectRepository(input: {
     declaredTestScript: null,
     suggestedCommand: null,
     availableCommands: [],
+    customImages: CUSTOM_IMAGES,
+    supportsCustom: true,
     hasLockfile: false,
     blockers,
     notes,
@@ -75,11 +81,25 @@ export async function inspectRepository(input: {
 
     const detected = await detectStack(token, input.fullName);
     if (!detected) {
-      return unsupported([
-        `No supported project file at the repository root. Atlas looks for: ${STACKS.map(
-          (s) => `${s.label} (${s.detect[0]})`,
-        ).join(", ")}.`,
-      ]);
+      // Not a blocker any more: an unrecognised project can still run as a
+      // custom stack, in the same container, with an operator-chosen command.
+      notes.push(
+        `No known project file found. Atlas checked for ${STACKS.length} stacks; ` +
+          "you can still run this repository by supplying its test command below.",
+      );
+      return {
+        fullName: input.fullName,
+        stackId: null,
+        stackLabel: null,
+        declaredTestScript: null,
+        suggestedCommand: null,
+        availableCommands: [],
+        customImages: CUSTOM_IMAGES,
+        supportsCustom: true,
+        hasLockfile: false,
+        blockers: [],
+        notes,
+      };
     }
 
     const { stack, marker } = detected;
@@ -123,6 +143,8 @@ export async function inspectRepository(input: {
       declaredTestScript,
       suggestedCommand,
       availableCommands: stack.testCommands,
+      customImages: CUSTOM_IMAGES,
+      supportsCustom: true,
       hasLockfile,
       blockers,
       notes,
