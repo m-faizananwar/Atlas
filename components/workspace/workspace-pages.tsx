@@ -255,11 +255,18 @@ export function IncidentsPage({ data }: { data: WorkspaceData }) {
           <div className="rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center">
             <TriangleAlert className="mx-auto size-5 text-white/20" />
             <p className="mt-4 text-sm text-white/55">No incidents recorded.</p>
+            {/* This previously read "Atlas records an incident when a
+                supervised run detects one" — which is not true. Nothing writes
+                to local_incidents; the control-room run is scoped to a run ID
+                and held in memory, and is never persisted to a workspace.
+                Promising a future row that will never arrive is the same
+                failure as showing a fabricated one. */}
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-white/35">
-              Atlas records an incident when a supervised run detects one. It
-              does not ingest production telemetry, so nothing appears here
-              until a run has happened. The control room demonstrates the full
-              investigation on Atlas&apos;s seeded scenario.
+              Atlas does not ingest production telemetry, and control-room runs
+              are held in memory for the length of the run rather than written
+              here. Persisting an investigation to a workspace is not built yet,
+              so this page stays empty. The full investigation — evidence,
+              cause, proof gate, recovery — runs end to end in the control room.
             </p>
             <Link
               href="/app/control-room"
@@ -343,10 +350,16 @@ export function MemoryPage({ data }: { data: WorkspaceData }) {
             <div className="rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center">
               <BrainCircuit className="mx-auto size-5 text-white/20" />
               <p className="mt-4 text-sm text-white/55">Nothing learned yet.</p>
+              {/* Same correction as incidents: nothing writes to
+                  local_memories. The retrieval policy beside this column is a
+                  real design, but no run has ever produced a row for it to
+                  apply to, and saying otherwise implied a write path that does
+                  not exist. */}
               <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-white/35">
-                Atlas writes a memory when an incident is recovered through the
-                proof gate — the pattern, its evidence, and what resolved it.
-                None have been recorded in this workspace.
+                Recovered incidents are meant to become retrievable patterns.
+                Persisting them to a workspace is not built yet, so this page
+                stays empty — the retrieval policy beside it describes the
+                intended design, not a system with results to return.
               </p>
             </div>
           )}
