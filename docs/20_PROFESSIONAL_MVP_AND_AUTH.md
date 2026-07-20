@@ -1,6 +1,6 @@
 # Atlas — Professional MVP, Authentication, and Workspaces
 
-**Status:** private workspace access is enforced in middleware and protected server pages. Persistent SQLite signup/sign-in makes the full product usable locally without external credentials. Remote Supabase signup remains pending credential rotation and migration application.
+**Status:** private workspace access is enforced in middleware and protected server pages. Persistent SQLite signup/sign-in works locally without external credentials. Hosted Supabase accounts and repository-first workspace isolation are implemented; the remote project must have every migration applied before acceptance testing.
 
 ## 1. Product decision
 
@@ -24,17 +24,20 @@ The guest path is not the final product and the authenticated path is not allowe
 - Email/password sign-in.
 - Password-reset email and authenticated password update.
 - Sign-out and server-side route protection.
-- Zero-setup local identity when Supabase is not configured: passwords are scrypt-hashed, sessions are token-hashed and HttpOnly, and account/workspace data persists in an ignored SQLite database.
+- Zero-setup local identity when Supabase is not configured: passwords are scrypt-hashed, sessions are token-hashed and HttpOnly, and account/repository-workspace data persists in an ignored SQLite database.
 - Fail-closed behavior in every provider mode: private routes redirect to sign-in when no valid server-side session exists.
 
 ### Workspace lifecycle
 
-When Supabase creates an `auth.users` row, a database trigger provisions:
+When Supabase creates an `auth.users` row, the database trigger creates or updates only the user's profile. A new account has zero workspaces, projects, deployments, incidents, and memories.
 
-1. The user's profile.
-2. A personal workspace with the user as owner.
-3. An owner membership.
-4. A starter synthetic `checkout-service` project for the judge scenario.
+Atlas provisions product state only after the GitHub App flow proves that the signed-in user can access an installation:
+
+1. Each selected GitHub repository receives one stable workspace.
+2. The user receives an owner membership in that workspace.
+3. Atlas creates one non-synthetic project pointing to the verified repository.
+4. Selecting several repositories creates several independently switchable workspaces.
+5. Repository removal or App uninstall disables synchronization while preserving the workspace's historical evidence.
 
 The protected `/app` surface reads this metadata through the active provider, shows account identity and project state, and opens `/app/control-room`. Without a valid user it redirects to `/login`. The only public operational surface is `/demo`, which has isolated run state and no workspace membership or durable account data.
 
@@ -73,7 +76,7 @@ Implementation follows Supabase's official Next.js SSR pattern using `@supabase/
 
 ### Local MVP mode
 
-No Supabase or OpenAI key is required to evaluate the professional product shell. With Supabase variables absent, creating an account provisions a persistent SQLite user, personal workspace, starter project, release ledger, incident, and Engineering Memory record. The database is stored under `.atlas/`, which is ignored by Git.
+No Supabase or OpenAI key is required to evaluate account creation or the public replay. With Supabase variables absent, creating an account provisions only a persistent SQLite user and session. The account remains on repository onboarding until a verified GitHub App installation creates repository workspaces. No starter project, release ledger, incident, or Engineering Memory is invented. The database is stored under `.atlas/`, which is ignored by Git.
 
 Local mode is a real server-validated identity path, not a preview cookie or direct-workspace bypass. It is intended for local development and judge cloning; Supabase remains the hosted multi-user provider.
 
@@ -109,12 +112,16 @@ After rotation, apply files in this order using the Supabase SQL Editor or migra
 1. `supabase/migrations/202607190001_atlas_memory.sql`
 2. `supabase/migrations/202607190002_auth_workspaces.sql`
 3. `supabase/migrations/202607190003_github_app.sql`
-4. `supabase/migrations/202607200004_function_privileges.sql`
+4. `supabase/migrations/202607200001_persistence_hardening.sql`
+5. `supabase/migrations/202607200004_function_privileges.sql`
+6. `supabase/migrations/202607200006_repository_first_workspaces.sql`
 
 Then verify:
 
 - RLS is enabled on every public Atlas table.
-- A newly confirmed account receives one profile, one workspace, one owner membership, and one starter project.
+- A newly confirmed account receives one profile and zero workspaces.
+- A verified repository attachment creates exactly one non-synthetic project workspace.
+- The active-workspace endpoint rejects IDs outside the signed-in user's memberships.
 - An authenticated user cannot read another workspace.
 - The anonymous role has no privileged write policy.
 
@@ -136,7 +143,8 @@ Use the official [redirect URL guide](https://supabase.com/docs/guides/auth/redi
 ### Without Supabase
 
 - [x] `/demo` opens and completes the full replay without authentication.
-- [x] Local signup creates a persistent account, workspace, membership, and starter project.
+- [x] Local signup creates a persistent account and zero workspaces.
+- [x] A verified GitHub attachment creates one workspace per selected repository.
 - [x] Local sign-in creates a server-validated HttpOnly session.
 - [x] Signed-out `/app` and `/app/control-room` access redirects to `/login`.
 - [x] Sign-out invalidates the server-side session.
@@ -149,7 +157,9 @@ Use the official [redirect URL guide](https://supabase.com/docs/guides/auth/redi
 
 - [ ] Signup with a fresh email validates fields and sends confirmation when enabled.
 - [ ] Confirmation callback creates a cookie session and lands on `/app`.
-- [ ] The trigger creates the profile, personal workspace, owner membership, and starter project.
+- [ ] The trigger creates the profile and no fabricated workspace or project.
+- [ ] Verified GitHub attachment creates one workspace and real project per repository.
+- [ ] The sidebar switches only among the signed-in user's repository workspaces.
 - [ ] Sign-in with the confirmed account opens `/app`.
 - [ ] Signed-out access to `/app` and `/app/control-room` redirects to `/login` and preserves the safe destination.
 - [ ] Password recovery returns to `/update-password` and the new password works.
@@ -174,7 +184,7 @@ Use the official [redirect URL guide](https://supabase.com/docs/guides/auth/redi
 - A service-role key in the browser.
 - Making Supabase availability a dependency of the no-login judge demo.
 
-Those features add operational risk without improving the three-minute proof. The professional MVP is account → workspace → project → protected control room, backed by a deterministic judge path.
+Those features add operational risk without improving the three-minute proof. The professional MVP is account → verified repository → isolated workspace → protected control room, backed by a deterministic judge path.
 
 ## 7. Final judge presentation
 
@@ -186,4 +196,4 @@ Recommended line:
 
 ## 8. Current readiness statement
 
-As of 2026-07-20, persistent local authentication, Supabase auth routes and SSR clients, fail-closed middleware, all protected workspace pages, persistent repository/settings actions, the RLS migrations, and the public judge sandbox are implemented. A disposable local production test proved account creation, automatic workspace data, all protected routes, sign-out, and immediate relock. Supabase Auth and the configured browser key respond, but `npm run test:supabase-schema` correctly returns `PGRST205` for every Atlas table: remote migrations remain unapplied. Do not claim hosted workspace or RLS verification until all four migrations, `test:supabase-schema`, and `test:supabase-auth` pass.
+As of 2026-07-20, persistent local authentication, Supabase auth routes and SSR clients, fail-closed middleware, protected workspace pages, verified GitHub App provisioning, per-repository workspaces, membership-validated switching, RLS migrations, and the public judge sandbox are implemented. Migration `202607200006_repository_first_workspaces.sql` removes only untouched legacy starter workspaces and changes signup to profile-only provisioning. Do not claim the repository-first hosted flow is remotely verified until all six migrations, `test:supabase-schema`, and the updated `test:supabase-auth` pass.

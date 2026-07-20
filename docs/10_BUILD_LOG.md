@@ -194,7 +194,20 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 
 ## Day 3 — Tue Jul 21 AM (patch loop + polish)
 
-- _(fill in)_
+### Repository-first workspace lifecycle
+
+**Built with Codex**
+- Removed account-time workspace and starter-project provisioning from both SQLite and Supabase signup paths.
+- Added a dedicated zero-workspace onboarding screen; no private dashboard renders until a repository has been authorized.
+- Provisioned one stable workspace and non-synthetic project per verified GitHub repository, including repositories later added through signed webhooks.
+- Added a responsive repository-workspace dropdown backed by a same-origin endpoint, membership validation, and an HttpOnly active-workspace cookie.
+- Added an exact-match migration that removes only untouched legacy starter workspaces while preserving real repositories and historical workspaces.
+- Updated the two-account Supabase verifier to assert zero workspaces at signup, repository-time provisioning, owner access, and cross-workspace RLS isolation.
+
+**Verified**
+- Repository naming and stable-slug unit tests pass.
+- ESLint and source-only TypeScript validation pass after the concurrent UI reconciliation.
+- Remote acceptance remains pending application of migration `202607200006_repository_first_workspaces.sql` and the updated Supabase schema/auth verifiers.
 
 ## Submission day — Tue Jul 21 PT
 

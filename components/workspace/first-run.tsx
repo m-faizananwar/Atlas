@@ -16,8 +16,8 @@ import { Term } from "@/components/ui/term";
 export function FirstRun({ hasRepositories }: { hasRepositories: boolean }) {
   const steps = [
     {
-      title: "Create your workspace",
-      body: "Done — you are in it.",
+      title: "Repository workspace created",
+      body: "Done when GitHub access was verified. Atlas never creates a workspace from signup alone.",
       done: true,
     },
     {
