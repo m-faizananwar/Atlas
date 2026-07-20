@@ -161,8 +161,10 @@ export function WorkspaceShell({
                   a secondary control that says what it is. */}
               {(data.githubRepositories?.length ?? 0) > 0 ? (
                 <>
+                  {/* The sandbox opens as its own standalone page, not as a
+                      workspace tab wearing mismatched chrome. */}
                   <Link
-                    href="/app/control-room"
+                    href="/demo"
                     className="hidden h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-xs font-medium text-white/55 transition-all hover:-translate-y-0.5 hover:bg-white/[0.07] hover:text-white sm:inline-flex"
                   >
                     <FlaskConical className="size-3.5" /> Sandbox demo

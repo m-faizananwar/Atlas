@@ -6,7 +6,6 @@ import { ArrowUpRight, FlaskConical, Building2 } from "lucide-react";
  * room, and without this it is not obvious which one you are looking at:
  *
  *   /demo               → public evaluation sandbox, no account
- *   /app/control-room   → the same loop inside a signed-in workspace
  *
  * Every control room states which it is and how to reach the other.
  */
