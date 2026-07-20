@@ -20,7 +20,9 @@ export type EventKind =
   | "scenario.recovered"
   | "postmortem.ready"
   | "analysis.progress"
-  | "analysis.ready";
+  | "analysis.ready"
+  | "infra.progress"
+  | "infra.ready";
 
 export type AtlasEvent = {
   id: string;
