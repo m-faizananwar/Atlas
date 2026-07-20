@@ -40,6 +40,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as {
     fullName?: string;
     testCommand?: string;
+    branch?: string;
     runnerImageId?: string;
     agenticSetup?: boolean;
     openPullRequest?: boolean;
@@ -50,6 +51,14 @@ export async function POST(request: Request) {
       { ok: false, error: "fullName and testCommand are required." },
       { status: 400 },
     );
+  }
+
+  // A branch is a git ref that becomes a shell argument to `git clone` and a
+  // JSON field to the GitHub API. Constrain it to the characters a ref can
+  // legally contain so it can never carry an option or an injection.
+  const branch = body.branch?.trim();
+  if (branch && !/^[A-Za-z0-9._/-]{1,255}$/.test(branch)) {
+    return Response.json({ ok: false, error: "Invalid branch name." }, { status: 400 });
   }
 
   // The repository must be one this workspace actually connected — never an
@@ -80,6 +89,7 @@ export async function POST(request: Request) {
         installationId: connected.installationId,
         fullName: connected.fullName,
         defaultBranch: connected.defaultBranch || "main",
+        targetBranch: branch || connected.defaultBranch || "main",
         testCommand: body.testCommand!,
         runnerImageId: body.runnerImageId,
         agenticSetup: body.agenticSetup === true,

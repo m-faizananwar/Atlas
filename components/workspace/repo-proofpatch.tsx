@@ -46,6 +46,7 @@ export function RepoProofPatch({
 }) {
   const usable = repositories.filter((r) => !r.archived);
   const [repo, setRepo] = useState(usable[0]?.fullName ?? "");
+  const [branch, setBranch] = useState(usable[0]?.defaultBranch ?? "");
   const [testCommand, setTestCommand] = useState("npm test");
   const [openPr, setOpenPr] = useState(false);
   const [runId, setRunId] = useState<string | null>(null);
@@ -158,6 +159,7 @@ export function RepoProofPatch({
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         fullName: repo,
+        branch: branch.trim() || undefined,
         testCommand: usingCustom ? customCommand : testCommand,
         runnerImageId: usingCustom ? customImageId : undefined,
         agenticSetup,
@@ -263,7 +265,13 @@ export function RepoProofPatch({
           <Eyebrow className="mb-1.5">Repository</Eyebrow>
           <select
             value={repo}
-            onChange={(e) => setRepo(e.target.value)}
+            onChange={(e) => {
+              setRepo(e.target.value);
+              // Reset the branch to the newly-selected repo's default so it is
+              // never left pointing at a branch from a different repository.
+              const next = usable.find((r) => r.fullName === e.target.value);
+              if (next) setBranch(next.defaultBranch);
+            }}
             disabled={running}
             className="border-border bg-background h-9 w-full rounded-md border px-2 text-[13px]"
           >
@@ -274,6 +282,23 @@ export function RepoProofPatch({
               </option>
             ))}
           </select>
+        </label>
+        <label className="block">
+          <Eyebrow className="mb-1.5">Branch</Eyebrow>
+          <input
+            value={branch}
+            onChange={(e) => setBranch(e.target.value)}
+            disabled={running}
+            spellCheck={false}
+            placeholder="production"
+            className="border-border bg-background h-9 w-full rounded-md border px-2 font-mono text-[13px]"
+          />
+          {/* A failed deploy usually happened on a feature branch. ProofPatch
+              reproduces and fixes the failure on this branch, and PRs the fix
+              back into it — not into the default branch. */}
+          <span className="mt-1 block text-[10px] text-white/35">
+            The branch to reproduce, repair, and open the PR against.
+          </span>
         </label>
         {usingCustom ? (
           <label className="block">
