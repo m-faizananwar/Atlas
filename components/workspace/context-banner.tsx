@@ -45,7 +45,12 @@ export function ContextBanner({
         <span className="font-semibold">Workspace control room.</span>{" "}
         <span className="text-muted-foreground">
           {identityLabel ? `Signed in as ${identityLabel}. ` : ""}
-          Connected repositories and incident history persist here.
+          {/* Previously read "Connected repositories and incident history
+              persist here", which asserted the seeded scenario below was the
+              user's own data. Repositories do persist; the incident on this
+              screen is synthetic and always has been. */}
+          Repository connections and workspace settings persist here. The
+          incident below is Atlas&apos;s seeded scenario.
         </span>
       </p>
       <Link

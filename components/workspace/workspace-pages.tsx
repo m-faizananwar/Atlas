@@ -200,6 +200,28 @@ export function IncidentsPage({ data }: { data: WorkspaceData }) {
   return (
     <WorkspaceShell data={data} active="incidents" eyebrow="incidents" title="Incident intelligence" description="Evidence, causal findings, and remediation state stay connected to the release that produced them.">
       <section className="mt-8 grid gap-4">
+        {/* This page mapped an always-empty array with no fallback, so a
+            top-level nav item led to a header followed by nothing at all. It
+            read as broken rather than empty. Atlas records an incident when a
+            supervised run produces one, and it has never run here. */}
+        {data.incidents.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center">
+            <TriangleAlert className="mx-auto size-5 text-white/20" />
+            <p className="mt-4 text-sm text-white/55">No incidents recorded.</p>
+            <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-white/35">
+              Atlas records an incident when a supervised run detects one. It
+              does not ingest production telemetry, so nothing appears here
+              until a run has happened. The control room demonstrates the full
+              investigation on Atlas&apos;s seeded scenario.
+            </p>
+            <Link
+              href="/app/control-room"
+              className="mt-5 inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 text-xs font-medium text-white/70 transition-all hover:-translate-y-0.5 hover:bg-white/[0.07] hover:text-white"
+            >
+              <Radio className="size-3.5" /> Open the control room
+            </Link>
+          </div>
+        )}
         {data.incidents.map((incident) => (
           <article key={incident.id} className="overflow-hidden rounded-2xl border border-fail/15 bg-[#101414]">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/8 bg-fail/[0.025] px-6 py-5">
@@ -266,6 +288,21 @@ export function MemoryPage({ data }: { data: WorkspaceData }) {
     <WorkspaceShell data={data} active="memory" eyebrow="engineering memory" title="What Atlas remembers" description="Recovered incidents become compact, evidence-linked patterns that can be retrieved before the next similar release.">
       <section className="mt-8 grid gap-4 lg:grid-cols-[1fr_0.42fr]">
         <div className="space-y-4">
+          {/* Same defect as incidents: an always-empty map with no fallback,
+              beside a sidebar confidently listing retrieval thresholds. The
+              pairing implied a configured system returning zero results rather
+              than a feature that has never run. */}
+          {data.memories.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center">
+              <BrainCircuit className="mx-auto size-5 text-white/20" />
+              <p className="mt-4 text-sm text-white/55">Nothing learned yet.</p>
+              <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-white/35">
+                Atlas writes a memory when an incident is recovered through the
+                proof gate — the pattern, its evidence, and what resolved it.
+                None have been recorded in this workspace.
+              </p>
+            </div>
+          )}
           {data.memories.map((memory) => (
             <article key={memory.id} className="rounded-2xl border border-primary/12 bg-[#101414] p-6">
               <div className="flex items-start justify-between gap-4"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><BrainCircuit className="size-5" /></span><span className="font-mono text-[9px] text-white/25">{formatRelative(memory.createdAt)}</span></div>
@@ -274,7 +311,7 @@ export function MemoryPage({ data }: { data: WorkspaceData }) {
             </article>
           ))}
         </div>
-        <aside className="rounded-2xl border border-white/10 bg-[#101414] p-6"><Database className="size-5 text-warn" /><h2 className="font-display mt-4 text-lg font-semibold">Retrieval policy</h2><div className="mt-5 space-y-4"><Policy label="Evidence threshold" value="≥ 3 refs" /><Policy label="Confidence floor" value="≥ 75%" /><Policy label="Current library" value={`${data.memories.length} pattern`} /><Policy label="Storage" value={data.provider} /></div><p className="mt-6 text-[11px] leading-5 text-white/30">Memories support investigation; they never authorize a deployment or patch.</p></aside>
+        <aside className="rounded-2xl border border-white/10 bg-[#101414] p-6"><Database className="size-5 text-warn" /><h2 className="font-display mt-4 text-lg font-semibold">Retrieval policy</h2><div className="mt-5 space-y-4"><Policy label="Evidence threshold" value="≥ 3 refs" /><Policy label="Confidence floor" value="≥ 75%" /><Policy label="Current library" value={`${data.memories.length} ${data.memories.length === 1 ? "pattern" : "patterns"}`} /><Policy label="Storage" value={data.provider} /></div><p className="mt-6 text-[11px] leading-5 text-white/30">Memories support investigation; they never authorize a deployment or patch.</p></aside>
       </section>
     </WorkspaceShell>
   );
