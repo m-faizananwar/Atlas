@@ -75,7 +75,7 @@ export function DeploymentsPage({
   unreachable: boolean;
   hasRepositories: boolean;
 }) {
-  const analysed = releases.filter((release) => release.risk !== null).length;
+  const repositoryCount = data.githubRepositories?.length ?? 0;
   // Which question this page is answering depends entirely on what the
   // repository records. Deployments report whether something shipped; releases
   // and tags only report that a version was cut. Saying which is on screen is
@@ -112,10 +112,18 @@ export function DeploymentsPage({
         ) : (
           <>
             <Stat label="Releases found" value={String(releases.length)} tone="text-white" />
+            {/* This slot read "Risk-analysed 0/N". Nothing writes a risk score
+                to a release — it is null on every code path, and Release
+                Commander analyses a repository, not a ref — so the number could
+                never have moved off zero. A metric that cannot change is not a
+                metric; it just looks like one that is always failing.
+
+                Repository count is small, but it is genuinely computed and it
+                explains the number above it. */}
             <Stat
-              label="Risk-analysed"
-              value={`${analysed}/${releases.length || 0}`}
-              tone={analysed > 0 ? "text-primary" : "text-white/40"}
+              label="Repositories read"
+              value={String(repositoryCount)}
+              tone={repositoryCount ? "text-primary" : "text-white/40"}
             />
             <Stat label="Approval policy" value="Locked" tone="text-primary" />
           </>
@@ -191,27 +199,22 @@ export function DeploymentsPage({
                   <p className={cn("mt-1 text-xs", state.text)}>{state.label}</p>
                 </div>
 
-                {/* Absent, not zero. A tag carries nothing risk could be
-                    derived from, and a fabricated number here would be the
-                    one lie that discredits the proof gate. */}
+                {/* Absent, not zero. A tag or deployment carries nothing risk
+                    could be derived from, and a fabricated number here would
+                    be the one lie that discredits the proof gate.
+
+                    Release Commander does produce a real score, but it
+                    analyses a repository rather than a ref, and it costs a
+                    model call — so it stays an explicit action on
+                    /app/repositories rather than something this page triggers
+                    once per row on every render. */}
                 <div>
                   <p className="font-mono text-[8px] text-white/25 uppercase">Risk</p>
                   <p
-                    className={cn(
-                      "mt-1 text-xs font-semibold",
-                      release.risk === null
-                        ? "text-white/30"
-                        : release.risk >= 60
-                          ? "text-warn"
-                          : "text-ok",
-                    )}
-                    title={
-                      release.risk === null
-                        ? "Not analysed. Run Release Commander against this ref to produce a score."
-                        : undefined
-                    }
+                    className="mt-1 text-xs font-semibold text-white/30"
+                    title="Atlas does not score individual releases. Release Commander analyses a repository on request, under Repositories."
                   >
-                    {release.risk === null ? "Not analysed" : `${release.risk}/100`}
+                    Not scored
                   </p>
                 </div>
 
