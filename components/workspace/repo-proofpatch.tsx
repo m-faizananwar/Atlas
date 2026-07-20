@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { GitPullRequest, Play, ShieldCheck, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleDashed, GitPullRequest, Play, ShieldCheck, TriangleAlert } from "lucide-react";
 import type { AtlasEvent } from "@/lib/events";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -14,6 +14,15 @@ type Repo = {
   defaultBranch: string;
   private: boolean;
   archived: boolean;
+};
+
+type Inspection = {
+  isNode: boolean;
+  declaredTestScript: string | null;
+  suggestedCommand: string | null;
+  hasLockfile: boolean;
+  blockers: string[];
+  notes: string[];
 };
 
 const TEST_COMMANDS = [
@@ -47,11 +56,38 @@ export function RepoProofPatch({
   const [verdict, setVerdict] = useState<"idle" | "pass" | "fail">("idle");
   const [patch, setPatch] = useState<{ diff: string; files: string[]; pullRequestUrl?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [inspection, setInspection] = useState<Inspection | null>(null);
+  const [inspecting, setInspecting] = useState(false);
 
   useEffect(() => {
     const id = crypto.randomUUID().replaceAll("-", "");
     setRunId(id);
   }, []);
+
+  // Read the repository's own package.json so the operator is not guessing at
+  // the test command, and so unsupported projects are named before a run.
+  useEffect(() => {
+    if (!repo) return;
+    let cancelled = false;
+    setInspecting(true);
+    setInspection(null);
+    fetch("/api/repo/inspect", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ fullName: repo }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled || !data?.inspection) return;
+        setInspection(data.inspection);
+        if (data.inspection.suggestedCommand) setTestCommand(data.inspection.suggestedCommand);
+      })
+      .catch(() => undefined)
+      .finally(() => !cancelled && setInspecting(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [repo]);
 
   useEffect(() => {
     if (!runId) return;
@@ -122,6 +158,8 @@ export function RepoProofPatch({
     }
   }
 
+  const blocked = Boolean(inspection && (inspection.blockers.length > 0 || !inspection.isNode));
+
   if (usable.length === 0) {
     return (
       <Card className="p-6">
@@ -147,12 +185,52 @@ export function RepoProofPatch({
       </div>
 
       <p className="text-muted-foreground mt-3 text-[13px] leading-relaxed">
-        Atlas clones a Node.js repository, installs dependencies without lifecycle scripts
-        inside a disposable container, runs your test command, and requires it to{" "}
-        <span className="text-fail">fail</span> first. Codex then repairs the source —
-        never the tests — and the same command must{" "}
+        Atlas clones the repository into a disposable container, runs your test
+        command, and requires it to <span className="text-fail">fail</span> first.
+        Codex then repairs the source — never the tests — and the same command must{" "}
         <span className="text-ok">pass</span> before anything is offered to you.
       </p>
+
+      {/* What this needs, stated before a run rather than as an error after one. */}
+      <div className="border-border bg-background/60 mt-5 rounded-lg border p-4">
+        <Eyebrow>What ProofPatch needs</Eyebrow>
+        <ul className="mt-3 space-y-2">
+          <Requirement
+            met={Boolean(inspection?.isNode)}
+            pending={inspecting}
+            label="A Node.js project"
+            detail="package.json at the repository root. Python, Go, and Rust are not supported yet."
+          />
+          <Requirement
+            met={Boolean(inspection?.declaredTestScript)}
+            pending={inspecting}
+            label="A test command Atlas can run"
+            detail={
+              inspection?.declaredTestScript
+                ? `Detected: ${inspection.declaredTestScript}`
+                : "Read from your package.json \"test\" script."
+            }
+          />
+          <Requirement
+            met={null}
+            pending={false}
+            label="A test that is currently failing"
+            detail="Atlas reproduces a real failure. If everything already passes it stops rather than inventing work."
+          />
+          <Requirement
+            met={Boolean(inspection && inspection.blockers.length === 0)}
+            pending={inspecting}
+            label="Nothing blocking"
+            detail={inspection?.blockers[0] ?? "No blocking issues found."}
+          />
+        </ul>
+
+        {inspection?.notes.map((note) => (
+          <p key={note} className="text-muted-foreground mt-3 font-mono text-[10px] leading-relaxed">
+            note · {note}
+          </p>
+        ))}
+      </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <label className="block">
@@ -200,7 +278,11 @@ export function RepoProofPatch({
         Open a pull request if — and only if — the proof passes
       </label>
 
-      <Button className="mt-5" onClick={start} disabled={running || !repo}>
+      <Button
+        className="mt-5"
+        onClick={start}
+        disabled={running || !repo || inspecting || blocked}
+      >
         {running ? "Running…" : <><Play className="size-4" /> Run ProofPatch</>}
       </Button>
 
@@ -262,5 +344,37 @@ export function RepoProofPatch({
         </div>
       )}
     </Card>
+  );
+}
+
+/** One line of the pre-run readiness checklist. `met: null` = cannot be known ahead of time. */
+function Requirement({
+  met,
+  pending,
+  label,
+  detail,
+}: {
+  met: boolean | null;
+  pending: boolean;
+  label: string;
+  detail: string;
+}) {
+  const Icon = met === true ? CircleCheck : met === false ? TriangleAlert : CircleDashed;
+  return (
+    <li className="flex items-start gap-2.5">
+      <Icon
+        className={cn(
+          "mt-0.5 size-4 shrink-0",
+          pending && "text-muted-foreground animate-pulse",
+          !pending && met === true && "text-ok",
+          !pending && met === false && "text-fail",
+          !pending && met === null && "text-muted-foreground",
+        )}
+      />
+      <div className="min-w-0">
+        <p className="text-[13px] font-medium">{label}</p>
+        <p className="text-muted-foreground text-xs leading-relaxed">{detail}</p>
+      </div>
+    </li>
   );
 }
