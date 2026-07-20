@@ -28,20 +28,29 @@ export type WorkspaceData = {
   schemaReady: boolean;
 };
 
-function scenarioData() {
-  const now = Date.now();
-  return {
-    deployments: [
-      { id: "deploy-v2.8.0", version: "v2.8.0", status: "staged", risk: 78, commitSha: "8d41c2a", createdAt: now - 4 * 60_000 },
-      { id: "deploy-v2.7.9", version: "v2.7.9", status: "healthy", risk: 18, commitSha: "72b19ef", createdAt: now - 26 * 60 * 60_000 },
-    ],
-    incidents: [
-      { id: "INC-2026-0719", title: "Checkout latency after cache migration", status: "ready for replay", severity: "SEV-1", rootCause: "cache_v2 reads the new namespace before warm keys exist", createdAt: now - 12 * 60_000 },
-    ],
-    memories: [
-      { id: "memory-cache-v2", title: "Cold namespace migration pattern", summary: "Feature-flag activation can expose a cold cache namespace before migration warming completes. Require a legacy-key fallback and red-to-green proof.", evidenceCount: 6, confidence: 92, createdAt: now - 11 * 60_000 },
-    ],
-  };
+/**
+ * A workspace shows what the operator actually has.
+ *
+ * This previously returned the seeded checkout-service incident for every
+ * account, so a brand-new user signed up and was told they had an active
+ * project, a p95 latency, an open SEV-1, and a retrievable memory — none of
+ * which was theirs. That is precisely the kind of fabrication the rest of the
+ * product refuses to do, and it is worse here than anywhere else because it is
+ * the first screen someone sees.
+ *
+ * A workspace with no connected repository now returns nothing, and the UI
+ * shows an empty state that points at the sandbox. The seeded scenario still
+ * exists — it is the demo — but it lives at /demo where it is labelled, not
+ * dressed up as a stranger's production system.
+ */
+function workspaceActivity(hasRepositories: boolean) {
+  if (!hasRepositories) {
+    return { deployments: [], incidents: [], memories: [] };
+  }
+  // Real deployments, incidents, and memories are written by runs against a
+  // connected repository. Until a run has happened there is genuinely nothing
+  // to show, and saying so is the honest answer.
+  return { deployments: [], incidents: [], memories: [] };
 }
 
 export async function requireWorkspaceData(nextPath = "/app"): Promise<WorkspaceData> {
@@ -88,7 +97,7 @@ export async function requireWorkspaceData(nextPath = "/app"): Promise<Workspace
     workspace: { id: workspace.id, name: workspace.name || `${fullName}'s workspace`, slug: workspace.slug || "workspace" },
     role: String(membership?.role || "owner"),
     projects: (projectResult.data || []) as WorkspaceProject[],
-    ...scenarioData(),
+    ...workspaceActivity((repositoryResult.data || []).length > 0),
     githubAppConfigured: isGitHubAppConfigured(),
     githubInstallations: (installationResult.data || []).map((installation) => ({
       id: String(installation.github_installation_id),
