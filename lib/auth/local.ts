@@ -147,25 +147,23 @@ function openDatabase() {
   return db;
 }
 
-function ensureOperationalSeed(db: Database.Database, workspaceId: string) {
-  const now = Date.now();
-  db.prepare(`
-    insert or ignore into local_deployments (id, workspace_id, version, status, risk, commit_sha, created_at)
-    values (?, ?, 'v2.8.0', 'staged', 78, '8d41c2a', ?)
-  `).run(`${workspaceId}:deploy:v2.8.0`, workspaceId, now - 4 * 60_000);
-  db.prepare(`
-    insert or ignore into local_deployments (id, workspace_id, version, status, risk, commit_sha, created_at)
-    values (?, ?, 'v2.7.9', 'healthy', 18, '72b19ef', ?)
-  `).run(`${workspaceId}:deploy:v2.7.9`, workspaceId, now - 26 * 60 * 60_000);
-  db.prepare(`
-    insert or ignore into local_incidents (id, workspace_id, title, status, severity, root_cause, created_at)
-    values (?, ?, 'Checkout latency after cache migration', 'ready for replay', 'SEV-1', 'cache_v2 reads the new namespace before warm keys exist', ?)
-  `).run(`${workspaceId}:incident:0719`, workspaceId, now - 12 * 60_000);
-  db.prepare(`
-    insert or ignore into local_memories (id, workspace_id, title, summary, evidence_count, confidence, created_at)
-    values (?, ?, 'Cold namespace migration pattern', 'Feature-flag activation can expose a cold cache namespace before migration warming completes. Require a legacy-key fallback and red-to-green proof.', 6, 92, ?)
-  `).run(`${workspaceId}:memory:cache-v2`, workspaceId, now - 11 * 60_000);
+/**
+ * Intentionally does nothing.
+ *
+ * This used to insert a staged v2.8.0 deployment, an open SEV-1, and a
+ * "retrievable memory" into every new workspace. A person who had just signed
+ * up was shown an active project, a p95 latency, and an incident that were not
+ * theirs — presented as their own production system.
+ *
+ * That is the one kind of dishonesty this product cannot afford, since its
+ * entire claim is that it never asserts something it has not verified. A new
+ * workspace is empty, and Atlas says so. The seeded scenario still exists at
+ * /demo, where it is labelled synthetic.
+ */
+function ensureOperationalSeed(_db: Database.Database, _workspaceId: string) {
+  return;
 }
+
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
@@ -226,16 +224,8 @@ export async function registerLocalAccount(input: {
       db.prepare(
         "insert into local_workspace_members (workspace_id, user_id, role) values (?, ?, 'owner')",
       ).run(workspaceId, userId);
-      db.prepare(
-        "insert into local_projects (id, workspace_id, name, service_name, repository_url, synthetic, created_at) values (?, ?, ?, ?, ?, 1, ?)",
-      ).run(
-        randomUUID(),
-        workspaceId,
-        "checkout-service",
-        "checkout-service",
-        "https://github.com/m-faizananwar/atlas-checkout-service",
-        now,
-      );
+      // No starter project. A workspace has the repositories its owner
+      // connects, and nothing else.
     })();
   } catch (error) {
     db.close();

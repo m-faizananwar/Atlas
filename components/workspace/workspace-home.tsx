@@ -16,6 +16,8 @@ import { WorkspaceShell } from "@/components/workspace/workspace-shell";
 
 export function WorkspaceHome({ data }: { data: WorkspaceData }) {
   const project = data.projects[0];
+  const repoCount = data.githubRepositories?.length ?? 0;
+  const connected = repoCount > 0;
   return (
     <WorkspaceShell data={data} active="overview" eyebrow="overview" title={`Welcome back, ${data.user.fullName.split(" ")[0]}.`}>
       {!data.schemaReady && (
@@ -31,16 +33,16 @@ export function WorkspaceHome({ data }: { data: WorkspaceData }) {
           <div className="relative">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <div className="flex items-center gap-2"><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-ok opacity-55" /><span className="relative inline-flex size-2 rounded-full bg-ok" /></span><span className="font-mono text-[9px] tracking-[0.15em] text-ok uppercase">System supervised</span></div>
+                <div className="flex items-center gap-2"><span className="relative flex size-2"><span className={`absolute inline-flex size-full rounded-full opacity-55 ${connected ? "animate-ping bg-ok" : "bg-white/25"}`} /><span className={`relative inline-flex size-2 rounded-full ${connected ? "bg-ok" : "bg-white/25"}`} /></span><span className={`font-mono text-[9px] tracking-[0.15em] uppercase ${connected ? "text-ok" : "text-white/35"}`}>{connected ? "System supervised" : "Nothing connected yet"}</span></div>
                 <h2 className="font-display mt-4 text-2xl font-semibold tracking-tight">{project?.name || "No repository connected"}</h2>
                 <p className="mt-2 text-sm text-white/42">{project?.repository_url || "Connect a GitHub repository to begin supervision."}</p>
               </div>
               <span className="rounded-full border border-white/10 bg-white/[0.035] px-3 py-1 font-mono text-[9px] text-white/40">{project ? "ACTIVE PROJECT" : "SETUP REQUIRED"}</span>
             </div>
             <div className="mt-9 grid gap-3 sm:grid-cols-3">
-              <MiniMetric label="Release health" value="Ready" tone="text-primary" />
-              <MiniMetric label="p95 latency" value="240 ms" tone="text-white" />
-              <MiniMetric label="Open incidents" value={String(data.incidents.length)} tone={data.incidents.length ? "text-fail" : "text-ok"} />
+              <MiniMetric label="Connected repositories" value={String(repoCount)} tone={repoCount ? "text-primary" : "text-white/40"} />
+              <MiniMetric label="Runs" value={String(data.deployments.length)} tone={data.deployments.length ? "text-white" : "text-white/40"} />
+              <MiniMetric label="Open incidents" value={String(data.incidents.length)} tone={data.incidents.length ? "text-fail" : "text-white/40"} />
             </div>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/app/control-room" className="inline-flex h-10 items-center gap-2 rounded-lg bg-white px-4 text-xs font-semibold text-black transition-colors hover:bg-white/90">Supervise release <ArrowUpRight className="size-3.5" /></Link>
@@ -65,9 +67,27 @@ export function WorkspaceHome({ data }: { data: WorkspaceData }) {
         <div className="rounded-2xl border border-white/10 bg-[#101414] p-6">
           <div className="flex items-center justify-between"><div><p className="font-mono text-[9px] tracking-[0.15em] text-white/30 uppercase">Recent activity</p><h3 className="font-display mt-2 text-lg font-semibold">Release flight recorder</h3></div><Clock3 className="size-4 text-white/25" /></div>
           <div className="mt-6 space-y-0">
-            <ActivityRow icon={Check} title="Baseline verified" detail="checkout-service · p95 240 ms" time="Now" tone="text-ok" />
-            <ActivityRow icon={GitBranch} title="Release v2.8.0 staged" detail="3 commits · cache migration" time="4m" tone="text-primary" />
-            <ActivityRow icon={ShieldCheck} title="Proof policy active" detail="red → green required before deploy" time="12m" tone="text-warn" />
+            {data.deployments.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-white/10 px-5 py-8 text-center">
+                <p className="text-sm text-white/55">No activity yet.</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-white/35">
+                  Runs against a connected repository appear here. To see the full
+                  incident workflow first, open the{" "}
+                  <Link href="/demo" className="text-primary underline decoration-dotted underline-offset-4">labelled sandbox</Link>.
+                </p>
+              </div>
+            ) : (
+              data.deployments.map((deployment) => (
+                <ActivityRow
+                  key={deployment.id}
+                  icon={GitBranch}
+                  title={`Release ${deployment.version} ${deployment.status}`}
+                  detail={`${deployment.commitSha} · risk ${deployment.risk}`}
+                  time=""
+                  tone="text-primary"
+                />
+              ))
+            )}
           </div>
         </div>
         <Link href="/app/memory" className="group rounded-2xl border border-white/10 bg-[#101414] p-6 transition-colors hover:border-primary/20 hover:bg-primary/[0.025]">
