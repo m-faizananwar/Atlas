@@ -283,22 +283,54 @@ export function IncidentsPage({ data }: { data: WorkspaceData }) {
               <span className="rounded-full border border-warn/20 bg-warn/5 px-3 py-1 font-mono text-[9px] capitalize text-warn/80">{incident.status}</span>
             </div>
             <div className="grid gap-6 p-6 lg:grid-cols-[1fr_0.55fr]">
-              <div><p className="font-mono text-[9px] tracking-wider text-white/25 uppercase">Evidence-linked cause</p><p className="mt-3 max-w-2xl text-sm leading-6 text-white/65">{incident.rootCause}.</p></div>
+              <div>
+                <p className="font-mono text-[9px] tracking-wider text-white/25 uppercase">
+                  Evidence-linked cause
+                </p>
+                {/* rootCause is already a complete sentence from the
+                    investigation or the deploy record. It used to have a period
+                    appended unconditionally, which produced "..". */}
+                <p className="mt-3 max-w-2xl text-sm leading-6 text-white/65">
+                  {incident.rootCause.replace(/\.$/, "")}.
+                </p>
+              </div>
               {/* This carried an "Investigate now" button pointing at the
                   control room. The control room runs the seeded scenario and
                   cannot investigate this incident — the button promised to act
                   on the record beside it and would have opened an unrelated
                   synthetic one. A recorded incident is history; it has already
                   been through the gate. */}
-              <div className="border-primary/12 bg-primary/[0.025] rounded-xl border p-4">
-                <ShieldCheck className="text-primary size-4" />
-                <p className="mt-3 text-xs font-medium text-white/70">Proof gate</p>
-                <p className="mt-2 text-[11px] leading-5 text-white/35">
-                  {incident.status === "recovered"
-                    ? "Recovery was released only after the regression failed before the patch and passed after it."
-                    : "Recovery stays locked until the regression fails before and passes after the candidate patch."}
-                </p>
-              </div>
+              {/* A deploy failure has not been through the gate — Atlas
+                  observed it, it did not repair it. Showing the proof-gate
+                  panel there would imply a verification that never happened. */}
+              {incident.severity === "deploy-failure" ? (
+                <div className="border-warn/15 bg-warn/[0.03] rounded-xl border p-4">
+                  <TriangleAlert className="text-warn size-4" />
+                  <p className="mt-3 text-xs font-medium text-white/70">Observed, not repaired</p>
+                  <p className="mt-2 text-[11px] leading-5 text-white/35">
+                    Reported to GitHub by the platform that ran the deploy.
+                    Atlas recorded it; it has not diagnosed or fixed it. Run
+                    ProofPatch against this repository to attempt a verified
+                    repair.
+                  </p>
+                  <Link
+                    href="/app/repositories"
+                    className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 text-xs font-medium text-white/70 transition-colors hover:bg-white/[0.07] hover:text-white"
+                  >
+                    <GitBranch className="size-3.5" /> Repository tools
+                  </Link>
+                </div>
+              ) : (
+                <div className="border-primary/12 bg-primary/[0.025] rounded-xl border p-4">
+                  <ShieldCheck className="text-primary size-4" />
+                  <p className="mt-3 text-xs font-medium text-white/70">Proof gate</p>
+                  <p className="mt-2 text-[11px] leading-5 text-white/35">
+                    {incident.status === "recovered"
+                      ? "Recovery was released only after the regression failed before the patch and passed after it."
+                      : "Recovery stays locked until the regression fails before and passes after the candidate patch."}
+                  </p>
+                </div>
+              )}
             </div>
           </article>
         ))}
