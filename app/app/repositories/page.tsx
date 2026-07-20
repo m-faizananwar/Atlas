@@ -17,17 +17,14 @@ export default async function Page({
   const params = await searchParams;
   const data = await requireWorkspaceData("/app/repositories");
   return (
-    <>
-      <RepositoriesPage data={data} githubStatus={params.github} />
-      <div className="mx-auto w-full max-w-5xl px-6 pb-10">
-        <RepoToolsHeader />
-        <RepoAnalysis repositories={data.githubRepositories ?? []} />
-        <RepoInfra repositories={data.githubRepositories ?? []} />
-        <RepoProofPatch
-          repositories={data.githubRepositories ?? []}
-          enabled={repoProofPatchEnabled()}
-        />
-      </div>
-    </>
+    <RepositoriesPage data={data} githubStatus={params.github}>
+      <RepoToolsHeader />
+      <RepoAnalysis repositories={data.githubRepositories ?? []} />
+      <RepoInfra repositories={data.githubRepositories ?? []} />
+      <RepoProofPatch
+        repositories={data.githubRepositories ?? []}
+        enabled={repoProofPatchEnabled()}
+      />
+    </RepositoriesPage>
   );
 }
