@@ -60,6 +60,8 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
   const [terminal, setTerminal] = useState<string[]>([]);
   const [postmortem, setPostmortem] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [lastAction, setLastAction] = useState<{ path: string; key: string; body?: Record<string, unknown> } | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [voice, setVoice] = useState<AtlasVoice>({
     tone: "calm",
     message: "I’m awake. My senses are online and my hands are approval-locked.",
@@ -214,15 +216,32 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
   async function act(path: string, key: string, body?: Record<string, unknown>) {
     if (!runId) return;
     setBusy(key);
-    const response = await fetch(`${path}?run=${encodeURIComponent(runId)}`, {
-      method: "POST",
-      headers: body ? { "Content-Type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    if (!response.ok) {
+    setActionError(null);
+    // Remembered so a failed step can be retried rather than stranding the run.
+    setLastAction({ path, key, body });
+    try {
+      const response = await fetch(`${path}?run=${encodeURIComponent(runId)}`, {
+        method: "POST",
+        headers: body ? { "Content-Type": "application/json" } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      if (!response.ok) {
+        const detail = (await response.json().catch(() => ({}))) as { error?: string };
+        setBusy(null);
+        setActionError(detail.error ?? `That step did not complete (HTTP ${response.status}).`);
+        setVoice({
+          tone: "pain",
+          message: detail.error ?? "That action stayed locked because its safety precondition was not satisfied.",
+        });
+      }
+    } catch {
       setBusy(null);
-      setVoice({ tone: "pain", message: "That action stayed locked because its safety precondition was not satisfied." });
+      setActionError("Could not reach Atlas. The run is still intact — retry when you are ready.");
     }
+  }
+
+  function retry() {
+    if (lastAction) void act(lastAction.path, lastAction.key, lastAction.body);
   }
 
   async function reset() {
@@ -294,6 +313,29 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
 
       {/* Main */}
       <main className="grain mx-auto w-full max-w-[1400px] flex-1 px-5 py-6 sm:px-8">
+        <JourneyStrip
+          current={
+            postmortem ? 6
+            : recovered ? 5
+            : approvalReady || patch ? 4
+            : timeShift ? 3
+            : rootCause ? 2
+            : health === "DEGRADED" ? 1
+            : 0
+          }
+        />
+        {actionError && (
+          <div className="border-fail/30 bg-fail/[0.06] mb-4 flex flex-wrap items-start gap-3 rounded-lg border p-4">
+            <TriangleAlert className="text-fail mt-0.5 size-4 shrink-0" />
+            <p className="min-w-64 flex-1 text-[13px] leading-relaxed">{actionError}</p>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={retry}>
+                <RotateCcw className="size-3.5" /> Retry this step
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setActionError(null)}>Dismiss</Button>
+            </div>
+          </div>
+        )}
         <ContextBanner
           surface={workspaceMode ? "workspace" : "sandbox"}
           identityLabel={workspaceMode ? identityLabel : undefined}
@@ -802,5 +844,66 @@ function Panel({
       </div>
       {children}
     </Card>
+  );
+}
+
+/**
+ * The seven stages, always visible.
+ *
+ * Progressive disclosure keeps each step uncluttered, but on its own it leaves
+ * a first-time operator unable to see where they are or what is coming. This
+ * is the map: completed, current, and not-yet-reached are all legible at a
+ * glance, so the run reads as one process rather than a sequence of surprises.
+ */
+function JourneyStrip({ current }: { current: number }) {
+  const stages = [
+    { label: "Deploy", hint: "Ship the release" },
+    { label: "Incident", hint: "Thresholds breach" },
+    { label: "Investigate", hint: "Causal chain, evidence-linked" },
+    { label: "TimeShift", hint: "What if we hadn't?" },
+    { label: "ProofPatch", hint: "Fix proven red → green" },
+    { label: "Recover", hint: "You approve the redeploy" },
+    { label: "Postmortem", hint: "Written from the evidence" },
+  ];
+  return (
+    <div className="border-border bg-card/40 mb-4 overflow-x-auto rounded-lg border px-4 py-3">
+      <div className="flex min-w-max items-center gap-1">
+        {stages.map((stage, i) => {
+          const done = i < current;
+          const active = i === current;
+          return (
+            <div key={stage.label} className="flex items-center gap-1">
+              <div
+                className={cn(
+                  "rounded-md px-2.5 py-1.5 transition-colors",
+                  active && "bg-signal/12 border-signal/35 border",
+                  done && "opacity-60",
+                )}
+                title={stage.hint}
+              >
+                <p className={cn(
+                  "font-mono text-[10px] tracking-wider",
+                  active ? "text-signal" : done ? "text-ok" : "text-muted-foreground/50",
+                )}>
+                  {done ? "✓" : String(i + 1).padStart(2, "0")}
+                </p>
+                <p className={cn(
+                  "mt-0.5 text-[12px] font-medium whitespace-nowrap",
+                  !active && !done && "text-muted-foreground/50",
+                )}>
+                  {stage.label}
+                </p>
+              </div>
+              {i < stages.length - 1 && (
+                <span className={cn("text-xs", done ? "text-ok/50" : "text-muted-foreground/25")}>→</span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-muted-foreground mt-2 text-[11px]">
+        {stages[current]?.hint}
+      </p>
+    </div>
   );
 }

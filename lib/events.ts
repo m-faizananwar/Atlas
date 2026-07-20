@@ -18,7 +18,9 @@ export type EventKind =
   | "verify.output"
   | "verify.result"
   | "scenario.recovered"
-  | "postmortem.ready";
+  | "postmortem.ready"
+  | "analysis.progress"
+  | "analysis.ready";
 
 export type AtlasEvent = {
   id: string;

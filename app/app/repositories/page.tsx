@@ -1,5 +1,6 @@
 import { RepositoriesPage } from "@/components/workspace/workspace-pages";
 import { RepoProofPatch } from "@/components/workspace/repo-proofpatch";
+import { RepoAnalysis } from "@/components/workspace/repo-analysis";
 import { requireWorkspaceData } from "@/lib/workspace";
 import { repoProofPatchEnabled } from "@/lib/runtime";
 
@@ -17,6 +18,7 @@ export default async function Page({
     <>
       <RepositoriesPage data={data} githubStatus={params.github} />
       <div className="mx-auto w-full max-w-5xl px-6 pb-10">
+        <RepoAnalysis repositories={data.githubRepositories ?? []} />
         <RepoProofPatch
           repositories={data.githubRepositories ?? []}
           enabled={repoProofPatchEnabled()}
