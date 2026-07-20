@@ -59,6 +59,7 @@ export function RepoProofPatch({
   const [inspecting, setInspecting] = useState(false);
   const [customCommand, setCustomCommand] = useState("");
   const [customImageId, setCustomImageId] = useState("generic");
+  const [agenticSetup, setAgenticSetup] = useState(false);
 
   useEffect(() => {
     const id = crypto.randomUUID().replaceAll("-", "");
@@ -154,6 +155,7 @@ export function RepoProofPatch({
         fullName: repo,
         testCommand: usingCustom ? customCommand : testCommand,
         runnerImageId: usingCustom ? customImageId : undefined,
+        agenticSetup,
         openPullRequest: openPr,
       }),
     });
@@ -168,7 +170,7 @@ export function RepoProofPatch({
   const usingCustom = Boolean(inspection && !inspection.stackId);
   const blocked = Boolean(
     inspection &&
-      (inspection.blockers.length > 0 || (usingCustom && !customCommand.trim())),
+      (inspection.blockers.length > 0 || (usingCustom && !agenticSetup && !customCommand.trim())),
   );
 
   if (usable.length === 0) {
@@ -321,6 +323,26 @@ export function RepoProofPatch({
           </p>
         </label>
       )}
+
+      <label className="border-signal/25 bg-signal/[0.04] mt-4 flex items-start gap-2.5 rounded-lg border p-3 text-[13px]">
+        <input
+          type="checkbox"
+          checked={agenticSetup}
+          onChange={(e) => setAgenticSetup(e.target.checked)}
+          disabled={running}
+          className="mt-0.5 size-4"
+        />
+        <span>
+          <span className="font-medium">Let Codex configure the environment</span>
+          <span className="text-muted-foreground block text-xs leading-relaxed">
+            Codex inspects the repository, installs what it needs, and decides the
+            test command itself — useful when the project has an unusual setup.
+            The environment is then frozen: every manifest, lockfile, and build
+            config is hashed, and the patch is refused if the repair changes any
+            of them. Otherwise the proof would not be comparing like with like.
+          </span>
+        </span>
+      </label>
 
       <label className="mt-4 flex items-center gap-2 text-[13px]">
         <input

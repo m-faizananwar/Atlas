@@ -8,6 +8,12 @@ import path from "node:path";
 import { Codex, type ThreadEvent } from "@openai/codex-sdk";
 import { emit } from "@/lib/bus";
 import {
+  assertEnvironmentUnchanged,
+  freezeEnvironment,
+  type FrozenEnvironment,
+} from "@/lib/agents/env-freeze";
+import { setupEnvironmentWithCodex } from "@/lib/agents/env-setup";
+import {
   ALL_TEST_COMMANDS,
   CUSTOM_IMAGES,
   CUSTOM_STACK,
@@ -242,6 +248,8 @@ export async function proofPatchRepository(input: {
   testCommand: string;
   /** Curated runner image id; only consulted for custom (unrecognised) commands. */
   runnerImageId?: string;
+  /** Let Codex prepare the environment and choose the test command itself. */
+  agenticSetup?: boolean;
   openPullRequest?: boolean;
 }): Promise<RepoProofResult> {
   const { runId } = input;
@@ -276,12 +284,33 @@ export async function proofPatchRepository(input: {
     await mkdir(path.join(codexHome, ".tmp"), { recursive: true });
     await mkdir(path.join(codexHome, ".npm"), { recursive: true });
     emit(runId, "codex.progress", { text: "Installing dependencies in an isolated container" });
-    const installed = await installDependencies(sandbox, `${containerName}-install`, dependencyVolume, stack);
-    if (!installed.ok) throw new Error(`Dependency install failed:\n${tail(redact(installed.output, token))}`);
+    let effectiveCommand = testCommand;
+    let frozen: FrozenEnvironment;
+
+    if (input.agenticSetup) {
+      // Codex decides how to prepare this project and which command runs the
+      // suite. This is the only phase with network access.
+      const setup = await setupEnvironmentWithCodex({
+        runId,
+        sandbox,
+        codexHome,
+        hintedCommand: testCommand || undefined,
+      });
+      effectiveCommand = setup.testCommand;
+      // Freeze immediately: from here the environment is evidence, not input.
+      frozen = await freezeEnvironment(sandbox, effectiveCommand);
+      emit(runId, "codex.progress", {
+        text: `Environment frozen · ${Object.keys(frozen.hashes).length} manifest and build files locked`,
+      });
+    } else {
+      const installed = await installDependencies(sandbox, `${containerName}-install`, dependencyVolume, stack);
+      if (!installed.ok) throw new Error(`Dependency install failed:\n${tail(redact(installed.output, token))}`);
+      frozen = await freezeEnvironment(sandbox, effectiveCommand);
+    }
 
     // ── 2. reproduce: the test must genuinely fail ──────────────────────────
     emit(runId, "codex.progress", { text: `Reproducing with \`${testCommand}\`` });
-    const before = await runInContainer({ command: testCommand, cwd: sandbox, name: `${containerName}-before`, dependencyVolume, network: false, timeout: TEST_TIMEOUT_MS, stack });
+    const before = await runInContainer({ command: effectiveCommand, cwd: sandbox, name: `${containerName}-before`, dependencyVolume, network: false, timeout: TEST_TIMEOUT_MS, stack });
     if (before.ok) {
       throw new Error(
         "Nothing to prove: the test command already passes on this repository. " +
@@ -327,6 +356,10 @@ ${tail(before.output, 40)}`,
     if (files.length === 0) throw new Error("Codex produced no changes");
     if (files.length > MAX_CHANGED_FILES) throw new Error(`Refusing an oversized patch touching ${files.length} files.`);
 
+    // The repair may only touch source. If it changed how the project builds
+    // or tests, the before/after comparison is no longer like-for-like.
+    await assertEnvironmentUnchanged(sandbox, frozen);
+
     const touchedTests = files.filter((f) => isTestPath(f, stack));
     if (touchedTests.length) {
       throw new Error(`Refusing the patch: it modifies tests (${touchedTests.join(", ")}). The proof would be meaningless.`);
@@ -334,7 +367,7 @@ ${tail(before.output, 40)}`,
 
     // ── 5. prove: the same command must now pass ────────────────────────────
     emit(runId, "codex.progress", { text: `Re-running \`${testCommand}\`` });
-    const after = await runInContainer({ command: testCommand, cwd: sandbox, name: `${containerName}-after`, dependencyVolume, network: false, timeout: TEST_TIMEOUT_MS, stack });
+    const after = await runInContainer({ command: effectiveCommand, cwd: sandbox, name: `${containerName}-after`, dependencyVolume, network: false, timeout: TEST_TIMEOUT_MS, stack });
     emit(runId, "verify.output", {
       line: after.ok
         ? `✓ \`${testCommand}\` passes after the patch (proved on ${input.fullName})`
@@ -352,7 +385,7 @@ ${tail(before.output, 40)}`,
 
     const result: RepoProofResult = {
       repository: input.fullName,
-      testCommand,
+      testCommand: effectiveCommand,
       failedBefore: true,
       passedAfter: after.ok,
       beforeOutput: tail(before.output),
