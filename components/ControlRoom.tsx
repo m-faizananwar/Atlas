@@ -179,6 +179,22 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
           break;
         case "postmortem.ready":
           setPostmortem(true);
+          // The run is complete, so hand it to the workspace. Only the run ID
+          // travels — the server rereads this run's own event log to decide
+          // what to store, so nothing here can author an incident record.
+          //
+          // Sandbox runs are not recorded: /demo has no account to attribute
+          // them to, and a synthetic incident must never land in a real
+          // workspace's history.
+          if (workspaceMode && runId) {
+            void fetch(`/api/workspace/record?run=${encodeURIComponent(runId)}`, {
+              method: "POST",
+            }).catch(() => {
+              // A workspace that cannot record is degraded, not broken. The
+              // operator's run still happened; failing loudly here would
+              // suggest otherwise.
+            });
+          }
           break;
       }
     };
