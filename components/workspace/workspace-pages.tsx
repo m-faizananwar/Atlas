@@ -22,7 +22,7 @@ import type { RepoRelease } from "@/lib/github/releases";
 import { cn } from "@/lib/utils";
 import { WorkspaceShell } from "@/components/workspace/workspace-shell";
 import { WorkspaceSettingsForm } from "@/components/workspace/workspace-forms";
-import { MemoryChat } from "@/components/workspace/memory-chat";
+import { MemoryWorkbench } from "@/components/workspace/memory-workbench";
 
 /** A release plus the repository it came from, since the page spans several. */
 type WorkspaceRelease = RepoRelease & { fullName: string };
@@ -411,11 +411,15 @@ export function RepositoriesPage({
 export function MemoryPage({ data }: { data: WorkspaceData }) {
   return (
     <WorkspaceShell data={data} active="memory" eyebrow="engineering memory" title="What Atlas remembers" description="Ask about the repository's real history — commits, pull requests, files, and recorded incidents — and Atlas answers from evidence, citing each source.">
-      {/* The point of the pillar: talk to it. Grounded in the repository's real
-          commits, PRs, files, and the incidents and repairs the workspace has
-          recorded — every answer cited, nothing invented. */}
+      {/* The point of the pillar: talk to it, and see it. Both are grounded in
+          the repository's real commits, PRs, files, and the incidents and
+          repairs the workspace has recorded — cited, nothing invented. */}
       <section className="mt-8">
-        <MemoryChat repositories={(data.githubRepositories ?? []).filter((r) => r.syncStatus === "active")} />
+        <MemoryWorkbench
+          repositories={(data.githubRepositories ?? [])
+            .filter((r) => r.syncStatus === "active")
+            .map((r) => ({ fullName: r.fullName }))}
+        />
       </section>
 
       <section className="mt-4 flex items-center gap-3">
