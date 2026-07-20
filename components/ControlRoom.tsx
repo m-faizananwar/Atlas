@@ -36,12 +36,20 @@ type RuntimeView = {
   message: string;
 };
 
+/**
+ * These were <button>s with no onClick and no href — four nav items that
+ * looked live (the first even carried an active-state highlight) and did
+ * nothing when clicked. They now carry their real destinations.
+ *
+ * The routes require an account, so in the public sandbox they render as
+ * inert labels rather than links that would bounce a judge to a login screen.
+ */
 const NAV = [
-  { name: "Deployments", icon: Boxes },
-  { name: "Incidents", icon: TriangleAlert },
-  { name: "Repositories", icon: Activity },
-  { name: "Engineering Memory", icon: BrainCircuit },
-];
+  { name: "Deployments", icon: Boxes, href: "/app/deployments" },
+  { name: "Incidents", icon: TriangleAlert, href: "/app/incidents" },
+  { name: "Repositories", icon: Activity, href: "/app/repositories" },
+  { name: "Engineering Memory", icon: BrainCircuit, href: "/app/memory" },
+] as const;
 
 export function ControlRoom({ workspaceMode = false, identityLabel = "Guest operator" }: { workspaceMode?: boolean; identityLabel?: string }) {
   const [runId, setRunId] = useState<string | null>(null);
@@ -274,23 +282,37 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
         </div>
         <nav className="flex-1 space-y-0.5 p-2">
         <Eyebrow className="px-3 pt-2 pb-2">Control room</Eyebrow>
-        {NAV.map((item, i) => (
-          <button
-            key={item.name}
-            className={cn(
-              "mb-0.5 flex items-center gap-3 rounded-md px-2.5 py-2 text-[13px] transition-colors",
-              i === 0
-                ? "bg-accent text-foreground shadow-signal shadow-[inset_2px_0_0]"
-                : "text-muted-foreground hover:bg-accent/50"
-            )}
-          >
-            <item.icon className={cn("size-4", i === 0 && "text-signal")} />
-            {item.name}
-            {item.name === "Incidents" && health === "DEGRADED" && (
-              <span className="text-fail ml-auto font-mono text-[10px]">1</span>
-            )}
-          </button>
-        ))}
+        {NAV.map((item) => {
+          // The incident badge counts the run happening on this screen. In the
+          // sandbox that run is synthetic, and the item is not clickable, so
+          // the badge must not imply a real incident waiting elsewhere.
+          const badge = item.name === "Incidents" && health === "DEGRADED" && workspaceMode;
+          const body = (
+            <>
+              <item.icon className="size-4" />
+              {item.name}
+              {badge && <span className="text-fail ml-auto font-mono text-[10px]">1</span>}
+            </>
+          );
+          return workspaceMode ? (
+            <Link
+              key={item.name}
+              href={item.href}
+              className="text-muted-foreground hover:bg-accent/50 hover:text-foreground mb-0.5 flex items-center gap-3 rounded-md px-2.5 py-2 text-[13px] transition-colors"
+            >
+              {body}
+            </Link>
+          ) : (
+            <span
+              key={item.name}
+              aria-disabled
+              title="Available in a workspace"
+              className="text-muted-foreground/45 mb-0.5 flex cursor-default items-center gap-3 rounded-md px-2.5 py-2 text-[13px]"
+            >
+              {body}
+            </span>
+          );
+        })}
         </nav>
         <div className="border-border/60 space-y-3 border-t p-3">
           <div className="border-warn/25 bg-warn/[0.06] flex items-center gap-2 rounded-md border px-2.5 py-2">

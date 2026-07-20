@@ -45,7 +45,12 @@ export function WorkspaceHome({ data }: { data: WorkspaceData }) {
             </div>
             <div className="mt-9 grid gap-3 sm:grid-cols-3">
               <MiniMetric label="Connected repositories" value={String(repoCount)} tone={repoCount ? "text-primary" : "text-white/40"} />
-              <MiniMetric label="Runs" value={String(data.deployments.length)} tone={data.deployments.length ? "text-white" : "text-white/40"} />
+              {/* "Runs" read data.deployments.length, which is hardwired to 0,
+                  so a user with real releases saw "Runs 0" here and a populated
+                  list on /app/deployments. Neither number was wrong; they were
+                  answering different questions. This one now states plainly
+                  that Atlas has executed nothing, which is true. */}
+              <MiniMetric label="Atlas runs" value="0" tone="text-white/40" />
               <MiniMetric label="Open incidents" value={String(data.incidents.length)} tone={data.incidents.length ? "text-fail" : "text-white/40"} />
             </div>
             <div className="mt-7 flex flex-wrap gap-3">
@@ -61,15 +66,44 @@ export function WorkspaceHome({ data }: { data: WorkspaceData }) {
           </div>
         </div>
 
+        {/* This panel showed five hardcoded rows — Senses online, Nervous
+            system streaming, Brain watching — with animated green dots and no
+            backing signal, on the first screen after login. It read as live
+            subsystem health for a system that was monitoring nothing.
+
+            It now reports configuration state the page can actually verify.
+            Less dramatic, but every row is checkable, and a capability that is
+            off says so rather than glowing green. */}
         <div className="rounded-2xl border border-white/10 bg-[#101414] p-6">
-          <div className="flex items-center justify-between"><p className="font-mono text-[9px] tracking-[0.15em] text-white/30 uppercase">Atlas body</p><Activity className="size-4 text-primary" /></div>
-          <div className="mt-6 space-y-4">
-            <BodyStatus label="Senses" state="online" tone="bg-ok" />
-            <BodyStatus label="Nervous system" state="streaming" tone="bg-primary" />
-            <BodyStatus label="Brain" state="watching" tone="bg-primary" />
-            <BodyStatus label="Memory" state="persistent" tone="bg-warn" />
-            <BodyStatus label="Hands" state="approval-locked" tone="bg-warn" />
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[9px] tracking-[0.15em] text-white/30 uppercase">
+              This workspace
+            </p>
+            <Activity className="text-primary size-4" />
           </div>
+          <div className="mt-6 space-y-4">
+            <BodyStatus
+              label="Repository access"
+              state={connected ? `${repoCount} connected` : "none"}
+              tone={connected ? "bg-ok" : "bg-white/25"}
+            />
+            <BodyStatus
+              label="Release history"
+              state={connected ? "reading from GitHub" : "needs a repository"}
+              tone={connected ? "bg-primary" : "bg-white/25"}
+            />
+            <BodyStatus
+              label="Workspace storage"
+              state={data.schemaReady ? "persistent" : "migration pending"}
+              tone={data.schemaReady ? "bg-ok" : "bg-warn"}
+            />
+            <BodyStatus label="Recovery" state="approval-locked" tone="bg-warn" />
+            <BodyStatus label="Live telemetry" state="not connected" tone="bg-white/25" />
+          </div>
+          <p className="mt-5 border-t border-white/8 pt-4 text-[11px] leading-relaxed text-white/30">
+            Atlas does not ingest production telemetry. Incident supervision runs
+            against its seeded scenario in the control room.
+          </p>
         </div>
       </section>
 
