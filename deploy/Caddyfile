@@ -1,0 +1,50 @@
+# TLS is not optional here: the GitHub App will not accept an http:// callback
+# or webhook URL, and EventSource over plaintext is blocked on many networks.
+# Caddy provisions and renews a certificate automatically.
+
+{$ATLAS_DOMAIN} {
+	encode gzip
+
+	# The event stream is a long-lived connection. Without these, a proxy
+	# buffers the stream and the control room appears frozen until the run
+	# finishes — the single most common way SSE "breaks" behind a reverse proxy.
+	@sse path /api/stream
+	handle @sse {
+		reverse_proxy atlas:3000 {
+			flush_interval -1
+			transport http {
+				response_header_timeout 24h
+				read_timeout 24h
+			}
+		}
+	}
+
+	# ProofPatch clones, installs, runs a suite, calls Codex, and runs it again.
+	# The default 30s proxy timeout would cut that off mid-run.
+	@long path /api/repo/* /api/patch /api/investigate /api/counterfactual
+	handle @long {
+		reverse_proxy atlas:3000 {
+			transport http {
+				response_header_timeout 15m
+				read_timeout 15m
+			}
+		}
+	}
+
+	handle {
+		reverse_proxy atlas:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
