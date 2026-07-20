@@ -14,6 +14,8 @@ import type { WorkspaceData } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 import { WorkspaceShell } from "@/components/workspace/workspace-shell";
 
+import { FirstRun } from "@/components/workspace/first-run";
+
 export function WorkspaceHome({ data }: { data: WorkspaceData }) {
   const project = data.projects[0];
   const repoCount = data.githubRepositories?.length ?? 0;
@@ -26,6 +28,8 @@ export function WorkspaceHome({ data }: { data: WorkspaceData }) {
           <span>Your account session is live. Apply the workspace migration to persist projects and memberships.</span>
         </div>
       )}
+
+      {!connected && <FirstRun hasRepositories={connected} />}
 
       <section className="mt-8 grid gap-4 xl:grid-cols-[1.45fr_0.55fr]">
         <div className="grain relative overflow-hidden rounded-2xl border border-white/10 bg-[#101414] p-6 sm:p-7">
@@ -45,8 +49,14 @@ export function WorkspaceHome({ data }: { data: WorkspaceData }) {
               <MiniMetric label="Open incidents" value={String(data.incidents.length)} tone={data.incidents.length ? "text-fail" : "text-white/40"} />
             </div>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/app/control-room" className="inline-flex h-10 items-center gap-2 rounded-lg bg-white px-4 text-xs font-semibold text-black transition-colors hover:bg-white/90">Supervise release <ArrowUpRight className="size-3.5" /></Link>
-              <Link href="/app/repositories" className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.025] px-4 text-xs font-medium text-white/55 transition-colors hover:bg-white/[0.06] hover:text-white"><Plus className="size-3.5" /> Connect repository</Link>
+              {connected ? (
+                <>
+                  <Link href="/app/repositories" className="inline-flex h-10 items-center gap-2 rounded-lg bg-white px-4 text-xs font-semibold text-black transition-all hover:-translate-y-0.5 hover:bg-white/90">Open repository tools <ArrowUpRight className="size-3.5" /></Link>
+                  <Link href="/demo" className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.025] px-4 text-xs font-medium text-white/55 transition-all hover:-translate-y-0.5 hover:bg-white/[0.06] hover:text-white">Open the sandbox</Link>
+                </>
+              ) : (
+                <Link href="/app/repositories" className="inline-flex h-10 items-center gap-2 rounded-lg bg-white px-4 text-xs font-semibold text-black transition-all hover:-translate-y-0.5 hover:bg-white/90"><Plus className="size-3.5" /> Connect a repository</Link>
+              )}
             </div>
           </div>
         </div>

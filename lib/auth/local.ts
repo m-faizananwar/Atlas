@@ -5,8 +5,13 @@ import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from
 import path from "node:path";
 import Database from "better-sqlite3";
 import { cookies } from "next/headers";
-import { LOCAL_SESSION_COOKIE } from "@/lib/auth/constants";
+import { ACTIVE_WORKSPACE_COOKIE, LOCAL_SESSION_COOKIE } from "@/lib/auth/constants";
 import type { GitHubInstallation, GitHubRepository } from "@/lib/github/app";
+import {
+  repositoryProjectSlug,
+  repositoryWorkspaceName,
+  repositoryWorkspaceSlug,
+} from "@/lib/github/repository-workspace";
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 const KEY_LENGTH = 64;
@@ -27,6 +32,11 @@ export type LocalWorkspaceContext = {
     service_name: string | null;
     repository_url: string | null;
   }>;
+};
+
+export type LocalAccountContext = {
+  user: LocalUser;
+  workspaces: Array<{ id: string; name: string; slug: string; role: string }>;
 };
 
 function databasePath() {
@@ -208,7 +218,6 @@ export async function registerLocalAccount(input: {
 }): Promise<{ ok: true } | { ok: false; reason: "exists" | "failed" }> {
   const email = normalizeEmail(input.email);
   const userId = randomUUID();
-  const workspaceId = randomUUID();
   const salt = randomBytes(16);
   const now = Date.now();
   const db = openDatabase();
@@ -218,14 +227,7 @@ export async function registerLocalAccount(input: {
       db.prepare(
         "insert into local_users (id, email, full_name, password_hash, password_salt, created_at) values (?, ?, ?, ?, ?, ?)",
       ).run(userId, email, input.fullName.trim(), hashPassword(input.password, salt), salt.toString("base64url"), now);
-      db.prepare(
-        "insert into local_workspaces (id, name, slug, created_by, created_at) values (?, ?, ?, ?, ?)",
-      ).run(workspaceId, `${input.fullName.trim()}'s workspace`, `workspace-${userId.replaceAll("-", "").slice(0, 12)}`, userId, now);
-      db.prepare(
-        "insert into local_workspace_members (workspace_id, user_id, role) values (?, ?, 'owner')",
-      ).run(workspaceId, userId);
-      // No starter project. A workspace has the repositories its owner
-      // connects, and nothing else.
+      // Repository workspaces are provisioned only after GitHub proves access.
     })();
   } catch (error) {
     db.close();
@@ -260,6 +262,27 @@ async function currentSessionToken() {
 }
 
 export async function getLocalWorkspaceContext(): Promise<LocalWorkspaceContext | null> {
+  const account = await getLocalAccountContext();
+  if (!account || account.workspaces.length === 0) return null;
+  const cookieStore = await cookies();
+  const requestedWorkspaceId = cookieStore.get(ACTIVE_WORKSPACE_COOKIE)?.value;
+  const selected = account.workspaces.find((workspace) => workspace.id === requestedWorkspaceId)
+    ?? account.workspaces[0];
+  const db = openDatabase();
+  ensureOperationalSeed(db, selected.id);
+  const projects = db.prepare(
+    "select id, name, service_name, repository_url from local_projects where workspace_id = ? order by created_at asc limit 6",
+  ).all(selected.id) as LocalWorkspaceContext["projects"];
+  db.close();
+  return {
+    user: account.user,
+    workspace: { id: selected.id, name: selected.name, slug: selected.slug },
+    role: selected.role,
+    projects,
+  };
+}
+
+export async function getLocalAccountContext(): Promise<LocalAccountContext | null> {
   const token = await currentSessionToken();
   if (!token) return null;
   const now = Date.now();
@@ -267,40 +290,48 @@ export async function getLocalWorkspaceContext(): Promise<LocalWorkspaceContext 
   const row = db.prepare(`
     select
       u.id as user_id, u.email, u.full_name,
-      w.id as workspace_id, w.name as workspace_name, w.slug as workspace_slug,
-      m.role
+      s.expires_at
     from local_sessions s
     join local_users u on u.id = s.user_id
-    join local_workspace_members m on m.user_id = u.id
-    join local_workspaces w on w.id = m.workspace_id
     where s.token_hash = ? and s.expires_at > ?
-    order by w.created_at asc
     limit 1
   `).get(tokenHash(token), now) as {
     user_id: string;
     email: string;
     full_name: string;
-    workspace_id: string;
-    workspace_name: string;
-    workspace_slug: string;
-    role: string;
+    expires_at: number;
   } | undefined;
   if (!row) {
     db.prepare("delete from local_sessions where token_hash = ?").run(tokenHash(token));
     db.close();
     return null;
   }
-  ensureOperationalSeed(db, row.workspace_id);
-  const projects = db.prepare(
-    "select id, name, service_name, repository_url from local_projects where workspace_id = ? order by created_at asc limit 6",
-  ).all(row.workspace_id) as LocalWorkspaceContext["projects"];
+  const workspaces = db.prepare(`
+    select w.id, w.name, w.slug, m.role
+    from local_workspace_members m
+    join local_workspaces w on w.id = m.workspace_id
+    where m.user_id = ?
+    order by w.created_at asc
+  `).all(row.user_id) as LocalAccountContext["workspaces"];
   db.close();
   return {
     user: { id: row.user_id, email: row.email, fullName: row.full_name },
-    workspace: { id: row.workspace_id, name: row.workspace_name, slug: row.workspace_slug },
-    role: row.role,
-    projects,
+    workspaces,
   };
+}
+
+export async function setLocalActiveWorkspace(workspaceId: string) {
+  const account = await getLocalAccountContext();
+  if (!account?.workspaces.some((workspace) => workspace.id === workspaceId)) return false;
+  const cookieStore = await cookies();
+  cookieStore.set(ACTIVE_WORKSPACE_COOKIE, workspaceId, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: cookieIsSecure(),
+    path: "/",
+    maxAge: SESSION_TTL_SECONDS,
+  });
+  return true;
 }
 
 export type LocalOperationalData = {
@@ -344,14 +375,38 @@ export async function getLocalOperationalData(workspaceId: string): Promise<Loca
 }
 
 export function syncLocalGitHubInstallation(input: {
-  workspaceId: string;
+  userId: string;
   installation: GitHubInstallation;
   repositories: GitHubRepository[];
   installedBy?: string;
 }) {
+  if (input.repositories.length === 0) {
+    throw new Error("Select at least one repository so Atlas can create its workspace.");
+  }
   const db = openDatabase();
   const now = Date.now();
-  db.transaction(() => {
+  const workspaceIds = db.transaction(() => {
+    const ids = new Map<string, string>();
+    for (const repository of input.repositories) {
+      const existing = db.prepare(
+        "select workspace_id from local_github_repositories where github_repository_id = ?",
+      ).get(repository.id) as { workspace_id: string } | undefined;
+      const workspaceId = existing?.workspace_id ?? randomUUID();
+      if (!existing) {
+        db.prepare(
+          "insert into local_workspaces (id, name, slug, created_by, created_at) values (?, ?, ?, ?, ?)",
+        ).run(workspaceId, repositoryWorkspaceName(repository.fullName), repositoryWorkspaceSlug(repository.id), input.userId, now);
+        db.prepare(
+          "insert into local_workspace_members (workspace_id, user_id, role) values (?, ?, 'owner')",
+        ).run(workspaceId, input.userId);
+        db.prepare(`
+          insert into local_projects (id, workspace_id, name, service_name, repository_url, synthetic, created_at)
+          values (?, ?, ?, ?, ?, 0, ?)
+        `).run(randomUUID(), workspaceId, repository.name, repositoryProjectSlug(repository.name, repository.id), repository.htmlUrl, now);
+      }
+      ids.set(repository.id, workspaceId);
+    }
+    const anchorWorkspaceId = ids.get(input.repositories[0].id)!;
     db.prepare(`
       insert into local_github_installations (
         github_installation_id, workspace_id, account_id, account_login, account_type,
@@ -370,7 +425,7 @@ export function syncLocalGitHubInstallation(input: {
         uninstalled_at = null
     `).run(
       input.installation.id,
-      input.workspaceId,
+      anchorWorkspaceId,
       input.installation.accountId,
       input.installation.accountLogin,
       input.installation.accountType,
@@ -402,7 +457,7 @@ export function syncLocalGitHubInstallation(input: {
       upsertRepository.run(
         repository.id,
         input.installation.id,
-        input.workspaceId,
+        ids.get(repository.id),
         repository.name,
         repository.fullName,
         repository.ownerLogin,
@@ -419,8 +474,10 @@ export function syncLocalGitHubInstallation(input: {
     for (const repository of existing) {
       if (!activeIds.has(repository.github_repository_id)) markRemoved.run(now, repository.github_repository_id);
     }
+    return [...ids.values()];
   })();
   db.close();
+  return workspaceIds;
 }
 
 export function claimLocalGitHubDelivery(deliveryId: string, eventName: string) {
@@ -460,8 +517,8 @@ export function applyLocalGitHubRepositoryChange(input: {
 }) {
   const db = openDatabase();
   const installation = db.prepare(
-    "select workspace_id from local_github_installations where github_installation_id = ?",
-  ).get(input.installationId) as { workspace_id: string } | undefined;
+    "select workspace_id, installed_by from local_github_installations where github_installation_id = ?",
+  ).get(input.installationId) as { workspace_id: string; installed_by: string | null } | undefined;
   if (!installation) {
     db.close();
     return false;
@@ -478,7 +535,25 @@ export function applyLocalGitHubRepositoryChange(input: {
         default_branch = excluded.default_branch, private = excluded.private, archived = excluded.archived
     `);
     for (const repository of input.added) {
-      upsert.run(repository.id, input.installationId, installation.workspace_id, repository.name, repository.fullName,
+      const existing = db.prepare(
+        "select workspace_id from local_github_repositories where github_repository_id = ?",
+      ).get(repository.id) as { workspace_id: string } | undefined;
+      let workspaceId = existing?.workspace_id;
+      if (!workspaceId && installation.installed_by) {
+        workspaceId = randomUUID();
+        db.prepare(
+          "insert into local_workspaces (id, name, slug, created_by, created_at) values (?, ?, ?, ?, ?)",
+        ).run(workspaceId, repositoryWorkspaceName(repository.fullName), repositoryWorkspaceSlug(repository.id), installation.installed_by, now);
+        db.prepare(
+          "insert into local_workspace_members (workspace_id, user_id, role) values (?, ?, 'owner')",
+        ).run(workspaceId, installation.installed_by);
+        db.prepare(`
+          insert into local_projects (id, workspace_id, name, service_name, repository_url, synthetic, created_at)
+          values (?, ?, ?, ?, ?, 0, ?)
+        `).run(randomUUID(), workspaceId, repository.name, repositoryProjectSlug(repository.name, repository.id), repository.htmlUrl, now);
+      }
+      if (!workspaceId) continue;
+      upsert.run(repository.id, input.installationId, workspaceId, repository.name, repository.fullName,
         repository.ownerLogin, repository.htmlUrl, repository.defaultBranch, Number(repository.private), Number(repository.archived), now);
     }
     const remove = db.prepare("update local_github_repositories set sync_status = 'removed', last_synced_at = ? where github_repository_id = ? and github_installation_id = ?");

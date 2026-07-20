@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getInstallation, getUserInstallationRepositories } from "@/lib/github/app";
 import { GITHUB_FLOW_COOKIE, openGitHubFlow } from "@/lib/github/flow-token";
 import { syncGitHubInstallation } from "@/lib/github/storage";
-import { requireWorkspaceData } from "@/lib/workspace";
+import { requireAccountContext, setActiveWorkspace } from "@/lib/workspace";
 
 export const runtime = "nodejs";
 
@@ -17,11 +17,11 @@ function clearFlow(response: NextResponse) {
 }
 
 export async function GET(request: NextRequest) {
-  const workspace = await requireWorkspaceData("/app/repositories");
+  const account = await requireAccountContext("/app/onboarding");
   const cookieStore = await cookies();
   const flow = openGitHubFlow(cookieStore.get(GITHUB_FLOW_COOKIE)?.value);
   const installationId = request.nextUrl.searchParams.get("installation_id");
-  if (!flow || flow.stage !== "installation" || flow.workspaceId !== workspace.workspace.id || !flow.userToken || !installationId || !/^\d+$/.test(installationId)) {
+  if (!flow || flow.stage !== "installation" || flow.userId !== account.user.id || !flow.userToken || !installationId || !/^\d+$/.test(installationId)) {
     const response = NextResponse.redirect(repositoriesUrl("invalid-installation"));
     clearFlow(response);
     return response;
@@ -32,13 +32,13 @@ export async function GET(request: NextRequest) {
     // the installation. Never trust installation_id from the setup URL alone.
     const repositories = await getUserInstallationRepositories(flow.userToken, installationId);
     const installation = await getInstallation(installationId);
-    await syncGitHubInstallation({
-      provider: workspace.provider,
-      workspaceId: workspace.workspace.id,
-      userId: workspace.user.id,
+    const workspaceIds = await syncGitHubInstallation({
+      provider: account.provider,
+      userId: account.user.id,
       installation,
       repositories,
     });
+    if (workspaceIds[0]) await setActiveWorkspace(workspaceIds[0]);
     const response = NextResponse.redirect(repositoriesUrl("connected"));
     clearFlow(response);
     response.headers.set("Cache-Control", "private, no-store");

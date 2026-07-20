@@ -7,7 +7,7 @@ export const GITHUB_FLOW_COOKIE = "atlas_github_flow";
 
 export type GitHubFlow = {
   stage: "oauth" | "installation";
-  workspaceId: string;
+  userId: string;
   provider: "local" | "supabase";
   state?: string;
   verifier?: string;

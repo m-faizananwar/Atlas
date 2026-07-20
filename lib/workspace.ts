@@ -1,7 +1,14 @@
 import "server-only";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getLocalOperationalData, getLocalWorkspaceContext } from "@/lib/auth/local";
+import { ACTIVE_WORKSPACE_COOKIE } from "@/lib/auth/constants";
+import {
+  getLocalAccountContext,
+  getLocalOperationalData,
+  getLocalWorkspaceContext,
+  setLocalActiveWorkspace,
+} from "@/lib/auth/local";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import { isGitHubAppConfigured } from "@/lib/github/config";
@@ -17,6 +24,7 @@ export type WorkspaceData = {
   provider: "local" | "supabase";
   user: { id: string; email: string; fullName: string };
   workspace: { id: string; name: string; slug: string };
+  workspaces: Array<{ id: string; name: string; slug: string; role: string }>;
   role: string;
   projects: WorkspaceProject[];
   deployments: Array<{ id: string; version: string; status: string; risk: number; commitSha: string; createdAt: number }>;
@@ -26,6 +34,13 @@ export type WorkspaceData = {
   githubInstallations: Array<{ id: string; accountLogin: string; accountType: string; repositorySelection: string; status: string; updatedAt: number }>;
   githubRepositories: Array<{ id: string; installationId: string; name: string; fullName: string; ownerLogin: string; htmlUrl: string; defaultBranch: string; private: boolean; archived: boolean; syncStatus: string; lastSyncedAt: number }>;
   schemaReady: boolean;
+};
+
+export type AccountContext = {
+  provider: "local" | "supabase";
+  user: { id: string; email: string; fullName: string };
+  workspaces: Array<{ id: string; name: string; slug: string; role: string }>;
+  githubAppConfigured: boolean;
 };
 
 /**
@@ -53,27 +68,88 @@ function workspaceActivity(hasRepositories: boolean) {
   return { deployments: [], incidents: [], memories: [] };
 }
 
-export async function requireWorkspaceData(nextPath = "/app"): Promise<WorkspaceData> {
+export async function requireAccountContext(nextPath = "/app"): Promise<AccountContext> {
   if (!isSupabaseConfigured()) {
-    const context = await getLocalWorkspaceContext();
-    if (!context) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
-    const operational = await getLocalOperationalData(context.workspace.id);
-    return { provider: "local", ...context, ...operational, githubAppConfigured: isGitHubAppConfigured(), schemaReady: true };
+    const account = await getLocalAccountContext();
+    if (!account) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+    return { provider: "local", ...account, githubAppConfigured: isGitHubAppConfigured() };
   }
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+  const { data: memberships } = await supabase
+    .from("workspace_members")
+    .select("role, workspace:workspaces(id,name,slug)")
+    .eq("user_id", user.id);
+  const fullName = String(user.user_metadata?.full_name || user.email?.split("@")[0] || "Operator");
+  const workspaces = (memberships || []).flatMap((membership) => {
+    const value = membership.workspace as unknown;
+    const workspace = (Array.isArray(value) ? value[0] : value) as { id?: string; name?: string; slug?: string } | null;
+    return workspace?.id ? [{
+      id: workspace.id,
+      name: workspace.name || "Repository workspace",
+      slug: workspace.slug || "workspace",
+      role: String(membership.role || "viewer"),
+    }] : [];
+  });
+  return {
+    provider: "supabase",
+    user: { id: user.id, email: user.email || "Signed-in operator", fullName },
+    workspaces,
+    githubAppConfigured: isGitHubAppConfigured(),
+  };
+}
 
+export async function setActiveWorkspace(workspaceId: string) {
+  const account = await requireAccountContext("/app");
+  if (!account.workspaces.some((workspace) => workspace.id === workspaceId)) return false;
+  if (account.provider === "local") return setLocalActiveWorkspace(workspaceId);
+  const cookieStore = await cookies();
+  cookieStore.set(ACTIVE_WORKSPACE_COOKIE, workspaceId, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.APP_URL?.startsWith("https://") ?? false,
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+  });
+  return true;
+}
+
+export async function requireWorkspaceData(nextPath = "/app"): Promise<WorkspaceData> {
+  const account = await requireAccountContext(nextPath);
+  if (account.workspaces.length === 0) redirect("/app/onboarding");
+  const cookieStore = await cookies();
+  const requestedWorkspaceId = cookieStore.get(ACTIVE_WORKSPACE_COOKIE)?.value;
+  const activeWorkspace = account.workspaces.find((workspace) => workspace.id === requestedWorkspaceId)
+    ?? account.workspaces[0];
+
+  if (account.provider === "local") {
+    if (requestedWorkspaceId !== activeWorkspace.id) await setLocalActiveWorkspace(activeWorkspace.id);
+    const context = await getLocalWorkspaceContext();
+    if (!context) redirect("/app/onboarding");
+    const operational = await getLocalOperationalData(context.workspace.id);
+    return {
+      provider: "local",
+      ...context,
+      workspaces: account.workspaces,
+      ...operational,
+      githubAppConfigured: account.githubAppConfigured,
+      schemaReady: true,
+    };
+  }
+
+  const supabase = await createClient();
+  const user = account.user;
   const { data: membership, error: membershipError } = await supabase
     .from("workspace_members")
     .select("role, workspace:workspaces(id,name,slug)")
     .eq("user_id", user.id)
-    .limit(1)
+    .eq("workspace_id", activeWorkspace.id)
     .maybeSingle();
   const workspaceValue = membership?.workspace as unknown;
   const workspace = (Array.isArray(workspaceValue) ? workspaceValue[0] : workspaceValue) as { id?: string; name?: string; slug?: string } | null;
-  if (!workspace?.id) redirect("/login?error=Workspace%20setup%20is%20not%20complete");
+  if (!workspace?.id) redirect("/app/onboarding");
 
   const projectResult = await supabase
     .from("projects")
@@ -90,15 +166,15 @@ export async function requireWorkspaceData(nextPath = "/app"): Promise<Workspace
     .select("github_repository_id,installation_id,name,full_name,owner_login,html_url,default_branch,private,archived,sync_status,last_synced_at")
     .eq("workspace_id", workspace.id)
     .order("full_name");
-  const fullName = String(user.user_metadata?.full_name || user.email?.split("@")[0] || "Operator");
   return {
     provider: "supabase",
-    user: { id: user.id, email: user.email || "Signed-in operator", fullName },
-    workspace: { id: workspace.id, name: workspace.name || `${fullName}'s workspace`, slug: workspace.slug || "workspace" },
+    user,
+    workspace: { id: workspace.id, name: workspace.name || "Repository workspace", slug: workspace.slug || "workspace" },
+    workspaces: account.workspaces,
     role: String(membership?.role || "owner"),
     projects: (projectResult.data || []) as WorkspaceProject[],
     ...workspaceActivity((repositoryResult.data || []).length > 0),
-    githubAppConfigured: isGitHubAppConfigured(),
+    githubAppConfigured: account.githubAppConfigured,
     githubInstallations: (installationResult.data || []).map((installation) => ({
       id: String(installation.github_installation_id),
       accountLogin: installation.account_login,

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { exchangeOAuthCode, getGitHubUser } from "@/lib/github/app";
 import { requireGitHubAppConfig } from "@/lib/github/config";
 import { GITHUB_FLOW_COOKIE, openGitHubFlow, sealGitHubFlow } from "@/lib/github/flow-token";
-import { requireWorkspaceData } from "@/lib/workspace";
+import { requireAccountContext } from "@/lib/workspace";
 
 export const runtime = "nodejs";
 
@@ -17,12 +17,12 @@ function clearFlow(response: NextResponse) {
 }
 
 export async function GET(request: NextRequest) {
-  const workspace = await requireWorkspaceData("/app/repositories");
+  const account = await requireAccountContext("/app/onboarding");
   const cookieStore = await cookies();
   const flow = openGitHubFlow(cookieStore.get(GITHUB_FLOW_COOKIE)?.value);
   const code = request.nextUrl.searchParams.get("code");
   const state = request.nextUrl.searchParams.get("state");
-  if (!flow || flow.stage !== "oauth" || flow.workspaceId !== workspace.workspace.id || !code || !state || state !== flow.state || !flow.verifier) {
+  if (!flow || flow.stage !== "oauth" || flow.userId !== account.user.id || !code || !state || state !== flow.state || !flow.verifier) {
     const response = NextResponse.redirect(repositoriesUrl("invalid-flow"));
     clearFlow(response);
     return response;
@@ -35,8 +35,8 @@ export async function GET(request: NextRequest) {
     const response = NextResponse.redirect(`https://github.com/apps/${config.appSlug}/installations/new`);
     response.cookies.set(GITHUB_FLOW_COOKIE, sealGitHubFlow({
       stage: "installation",
-      workspaceId: workspace.workspace.id,
-      provider: workspace.provider,
+      userId: account.user.id,
+      provider: account.provider,
       userToken,
       githubUserId: String(githubUser.id),
       githubLogin: githubUser.login,
