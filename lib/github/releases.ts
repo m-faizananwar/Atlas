@@ -285,16 +285,29 @@ export async function listRepositoryReleases(input: {
   }
 }
 
+export type WorkspaceReleases = {
+  releases: Array<RepoRelease & { fullName: string }>;
+  /** Repositories whose fetch threw, with the reason. Non-empty means the
+   *  empty list is at least partly an error, not a genuinely untagged repo. */
+  errors: Array<{ fullName: string; message: string }>;
+};
+
 /**
  * Releases across every connected repository, newest first.
  *
- * One repository failing — access revoked, rate limit, rename — must not blank
- * the whole page, so failures are dropped per repository and the rest render.
+ * One repository failing — access revoked, rate limit, rename, a bad
+ * installation ID — must not blank the whole page, so failures are isolated per
+ * repository. But they are no longer silently discarded: a swallowed failure is
+ * exactly what made the deployments page report "no releases" for a repository
+ * that had ten real deployments, with nothing to tell the operator it was an
+ * error rather than an empty repo. The caller gets the failures back and can
+ * say so.
  */
 export async function listWorkspaceReleases(
   repositories: Array<{ installationId: string; fullName: string }>,
   limit = 20,
-): Promise<Array<RepoRelease & { fullName: string }>> {
+): Promise<WorkspaceReleases> {
+  const errors: Array<{ fullName: string; message: string }> = [];
   const perRepo = await Promise.all(
     repositories.map(async (repository) => {
       try {
@@ -304,14 +317,21 @@ export async function listWorkspaceReleases(
           limit,
         });
         return releases.map((release) => ({ ...release, fullName: repository.fullName }));
-      } catch {
+      } catch (error) {
+        errors.push({
+          fullName: repository.fullName,
+          message: error instanceof Error ? error.message : "Unknown error",
+        });
         return [];
       }
     }),
   );
 
-  return perRepo
-    .flat()
-    .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
-    .slice(0, limit);
+  return {
+    releases: perRepo
+      .flat()
+      .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
+      .slice(0, limit),
+    errors,
+  };
 }

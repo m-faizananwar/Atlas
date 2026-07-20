@@ -11,13 +11,16 @@ export default async function Page() {
   const repositories = data.githubRepositories ?? [];
 
   // Read-only: Atlas reports the releases the repository already records. A
-  // failure here must not take the page down with it — the empty state says
-  // what happened rather than showing a stack trace.
-  let releases: Awaited<ReturnType<typeof listWorkspaceReleases>> = [];
+  // failure here must not take the page down — but it must also not masquerade
+  // as an empty repository. Per-repo errors come back explicitly so the page
+  // can distinguish "nothing to show" from "could not read".
+  let releases: Array<
+    Awaited<ReturnType<typeof listWorkspaceReleases>>["releases"][number]
+  > = [];
   let unreachable = false;
   if (repositories.length > 0) {
     try {
-      releases = await listWorkspaceReleases(
+      const result = await listWorkspaceReleases(
         repositories
           .filter((repository) => repository.syncStatus === "active")
           .map((repository) => ({
@@ -25,6 +28,13 @@ export default async function Page() {
             fullName: repository.fullName,
           })),
       );
+      releases = result.releases;
+      // Every connected repo failed to read → treat as unreachable rather than
+      // "no releases". A partial failure still renders what succeeded.
+      unreachable = result.releases.length === 0 && result.errors.length > 0;
+      if (result.errors.length > 0) {
+        console.error("[deployments] GitHub read errors:", result.errors);
+      }
     } catch {
       unreachable = true;
     }
