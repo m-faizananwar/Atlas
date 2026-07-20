@@ -81,7 +81,7 @@ async function createTestIdentity(label) {
   return { client, userId: data.user.id };
 }
 
-async function provisionedWorkspace(identity, label) {
+async function verifyEmptyAccount(identity, label) {
   const { data: profile, error: profileError } = await identity.client
     .from("profiles")
     .select("id,full_name")
@@ -90,32 +90,42 @@ async function provisionedWorkspace(identity, label) {
     throw new Error(`Profile trigger/RLS failed for ${label}: ${profileError?.message}`);
   }
 
-  const { data: workspace, error: workspaceError } = await identity.client
+  const { data: workspaces, error: workspaceError } = await identity.client
     .from("workspaces")
-    .select("id,name")
-    .single();
-  if (workspaceError || !workspace) {
-    throw new Error(`Workspace trigger/RLS failed for ${label}: ${workspaceError?.message}`);
+    .select("id,name");
+  if (workspaceError || (workspaces?.length ?? 0) !== 0) {
+    throw new Error(`New account ${label} should not have a workspace before repository attachment.`);
   }
-  const { data: membership, error: membershipError } = await identity.client
-    .from("workspace_members")
-    .select("role")
-    .eq("workspace_id", workspace.id)
-    .single();
-  if (membershipError || membership?.role !== "owner") {
-    throw new Error(`Owner membership trigger failed for ${label}: ${membershipError?.message}`);
-  }
+}
 
-  const { data: project, error: projectError } = await identity.client
-    .from("projects")
-    .select("id,slug,synthetic")
-    .eq("workspace_id", workspace.id)
-    .single();
-  if (projectError || project?.slug !== "checkout-service" || project.synthetic !== true) {
-    throw new Error(`Starter project trigger failed for ${label}: ${projectError?.message}`);
-  }
+async function provisionRepositoryWorkspace(identity, label) {
+  const workspaceId = crypto.randomUUID();
+  const slug = `repo-rls-${label.toLowerCase()}-${suffix}`.replace(/[^a-z0-9-]/g, "-").slice(0, 63);
+  const { error: workspaceError } = await dataAdmin.from("workspaces").insert({
+    id: workspaceId,
+    name: `atlas-owner/repository-${label.toLowerCase()}`,
+    slug,
+    created_by: identity.userId,
+  });
+  if (workspaceError) throw new Error(`Could not provision repository workspace ${label}: ${workspaceError.message}`);
+  const { error: membershipError } = await dataAdmin.from("workspace_members").insert({
+    workspace_id: workspaceId,
+    user_id: identity.userId,
+    role: "owner",
+  });
+  if (membershipError) throw new Error(`Could not provision owner membership ${label}: ${membershipError.message}`);
+  const { error: projectError } = await dataAdmin.from("projects").insert({
+    workspace_id: workspaceId,
+    name: `repository-${label.toLowerCase()}`,
+    slug: `repository-${label.toLowerCase()}`,
+    service_name: `repository-${label.toLowerCase()}`,
+    repository_url: `https://github.com/atlas-owner/repository-${label.toLowerCase()}`,
+    synthetic: false,
+    created_by: identity.userId,
+  });
+  if (projectError) throw new Error(`Could not provision repository project ${label}: ${projectError.message}`);
 
-  return workspace;
+  return { id: workspaceId };
 }
 
 await cleanupStaleGeneratedUsers();
@@ -127,9 +137,12 @@ if (process.argv.includes("--cleanup-only")) {
 try {
   const a = await createTestIdentity("a");
   const b = await createTestIdentity("b");
-  const workspaceA = await provisionedWorkspace(a, "A");
-  const workspaceB = await provisionedWorkspace(b, "B");
-  console.log("✓ two confirmed users received isolated profiles, owner workspaces, and starter projects");
+  await verifyEmptyAccount(a, "A");
+  await verifyEmptyAccount(b, "B");
+  console.log("✓ two confirmed users received profiles and no fabricated starter workspace");
+  const workspaceA = await provisionRepositoryWorkspace(a, "A");
+  const workspaceB = await provisionRepositoryWorkspace(b, "B");
+  console.log("✓ repository attachment provisioned one owner workspace and real project per repository");
 
   const { data: crossWorkspace, error: crossWorkspaceError } = await a.client
     .from("workspaces")
@@ -171,7 +184,7 @@ try {
   }
   console.log("✓ owner can update the owned workspace");
 
-  console.log("PASS Supabase signup provisioning and two-account RLS isolation");
+  console.log("PASS repository-first Supabase provisioning and two-account RLS isolation");
 } finally {
   for (const userId of createdUsers) {
     await deleteGeneratedUser(userId);

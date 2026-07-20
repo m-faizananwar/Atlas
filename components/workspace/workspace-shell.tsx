@@ -15,6 +15,7 @@ import {
 import { signOut } from "@/app/auth/actions";
 import type { WorkspaceData } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
+import { WorkspaceSwitcher } from "@/components/workspace/workspace-switcher";
 
 export type WorkspaceSection = "overview" | "deployments" | "incidents" | "repositories" | "memory" | "settings";
 
@@ -53,13 +54,7 @@ export function WorkspaceShell({
             </Link>
           </div>
           <div className="px-3 pt-4">
-            <Link href="/app/settings" className="flex w-full items-center gap-3 rounded-xl border border-white/8 bg-white/[0.035] px-3 py-2.5 text-left transition-colors hover:bg-white/[0.06]">
-              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary/12 text-xs font-semibold text-primary">{data.workspace.name.slice(0, 1).toUpperCase()}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-medium text-white/80">{data.workspace.name}</span>
-                <span className="block font-mono text-[9px] uppercase tracking-wider text-white/30">{data.role}</span>
-              </span>
-            </Link>
+            <WorkspaceSwitcher currentId={data.workspace.id} workspaces={data.workspaces} />
           </div>
           <nav className="mt-5 flex-1 space-y-1 px-3">
             <p className="px-3 pb-2 font-mono text-[9px] tracking-[0.17em] text-white/25 uppercase">Workspace</p>

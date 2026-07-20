@@ -174,3 +174,57 @@
     will-change: transform, opacity;
   }
 }
+
+/* ── Motion ────────────────────────────────────────────────────────────────
+   Navigating the workspace was an instant, jarring swap. These give each
+   route change and each newly-revealed panel a short settle, which is the
+   difference between "did that work?" and a product that feels answered.
+
+   All of it is disabled under prefers-reduced-motion — motion is a nicety and
+   must never be a barrier. */
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root) {
+    animation: fade-out 120ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  ::view-transition-new(root) {
+    animation: slide-up 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  /* Panels that appear mid-run (timeline, TimeShift, patch) settle in rather
+     than snapping, so the eye can follow what just arrived. */
+  .animate-rise {
+    animation: rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+  .animate-rise {
+    animation: none;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

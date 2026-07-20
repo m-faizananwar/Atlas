@@ -2,12 +2,12 @@ import { createHash, randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { requireGitHubAppConfig } from "@/lib/github/config";
 import { GITHUB_FLOW_COOKIE, sealGitHubFlow } from "@/lib/github/flow-token";
-import { requireWorkspaceData } from "@/lib/workspace";
+import { requireAccountContext } from "@/lib/workspace";
 
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
-  const workspace = await requireWorkspaceData("/app/repositories");
+  const account = await requireAccountContext("/app/onboarding");
   let config;
   try {
     config = requireGitHubAppConfig();
@@ -30,8 +30,8 @@ export async function GET(request: NextRequest) {
   const response = NextResponse.redirect(authorize);
   response.cookies.set(GITHUB_FLOW_COOKIE, sealGitHubFlow({
     stage: "oauth",
-    workspaceId: workspace.workspace.id,
-    provider: workspace.provider,
+    userId: account.user.id,
+    provider: account.provider,
     state,
     verifier,
     expiresAt: Date.now() + 10 * 60_000,
