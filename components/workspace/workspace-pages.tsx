@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   Activity,
   ArrowUpRight,
@@ -357,7 +358,20 @@ const githubMessages: Record<string, { tone: string; message: string }> = {
   "sync-failed": { tone: "border-fail/20 bg-fail/5 text-fail/80", message: "The installation was authorized, but repository synchronization failed. Check the migration and App permissions." },
 };
 
-export function RepositoriesPage({ data, githubStatus }: { data: WorkspaceData; githubStatus?: string }) {
+export function RepositoriesPage({
+  data,
+  githubStatus,
+  children,
+}: {
+  data: WorkspaceData;
+  githubStatus?: string;
+  // The repository tools (Release Commander, ProofPatch, Infrastructure) used
+  // to render in a div AFTER this component, outside the shell — so they landed
+  // a full viewport below the installations, with no sidebar, and were easy to
+  // miss entirely. They belong inside the shell's scroll, below the
+  // installations they operate on.
+  children?: ReactNode;
+}) {
   const activeRepositories = data.githubRepositories.filter((repository) => repository.syncStatus === "active");
   const feedback = githubStatus ? githubMessages[githubStatus] : null;
   return (
@@ -388,6 +402,7 @@ export function RepositoriesPage({ data, githubStatus }: { data: WorkspaceData; 
           {data.githubInstallations.map((installation) => <div key={installation.id} className="rounded-xl border border-white/8 bg-[#101414] p-4"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-medium text-white/65">{installation.accountLogin}</p><p className="mt-1 font-mono text-[8px] text-white/25">INSTALLATION #{installation.id} · {installation.repositorySelection}</p></div><span className={cn("rounded-full border px-2 py-1 font-mono text-[8px] uppercase", installation.status === "active" ? "border-ok/15 text-ok/70" : "border-fail/15 text-fail/70")}>{installation.status}</span></div>{installation.status !== "active" && <p className="mt-3 flex items-center gap-2 text-[10px] text-white/30"><RefreshCw className="size-3" /> Reinstall to resume synchronization; history remains intact.</p>}</div>)}
         </div>
       </section>
+      {children && <div className="mt-8">{children}</div>}
     </WorkspaceShell>
   );
 }
