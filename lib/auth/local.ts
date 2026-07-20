@@ -154,6 +154,23 @@ function openDatabase() {
     create index if not exists local_github_installations_workspace_idx on local_github_installations(workspace_id, updated_at desc);
     create index if not exists local_github_repositories_workspace_idx on local_github_repositories(workspace_id, last_synced_at desc);
   `);
+  db.exec(`
+    delete from local_workspaces
+    where slug = 'workspace-' || substr(replace(created_by, '-', ''), 1, 12)
+      and not exists (
+        select 1 from local_github_repositories repository
+        where repository.workspace_id = local_workspaces.id
+      )
+      and not exists (
+        select 1 from local_projects project
+        where project.workspace_id = local_workspaces.id
+          and not (
+            project.name = 'checkout-service'
+            and project.synthetic = 1
+            and project.repository_url = 'https://github.com/m-faizananwar/atlas-checkout-service'
+          )
+      );
+  `);
   return db;
 }
 
@@ -404,6 +421,9 @@ export function syncLocalGitHubInstallation(input: {
           values (?, ?, ?, ?, ?, 0, ?)
         `).run(randomUUID(), workspaceId, repository.name, repositoryProjectSlug(repository.name, repository.id), repository.htmlUrl, now);
       }
+      db.prepare(
+        "insert or ignore into local_workspace_members (workspace_id, user_id, role) values (?, ?, 'owner')",
+      ).run(workspaceId, input.userId);
       ids.set(repository.id, workspaceId);
     }
     const anchorWorkspaceId = ids.get(input.repositories[0].id)!;

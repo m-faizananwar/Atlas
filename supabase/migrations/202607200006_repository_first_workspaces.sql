@@ -2,6 +2,25 @@
 -- only after Atlas verifies the user's GitHub App installation and repository
 -- selection. Existing workspaces and their history are deliberately preserved.
 
+-- Remove only the exact starter workspaces created by the old signup trigger.
+-- Any workspace with a GitHub repository, a non-starter project, or a changed
+-- slug is preserved. Cascades remove the matching membership/starter project.
+delete from public.workspaces as workspace
+where workspace.slug = 'workspace-' || left(replace(workspace.created_by::text, '-', ''), 12)
+  and not exists (
+    select 1 from public.github_repositories as repository
+    where repository.workspace_id = workspace.id
+  )
+  and not exists (
+    select 1 from public.projects as project
+    where project.workspace_id = workspace.id
+      and not (
+        project.slug = 'checkout-service'
+        and project.synthetic = true
+        and project.repository_url = 'https://github.com/m-faizananwar/atlas-checkout-service'
+      )
+  );
+
 create or replace function public.handle_new_atlas_user()
 returns trigger
 language plpgsql

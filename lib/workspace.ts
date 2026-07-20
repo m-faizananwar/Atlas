@@ -125,7 +125,6 @@ export async function requireWorkspaceData(nextPath = "/app"): Promise<Workspace
     ?? account.workspaces[0];
 
   if (account.provider === "local") {
-    if (requestedWorkspaceId !== activeWorkspace.id) await setLocalActiveWorkspace(activeWorkspace.id);
     const context = await getLocalWorkspaceContext();
     if (!context) redirect("/app/onboarding");
     const operational = await getLocalOperationalData(context.workspace.id);
