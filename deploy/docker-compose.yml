@@ -1,0 +1,66 @@
+# Atlas on a single VM (Oracle Cloud Always Free / any Docker host).
+#
+# Why a VM and not a serverless platform: the proof gate spawns `git` and the
+# project's own test command inside sibling containers, and the event stream is
+# a long-lived SSE connection. Both break on Vercel/Render-style functions.
+#
+#   docker compose -f deploy/docker-compose.yml up -d --build
+#
+# Caddy terminates TLS and gets a certificate automatically, which the GitHub
+# App requires — callback and webhook URLs must be HTTPS.
+
+services:
+  atlas:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ../.env.local
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # Atlas launches sibling containers for repository work; it must address
+      # the host daemon rather than look for one inside itself.
+      DOCKER_HOST: unix:///var/run/docker.sock
+    volumes:
+      # ── Read this before enabling ─────────────────────────────────────────
+      # Mounting the socket grants this container root-equivalent control of
+      # the host. It is required for real-repository ProofPatch and nothing
+      # else. If you do not need that on the public instance, delete this
+      # volume and set ATLAS_REPO_PROOFPATCH_ENABLED=false — the seeded demo,
+      # Release Commander, and the whole judge path still work.
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Sandboxes are created under /tmp; give them room and keep them off the
+      # container's writable layer.
+      - atlas-tmp:/tmp
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/runtime').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    environment:
+      # Set ATLAS_DOMAIN before `up`. With a bare IP and no domain, use
+      # <your-ip>.nip.io — it resolves publicly, so Let's Encrypt can issue.
+      ATLAS_DOMAIN: ${ATLAS_DOMAIN:?set ATLAS_DOMAIN, e.g. 129-0-0-1.nip.io}
+    depends_on:
+      - atlas
+
+volumes:
+  atlas-tmp:
+  caddy-data:
+  caddy-config:
