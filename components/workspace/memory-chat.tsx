@@ -1,0 +1,200 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { ArrowUp, BrainCircuit, Loader2, Sparkles } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+type Repo = { fullName: string };
+type Turn = {
+  role: "you" | "atlas";
+  text: string;
+  citations?: string[];
+  pending?: boolean;
+};
+
+const SUGGESTIONS = [
+  "What changed recently, and who changed it?",
+  "Have we had a deployment fail before, and how was it fixed?",
+  "Summarise the open pull requests.",
+];
+
+/**
+ * Chat with Engineering Memory.
+ *
+ * This is what makes the pillar a memory rather than a list: you ask, and the
+ * agent answers from real commits, pull requests, files, and the incidents and
+ * repairs the workspace has recorded — citing each. Nothing here is seeded; a
+ * repository with no connection cannot be asked about.
+ */
+export function MemoryChat({ repositories }: { repositories: Repo[] }) {
+  const [repo, setRepo] = useState(repositories[0]?.fullName ?? "");
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  if (repositories.length === 0) {
+    return (
+      <div className="rounded-2xl border border-dashed border-white/10 px-6 py-10 text-center">
+        <BrainCircuit className="mx-auto size-5 text-white/20" />
+        <p className="mt-4 text-sm text-white/55">Connect a repository to ask.</p>
+        <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-white/35">
+          Engineering Memory answers from a repository&apos;s real commits, pull
+          requests, files, and recorded incidents. It needs one connected to
+          have something to remember.
+        </p>
+      </div>
+    );
+  }
+
+  async function ask(question: string) {
+    const q = question.trim();
+    if (!q || busy) return;
+    setInput("");
+    setBusy(true);
+    setTurns((prev) => [
+      ...prev,
+      { role: "you", text: q },
+      { role: "atlas", text: "", pending: true },
+    ]);
+    // Let the pending turn paint before the request resolves.
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ top: 1e9, behavior: "smooth" }));
+
+    try {
+      const res = await fetch("/api/memory/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ fullName: repo, question: q }),
+      });
+      const data = await res.json();
+      setTurns((prev) => {
+        const next = [...prev];
+        next[next.length - 1] = res.ok
+          ? { role: "atlas", text: data.answer, citations: data.citations }
+          : { role: "atlas", text: data.error || "Something went wrong." };
+        return next;
+      });
+    } catch {
+      setTurns((prev) => {
+        const next = [...prev];
+        next[next.length - 1] = { role: "atlas", text: "Could not reach Atlas." };
+        return next;
+      });
+    } finally {
+      setBusy(false);
+      requestAnimationFrame(() => scrollRef.current?.scrollTo({ top: 1e9, behavior: "smooth" }));
+    }
+  }
+
+  return (
+    <div className="flex min-h-[26rem] flex-col rounded-2xl border border-white/10 bg-[#101414]">
+      <div className="flex items-center justify-between border-b border-white/8 px-5 py-4">
+        <div className="flex items-center gap-2.5">
+          <span className="bg-primary/10 text-primary grid size-8 place-items-center rounded-lg">
+            <Sparkles className="size-4" />
+          </span>
+          <div>
+            <p className="font-mono text-[9px] tracking-wider text-white/30 uppercase">
+              Ask engineering memory
+            </p>
+            <h2 className="font-display text-sm font-semibold">Grounded in your repository</h2>
+          </div>
+        </div>
+        {repositories.length > 1 && (
+          <select
+            value={repo}
+            onChange={(e) => setRepo(e.target.value)}
+            disabled={busy}
+            className="border-border bg-background h-8 rounded-md border px-2 text-xs"
+          >
+            {repositories.map((r) => (
+              <option key={r.fullName} value={r.fullName}>
+                {r.fullName}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
+        {turns.length === 0 ? (
+          <div className="py-6 text-center">
+            <p className="text-sm text-white/45">
+              Ask about commits, pull requests, files, or past incidents.
+            </p>
+            <div className="mt-5 flex flex-col items-center gap-2">
+              {SUGGESTIONS.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => ask(s)}
+                  className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 text-xs text-white/60 transition-colors hover:bg-white/[0.07] hover:text-white"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          turns.map((turn, i) => (
+            <div key={i} className={cn("flex", turn.role === "you" ? "justify-end" : "justify-start")}>
+              <div
+                className={cn(
+                  "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
+                  turn.role === "you"
+                    ? "bg-primary/[0.12] text-white/90"
+                    : "border border-white/8 bg-white/[0.02] text-white/75",
+                )}
+              >
+                {turn.pending ? (
+                  <span className="flex items-center gap-2 text-white/45">
+                    <Loader2 className="size-3.5 animate-spin" /> Reading the repository…
+                  </span>
+                ) : (
+                  <>
+                    <p className="whitespace-pre-wrap">{turn.text}</p>
+                    {turn.citations && turn.citations.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-1.5 border-t border-white/8 pt-2.5">
+                        {turn.citations.slice(0, 10).map((c) => (
+                          <span
+                            key={c}
+                            className="rounded border border-white/8 bg-white/[0.03] px-1.5 py-0.5 font-mono text-[9px] text-white/40"
+                          >
+                            {c}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          ask(input);
+        }}
+        className="flex items-center gap-2 border-t border-white/8 p-3"
+      >
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          disabled={busy}
+          placeholder="Ask about this repository…"
+          className="border-border bg-background h-10 flex-1 rounded-lg border px-3 text-sm outline-none focus:border-white/25"
+        />
+        <button
+          type="submit"
+          disabled={busy || !input.trim()}
+          className="bg-primary text-primary-foreground grid size-10 shrink-0 place-items-center rounded-lg transition-all hover:brightness-105 disabled:opacity-40"
+          aria-label="Ask"
+        >
+          {busy ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
+        </button>
+      </form>
+    </div>
+  );
+}

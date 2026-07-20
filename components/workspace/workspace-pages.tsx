@@ -22,6 +22,7 @@ import type { RepoRelease } from "@/lib/github/releases";
 import { cn } from "@/lib/utils";
 import { WorkspaceShell } from "@/components/workspace/workspace-shell";
 import { WorkspaceSettingsForm } from "@/components/workspace/workspace-forms";
+import { MemoryChat } from "@/components/workspace/memory-chat";
 
 /** A release plus the repository it came from, since the page spans several. */
 type WorkspaceRelease = RepoRelease & { fullName: string };
@@ -409,8 +410,21 @@ export function RepositoriesPage({
 
 export function MemoryPage({ data }: { data: WorkspaceData }) {
   return (
-    <WorkspaceShell data={data} active="memory" eyebrow="engineering memory" title="What Atlas remembers" description="Recovered incidents become compact, evidence-linked patterns that can be retrieved before the next similar release.">
-      <section className="mt-8 grid gap-4 lg:grid-cols-[1fr_0.42fr]">
+    <WorkspaceShell data={data} active="memory" eyebrow="engineering memory" title="What Atlas remembers" description="Ask about the repository's real history — commits, pull requests, files, and recorded incidents — and Atlas answers from evidence, citing each source.">
+      {/* The point of the pillar: talk to it. Grounded in the repository's real
+          commits, PRs, files, and the incidents and repairs the workspace has
+          recorded — every answer cited, nothing invented. */}
+      <section className="mt-8">
+        <MemoryChat repositories={(data.githubRepositories ?? []).filter((r) => r.syncStatus === "active")} />
+      </section>
+
+      <section className="mt-4 flex items-center gap-3">
+        <div className="h-px flex-1 bg-white/8" />
+        <p className="font-mono text-[9px] tracking-wider text-white/25 uppercase">Recorded patterns</p>
+        <div className="h-px flex-1 bg-white/8" />
+      </section>
+
+      <section className="mt-4 grid gap-4 lg:grid-cols-[1fr_0.42fr]">
         <div className="space-y-4">
           {/* Same defect as incidents: an always-empty map with no fallback,
               beside a sidebar confidently listing retrieval thresholds. The
@@ -419,17 +433,12 @@ export function MemoryPage({ data }: { data: WorkspaceData }) {
           {data.memories.length === 0 && (
             <div className="rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center">
               <BrainCircuit className="mx-auto size-5 text-white/20" />
-              <p className="mt-4 text-sm text-white/55">Nothing learned yet.</p>
-              {/* Same correction as incidents: nothing writes to
-                  local_memories. The retrieval policy beside this column is a
-                  real design, but no run has ever produced a row for it to
-                  apply to, and saying otherwise implied a write path that does
-                  not exist. */}
+              <p className="mt-4 text-sm text-white/55">No patterns recorded yet.</p>
               <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-white/35">
-                Recovered incidents are meant to become retrievable patterns.
-                Persisting them to a workspace is not built yet, so this page
-                stays empty — the retrieval policy beside it describes the
-                intended design, not a system with results to return.
+                A verified ProofPatch repair records the pattern it fixed here.
+                Until one has run, there are no stored patterns — but you can
+                still ask Engineering Memory above about the repository&apos;s
+                commits, pull requests, and incidents.
               </p>
             </div>
           )}
