@@ -5,10 +5,10 @@ import {
   Boxes,
   BrainCircuit,
   CircleUserRound,
+  FlaskConical,
   GitBranch,
   LayoutDashboard,
   LogOut,
-  Radio,
   Settings,
   TriangleAlert,
 } from "lucide-react";
@@ -149,7 +149,39 @@ export function WorkspaceShell({
             </div>
             <div className="flex items-center gap-2">
               <span className="hidden rounded-full border border-white/8 px-2.5 py-1 font-mono text-[8px] tracking-wider text-white/25 uppercase sm:inline">{data.provider} storage</span>
-              <Link href="/app/control-room" className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground transition-all hover:-translate-y-0.5 hover:brightness-105"><Radio className="size-3.5" /> Open control room</Link>
+              {/* This was "Open control room" as the primary action on every
+                  workspace page. The control room runs the seeded
+                  checkout-service scenario and never touches a connected
+                  repository, so the most prominent button in a workspace led
+                  away from the user's own code to a synthetic service — which
+                  reads as the product having no point.
+
+                  The primary action is now the tools that actually operate on
+                  the connected repository. The sandbox is still reachable, as
+                  a secondary control that says what it is. */}
+              {(data.githubRepositories?.length ?? 0) > 0 ? (
+                <>
+                  <Link
+                    href="/app/control-room"
+                    className="hidden h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-xs font-medium text-white/55 transition-all hover:-translate-y-0.5 hover:bg-white/[0.07] hover:text-white sm:inline-flex"
+                  >
+                    <FlaskConical className="size-3.5" /> Sandbox demo
+                  </Link>
+                  <Link
+                    href="/app/repositories"
+                    className="bg-primary text-primary-foreground inline-flex h-9 items-center gap-2 rounded-lg px-4 text-xs font-semibold transition-all hover:-translate-y-0.5 hover:brightness-105"
+                  >
+                    <GitBranch className="size-3.5" /> Repository tools
+                  </Link>
+                </>
+              ) : (
+                <Link
+                  href="/app/repositories"
+                  className="bg-primary text-primary-foreground inline-flex h-9 items-center gap-2 rounded-lg px-4 text-xs font-semibold transition-all hover:-translate-y-0.5 hover:brightness-105"
+                >
+                  <GitBranch className="size-3.5" /> Connect a repository
+                </Link>
+              )}
             </div>
           </header>
           {children}

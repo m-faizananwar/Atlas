@@ -7,11 +7,11 @@ import {
   Code2,
   Database,
   ExternalLink,
+  FlaskConical,
   GitBranch,
   GitFork,
   KeyRound,
   LockKeyhole,
-  Radio,
   RefreshCw,
   ServerCog,
   ShieldCheck,
@@ -263,16 +263,16 @@ export function IncidentsPage({ data }: { data: WorkspaceData }) {
                 failure as showing a fabricated one. */}
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-white/35">
               Atlas does not ingest production telemetry, and control-room runs
-              are held in memory for the length of the run rather than written
-              here. Persisting an investigation to a workspace is not built yet,
-              so this page stays empty. The full investigation — evidence,
-              cause, proof gate, recovery — runs end to end in the control room.
+              are the only thing recorded here — and only once a run has been
+              supervised through to its postmortem. Run the sandbox scenario end
+              to end and it will appear here, with the investigation&apos;s own
+              finding attached.
             </p>
             <Link
               href="/app/control-room"
               className="mt-5 inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 text-xs font-medium text-white/70 transition-all hover:-translate-y-0.5 hover:bg-white/[0.07] hover:text-white"
             >
-              <Radio className="size-3.5" /> Open the control room
+              <FlaskConical className="size-3.5" /> Run the sandbox scenario
             </Link>
           </div>
         )}
@@ -284,7 +284,21 @@ export function IncidentsPage({ data }: { data: WorkspaceData }) {
             </div>
             <div className="grid gap-6 p-6 lg:grid-cols-[1fr_0.55fr]">
               <div><p className="font-mono text-[9px] tracking-wider text-white/25 uppercase">Evidence-linked cause</p><p className="mt-3 max-w-2xl text-sm leading-6 text-white/65">{incident.rootCause}.</p></div>
-              <div className="rounded-xl border border-primary/12 bg-primary/[0.025] p-4"><ShieldCheck className="size-4 text-primary" /><p className="mt-3 text-xs font-medium text-white/70">Proof gate required</p><p className="mt-2 text-[11px] leading-5 text-white/35">Recovery remains locked until the regression fails before and passes after the candidate patch.</p><Link href="/app/control-room" className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground"><Radio className="size-3.5" /> Investigate now</Link></div>
+              {/* This carried an "Investigate now" button pointing at the
+                  control room. The control room runs the seeded scenario and
+                  cannot investigate this incident — the button promised to act
+                  on the record beside it and would have opened an unrelated
+                  synthetic one. A recorded incident is history; it has already
+                  been through the gate. */}
+              <div className="border-primary/12 bg-primary/[0.025] rounded-xl border p-4">
+                <ShieldCheck className="text-primary size-4" />
+                <p className="mt-3 text-xs font-medium text-white/70">Proof gate</p>
+                <p className="mt-2 text-[11px] leading-5 text-white/35">
+                  {incident.status === "recovered"
+                    ? "Recovery was released only after the regression failed before the patch and passed after it."
+                    : "Recovery stays locked until the regression fails before and passes after the candidate patch."}
+                </p>
+              </div>
             </div>
           </article>
         ))}

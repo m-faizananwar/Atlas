@@ -7,7 +7,6 @@ import {
   Clock3,
   GitBranch,
   Plus,
-  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import type { WorkspaceData } from "@/lib/workspace";
