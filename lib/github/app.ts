@@ -145,6 +145,23 @@ export async function getRepositoryFile(
   }
 }
 
+/** List the repository tree so the analyzer can choose what to read. */
+export async function listRepositoryTree(
+  token: string,
+  fullName: string,
+  ref: string,
+): Promise<{ path: string; type: string; size?: number }[]> {
+  try {
+    const result = await githubFetch<{ tree?: { path: string; type: string; size?: number }[] }>(
+      `https://api.github.com/repos/${fullName}/git/trees/${encodeURIComponent(ref)}?recursive=1`,
+      token,
+    );
+    return result.tree ?? [];
+  } catch {
+    return [];
+  }
+}
+
 export async function exchangeOAuthCode(code: string, verifier: string) {
   const config = requireGitHubAppConfig();
   const response = await fetch("https://github.com/login/oauth/access_token", {
