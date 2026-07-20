@@ -17,21 +17,18 @@ type Repo = {
 };
 
 type Inspection = {
-  isNode: boolean;
+  stackId: string | null;
+  stackLabel: string | null;
   declaredTestScript: string | null;
   suggestedCommand: string | null;
+  availableCommands: string[];
   hasLockfile: boolean;
   blockers: string[];
   notes: string[];
 };
 
-const TEST_COMMANDS = [
-  "npm test",
-  "npm run test",
-  "node --test",
-  "npx vitest run",
-  "npx jest",
-];
+/** Shown only until a stack is detected; the real list comes from inspection. */
+const FALLBACK_COMMANDS = ["npm test", "pytest -q", "go test ./...", "cargo test"];
 
 /**
  * ProofPatch on a real connected repository. Nothing here is seeded: Atlas
@@ -158,7 +155,7 @@ export function RepoProofPatch({
     }
   }
 
-  const blocked = Boolean(inspection && (inspection.blockers.length > 0 || !inspection.isNode));
+  const blocked = Boolean(inspection && (inspection.blockers.length > 0 || !inspection.stackId));
 
   if (usable.length === 0) {
     return (
@@ -185,7 +182,7 @@ export function RepoProofPatch({
       </div>
 
       <p className="text-muted-foreground mt-3 text-[13px] leading-relaxed">
-        Atlas clones the repository into a disposable container, runs your test
+        Atlas clones the repository into a disposable container for its language, runs your test
         command, and requires it to <span className="text-fail">fail</span> first.
         Codex then repairs the source — never the tests — and the same command must{" "}
         <span className="text-ok">pass</span> before anything is offered to you.
@@ -196,19 +193,25 @@ export function RepoProofPatch({
         <Eyebrow>What ProofPatch needs</Eyebrow>
         <ul className="mt-3 space-y-2">
           <Requirement
-            met={Boolean(inspection?.isNode)}
+            met={Boolean(inspection?.stackId)}
             pending={inspecting}
-            label="A Node.js project"
-            detail="package.json at the repository root. Python, Go, and Rust are not supported yet."
+            label="A supported stack"
+            detail={
+              inspection?.stackLabel
+                ? `Detected ${inspection.stackLabel}.`
+                : "Node.js, Python, Go, Rust, Ruby, or Java / Kotlin."
+            }
           />
           <Requirement
-            met={Boolean(inspection?.declaredTestScript)}
+            met={Boolean(inspection?.suggestedCommand)}
             pending={inspecting}
             label="A test command Atlas can run"
             detail={
               inspection?.declaredTestScript
-                ? `Detected: ${inspection.declaredTestScript}`
-                : "Read from your package.json \"test\" script."
+                ? `Declared by the project: ${inspection.declaredTestScript}`
+                : inspection?.suggestedCommand
+                  ? `Using the ${inspection.stackLabel} convention: ${inspection.suggestedCommand}`
+                  : "Read from the project, or the stack's conventional command."
             }
           />
           <Requirement
@@ -257,7 +260,7 @@ export function RepoProofPatch({
             disabled={running}
             className="border-border bg-background h-9 w-full rounded-md border px-2 font-mono text-[12px]"
           >
-            {TEST_COMMANDS.map((c) => (
+            {(inspection?.availableCommands?.length ? inspection.availableCommands : FALLBACK_COMMANDS).map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>

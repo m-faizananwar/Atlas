@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { Codex, type ThreadEvent } from "@openai/codex-sdk";
 import { emit } from "@/lib/bus";
+import { ALL_TEST_COMMANDS, isTestPath, stackForCommand, type Stack } from "@/lib/stacks";
 import { createInstallationToken, createPullRequest, revokeInstallationToken } from "@/lib/github/app";
 import {
   GIT_ASKPASS_SCRIPT,
@@ -39,16 +40,8 @@ const TEST_TIMEOUT_MS = 180_000;
 const CODEX_TIMEOUT_MS = 240_000;
 const MAX_CHANGED_FILES = 24;
 const MAX_DIFF_BYTES = 256 * 1024;
-const NODE_RUNNER_IMAGE = process.env.ATLAS_NODE_RUNNER_IMAGE || "node:22-bookworm-slim";
-
-/** Only these commands may be run as a project's test step. */
-const ALLOWED_TEST_COMMANDS = new Set([
-  "npm test",
-  "npm run test",
-  "node --test",
-  "npx vitest run",
-  "npx jest",
-]);
+/** Every command any supported stack may run. See lib/stacks.ts. */
+const ALLOWED_TEST_COMMANDS = new Set(ALL_TEST_COMMANDS);
 
 export type RepoProofResult = {
   repository: string;
@@ -114,6 +107,7 @@ async function runInContainer(input: {
   name: string;
   dependencyVolume: string;
   network: boolean;
+  stack: Stack;
 }) {
   await removeRunner(input.name);
   const dockerArgs = [
@@ -124,8 +118,12 @@ async function runInContainer(input: {
     "--tmpfs", "/tmp:rw,noexec,nosuid,size=256m",
     "-e", "CI=1", "-e", "NO_COLOR=1", "-e", "HOME=/tmp/atlas-home",
     "-v", `${input.cwd}:/workspace`, "-w", "/workspace",
-    "--mount", `type=volume,source=${input.dependencyVolume},target=/workspace/node_modules`,
-    NODE_RUNNER_IMAGE,
+    "--mount", `type=volume,source=${input.dependencyVolume},target=${
+      input.stack.dependencyPath.startsWith("/")
+        ? input.stack.dependencyPath
+        : `/workspace/${input.stack.dependencyPath}`
+    }`,
+    input.stack.image,
     "sh", "-lc", input.command,
   ];
   try {
@@ -161,15 +159,30 @@ async function exists(file: string) {
   return access(file).then(() => true, () => false);
 }
 
-async function installDependencies(cwd: string, name: string, dependencyVolume: string) {
-  if (!(await exists(path.join(cwd, "package.json")))) {
-    throw new Error("Atlas currently supports Node.js repositories with a package.json file.");
+/** Confirm the checkout really is the stack the chosen command belongs to. */
+async function assertStackPresent(cwd: string, stack: Stack) {
+  for (const marker of stack.detect) {
+    if (marker.includes("*")) {
+      // Cheap glob: only used for patterns like "*.gemspec".
+      const suffix = marker.replace("*", "");
+      const { stdout } = await exec("ls", ["-1", cwd], { timeout: 10_000 }).catch(() => ({ stdout: "" }));
+      if (stdout.split("\n").some((f) => f.trim().endsWith(suffix))) return;
+    } else if (await exists(path.join(cwd, marker))) {
+      return;
+    }
   }
-  const hasLock = await exists(path.join(cwd, "package-lock.json"));
-  const command = hasLock
-    ? "npm ci --ignore-scripts --no-audit --no-fund"
-    : "npm install --package-lock=false --ignore-scripts --no-audit --no-fund";
-  return runInContainer({ command, cwd, name, dependencyVolume, network: true, timeout: TEST_TIMEOUT_MS });
+  throw new Error(
+    `This does not look like a ${stack.label} repository — expected one of: ${stack.detect.join(", ")}.`,
+  );
+}
+
+async function installDependencies(cwd: string, name: string, dependencyVolume: string, stack: Stack) {
+  await assertStackPresent(cwd, stack);
+  const hasLock = stack.lockFile ? await exists(path.join(cwd, stack.lockFile)) : false;
+  const command = stack.install(hasLock);
+  // Some stacks (Maven, Gradle) resolve dependencies during the test run.
+  if (!command) return { ok: true, output: `${stack.label}: dependencies resolve during the test run` };
+  return runInContainer({ command, cwd, name, dependencyVolume, network: true, timeout: TEST_TIMEOUT_MS, stack });
 }
 
 function redact(value: string, token: string) {
@@ -200,6 +213,8 @@ export async function proofPatchRepository(input: {
 }): Promise<RepoProofResult> {
   const { runId } = input;
   const testCommand = assertAllowedCommand(input.testCommand);
+  const stack = stackForCommand(testCommand);
+  if (!stack) throw new Error(`No supported stack owns the command "${testCommand}".`);
   const sandbox = await mkdtemp(path.join(tmpdir(), "atlas-repo-"));
   const codexHome = await mkdtemp(path.join(tmpdir(), "atlas-codex-"));
   const containerName = runnerName(runId);
@@ -230,12 +245,12 @@ export async function proofPatchRepository(input: {
     await mkdir(path.join(codexHome, ".tmp"), { recursive: true });
     await mkdir(path.join(codexHome, ".npm"), { recursive: true });
     emit(runId, "codex.progress", { text: "Installing dependencies in an isolated container" });
-    const installed = await installDependencies(sandbox, `${containerName}-install`, dependencyVolume);
+    const installed = await installDependencies(sandbox, `${containerName}-install`, dependencyVolume, stack);
     if (!installed.ok) throw new Error(`Dependency install failed:\n${tail(redact(installed.output, token))}`);
 
     // ── 2. reproduce: the test must genuinely fail ──────────────────────────
     emit(runId, "codex.progress", { text: `Reproducing with \`${testCommand}\`` });
-    const before = await runInContainer({ command: testCommand, cwd: sandbox, name: `${containerName}-before`, dependencyVolume, network: false, timeout: TEST_TIMEOUT_MS });
+    const before = await runInContainer({ command: testCommand, cwd: sandbox, name: `${containerName}-before`, dependencyVolume, network: false, timeout: TEST_TIMEOUT_MS, stack });
     if (before.ok) {
       throw new Error(
         "Nothing to prove: the test command already passes on this repository. " +
@@ -281,14 +296,14 @@ ${tail(before.output, 40)}`,
     if (files.length === 0) throw new Error("Codex produced no changes");
     if (files.length > MAX_CHANGED_FILES) throw new Error(`Refusing an oversized patch touching ${files.length} files.`);
 
-    const touchedTests = files.filter((f) => /(^|\/)(tests?|__tests__|spec)\//i.test(f) || /\.(test|spec)\.[a-z]+$/i.test(f));
+    const touchedTests = files.filter((f) => isTestPath(f, stack));
     if (touchedTests.length) {
       throw new Error(`Refusing the patch: it modifies tests (${touchedTests.join(", ")}). The proof would be meaningless.`);
     }
 
     // ── 5. prove: the same command must now pass ────────────────────────────
     emit(runId, "codex.progress", { text: `Re-running \`${testCommand}\`` });
-    const after = await runInContainer({ command: testCommand, cwd: sandbox, name: `${containerName}-after`, dependencyVolume, network: false, timeout: TEST_TIMEOUT_MS });
+    const after = await runInContainer({ command: testCommand, cwd: sandbox, name: `${containerName}-after`, dependencyVolume, network: false, timeout: TEST_TIMEOUT_MS, stack });
     emit(runId, "verify.output", {
       line: after.ok
         ? `✓ \`${testCommand}\` passes after the patch (proved on ${input.fullName})`
