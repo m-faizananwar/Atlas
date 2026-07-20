@@ -1,4 +1,11 @@
-import { Agent, run, tool } from "@openai/agents";
+import { Agent, run, setTracingDisabled, tool } from "@openai/agents";
+
+// The Agents SDK ships traces to OpenAI's tracing endpoint on a background
+// exporter. When that endpoint is slow or unreachable each upload burns a
+// 300s headers timeout, and the stalls stack until a ~45s investigation takes
+// tens of minutes. The traces are an internal debugging aid, not part of the
+// product, so the exporter stays off unless explicitly re-enabled.
+setTracingDisabled(process.env.OPENAI_AGENTS_ENABLE_TRACING !== "1");
 import { z } from "zod";
 import { emit } from "@/lib/bus";
 import { incidentEvidence } from "@/lib/agents/evidence";
