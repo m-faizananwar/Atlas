@@ -123,6 +123,28 @@ export async function createPullRequest(input: {
   return { htmlUrl: result.html_url, number: result.number };
 }
 
+/**
+ * Read a single file from a repository via the Contents API. Used to detect a
+ * project's own test command instead of asking the operator to guess it.
+ * Returns null when the file is absent so callers can degrade gracefully.
+ */
+export async function getRepositoryFile(
+  token: string,
+  fullName: string,
+  filePath: string,
+): Promise<string | null> {
+  try {
+    const result = await githubFetch<{ content?: string; encoding?: string }>(
+      `https://api.github.com/repos/${fullName}/contents/${filePath}`,
+      token,
+    );
+    if (!result.content) return null;
+    return Buffer.from(result.content, (result.encoding as BufferEncoding) || "base64").toString("utf8");
+  } catch {
+    return null;
+  }
+}
+
 export async function exchangeOAuthCode(code: string, verifier: string) {
   const config = requireGitHubAppConfig();
   const response = await fetch("https://github.com/login/oauth/access_token", {
