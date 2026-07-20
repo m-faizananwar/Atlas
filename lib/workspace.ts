@@ -161,7 +161,11 @@ export async function requireWorkspaceData(nextPath = "/app"): Promise<Workspace
     .limit(20);
   const installationResult = await supabase
     .from("github_installations")
-    .select("github_installation_id,account_login,account_type,repository_selection,status,updated_at")
+    // `id` is the internal UUID; `github_installation_id` is the numeric ID
+    // GitHub's API actually needs. github_repositories.installation_id is a
+    // foreign key to the former, so both are required to resolve one to the
+    // other below.
+    .select("id,github_installation_id,account_login,account_type,repository_selection,status,updated_at")
     .eq("workspace_id", workspace.id)
     .order("updated_at", { ascending: false });
   const repositoryResult = await supabase
@@ -169,6 +173,20 @@ export async function requireWorkspaceData(nextPath = "/app"): Promise<Workspace
     .select("github_repository_id,installation_id,name,full_name,owner_login,html_url,default_branch,private,archived,sync_status,last_synced_at")
     .eq("workspace_id", workspace.id)
     .order("full_name");
+
+  // Map each installation's internal UUID to its numeric GitHub ID. The
+  // repository row stores the UUID; every GitHub API call (installation
+  // tokens, deployments, releases) needs the number. Passing the UUID makes
+  // GitHub return 404, which listWorkspaceReleases swallows per-repository —
+  // so the deployments page showed "no releases" for a repo with real
+  // deployments, with no error surfaced. The local provider stores the numeric
+  // ID directly and never hit this.
+  const installationNumericId = new Map<string, string>(
+    (installationResult.data || []).map((installation) => [
+      String(installation.id),
+      String(installation.github_installation_id),
+    ]),
+  );
   return {
     provider: "supabase",
     user,
@@ -188,7 +206,12 @@ export async function requireWorkspaceData(nextPath = "/app"): Promise<Workspace
     })),
     githubRepositories: (repositoryResult.data || []).map((repository) => ({
       id: String(repository.github_repository_id),
-      installationId: repository.installation_id,
+      // Resolve the UUID FK to the numeric GitHub installation ID. Fall back to
+      // the raw value only if the join is somehow missing, so a lookup miss
+      // degrades rather than crashes.
+      installationId:
+        installationNumericId.get(String(repository.installation_id)) ??
+        String(repository.installation_id),
       name: repository.name,
       fullName: repository.full_name,
       ownerLogin: repository.owner_login,
