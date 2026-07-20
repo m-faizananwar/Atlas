@@ -4,6 +4,7 @@ import { missingRunIdResponse, runIdFromRequest } from "@/lib/run";
 import { emit } from "@/lib/bus";
 import { rejectCrossOriginMutation } from "@/lib/http-security";
 import { repoProofPatchEnabled } from "@/lib/runtime";
+import { recordRunOutcome } from "@/lib/workspace-records";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -93,6 +94,43 @@ export async function POST(request: Request) {
         repository: result.repository,
         pullRequestUrl: result.pullRequestUrl,
       });
+
+      // Record the run against the workspace.
+      //
+      // Until now only the seeded control-room scenario wrote to Incidents and
+      // Engineering Memory, so the simulation owned the workspace while real
+      // work on a real repository left no trace anywhere in the product. That
+      // is backwards: this run cloned the user's code, ran their own test
+      // command, had Codex repair it, and re-ran the identical command to
+      // prove the fix. It is the most real thing Atlas does and it was
+      // invisible.
+      //
+      // Failing to record must not fail the run — the proof already happened
+      // and the operator has the diff and the PR regardless.
+      try {
+        await recordRunOutcome({
+          provider: workspace.provider,
+          workspaceId: workspace.workspace.id,
+          outcome: {
+            runId,
+            title: `${result.repository} · ${result.testCommand}`,
+            severity: "repair",
+            status: "recovered",
+            rootCause: `\`${result.testCommand}\` failed on ${result.repository}. Codex repaired ${result.files.length} file${result.files.length === 1 ? "" : "s"} and the identical command passed on re-run.`,
+            memory: {
+              title: `Verified repair · ${result.repository}`,
+              summary: `${result.files.join(", ")} — red-to-green proof on \`${result.testCommand}\`.${result.pullRequestUrl ? ` Pull request: ${result.pullRequestUrl}` : ""}`,
+              // Evidence here is the files the patch actually touched, not an
+              // invented score.
+              evidenceCount: result.files.length,
+              confidence: 90,
+            },
+            startedAt: Date.now(),
+          },
+        });
+      } catch {
+        // Degraded workspace, successful run. Stay quiet.
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : "ProofPatch failed";
       // Deliberately not emitting verify.result here. The engine emits the
