@@ -40,6 +40,7 @@ export async function POST(request: Request) {
     fullName?: string;
     testCommand?: string;
     runnerImageId?: string;
+    agenticSetup?: boolean;
     openPullRequest?: boolean;
   } | null;
 
@@ -80,6 +81,7 @@ export async function POST(request: Request) {
         defaultBranch: connected.defaultBranch || "main",
         testCommand: body.testCommand!,
         runnerImageId: body.runnerImageId,
+        agenticSetup: body.agenticSetup === true,
         openPullRequest: body.openPullRequest === true,
       });
       emit(runId, "patch.ready", {
