@@ -68,6 +68,22 @@ export function RepoProofPatch({
     setRunId(id);
   }, []);
 
+  // Pre-select the repository (and branch, if supplied) when arrived at from a
+  // failed deployment or an incident, so "Repair" lands here ready to run
+  // rather than on a form the operator has to fill from memory. Reading it from
+  // the URL avoids threading a client router through the whole panel.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const wantRepo = params.get("repo");
+    const wantBranch = params.get("branch");
+    const match = usable.find((r) => r.fullName === wantRepo);
+    if (match) {
+      setRepo(match.fullName);
+      setBranch(wantBranch || match.defaultBranch);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Read the repository's own package.json so the operator is not guessing at
   // the test command, and so unsupported projects are named before a run.
   useEffect(() => {
@@ -193,7 +209,7 @@ export function RepoProofPatch({
   }
 
   return (
-    <Card className="p-6">
+    <Card id="proofpatch" className="scroll-mt-6 p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Eyebrow>ProofPatch on your repository</Eyebrow>
