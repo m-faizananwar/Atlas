@@ -12,7 +12,7 @@ import {
   freezeEnvironment,
   type FrozenEnvironment,
 } from "@/lib/agents/env-freeze";
-import { setupEnvironmentWithCodex } from "@/lib/agents/env-setup";
+import { planEnvironmentWithCodex } from "@/lib/agents/env-setup";
 import {
   ALL_TEST_COMMANDS,
   CUSTOM_IMAGES,
@@ -288,15 +288,33 @@ export async function proofPatchRepository(input: {
     let frozen: FrozenEnvironment;
 
     if (input.agenticSetup) {
-      // Codex decides how to prepare this project and which command runs the
-      // suite. This is the only phase with network access.
-      const setup = await setupEnvironmentWithCodex({
+      // Codex PLANS the setup — read-only and offline. It never executes on
+      // the host; the commands it returns are run in the same container as
+      // every other phase, so agentic setup does not widen the sandbox.
+      const plan = await planEnvironmentWithCodex({
         runId,
         sandbox,
         codexHome,
         hintedCommand: testCommand || undefined,
       });
-      effectiveCommand = setup.testCommand;
+      effectiveCommand = plan.testCommand;
+
+      if (plan.installCommand) {
+        emit(runId, "codex.progress", { text: `Installing in container: ${plan.installCommand}` });
+        const installed = await runInContainer({
+          command: plan.installCommand,
+          cwd: sandbox,
+          name: `${containerName}-install`,
+          dependencyVolume,
+          network: true, // install is the only step allowed to reach the network
+          timeout: TEST_TIMEOUT_MS,
+          stack,
+        });
+        if (!installed.ok) {
+          throw new Error(`Planned install failed:\n${tail(redact(installed.output, token))}`);
+        }
+      }
+
       // Freeze immediately: from here the environment is evidence, not input.
       frozen = await freezeEnvironment(sandbox, effectiveCommand);
       emit(runId, "codex.progress", {
@@ -378,6 +396,17 @@ ${tail(before.output, 40)}`,
     }
 
     const { stdout: diff } = await git(sandbox, ["diff", "--", ...files], 60_000, gitEnv);
+
+    // The proof is complete here. Emit it now rather than after the optional
+    // pull-request step: pushing a branch and calling the GitHub API can take
+    // tens of seconds, and the operator should not watch a spinner while the
+    // result is already known. It also keeps the verdict independent of
+    // whether the PR succeeds — a protected branch must not turn a genuine
+    // red-to-green proof into a reported failure.
+    emit(runId, "verify.result", {
+      passed: after.ok,
+      tests: [{ name: `${input.fullName} · ${effectiveCommand}`, status: after.ok ? "pass" : "fail" }],
+    });
     if (Buffer.byteLength(diff, "utf8") > MAX_DIFF_BYTES) {
       throw new Error("Refusing a patch larger than 256 KiB.");
     }
@@ -426,12 +455,8 @@ ${tail(before.output, 40)}`,
         ].join("\n"),
       });
       result.pullRequestUrl = pr.htmlUrl;
+      emit(runId, "patch.pr", { url: pr.htmlUrl, number: pr.number });
     }
-
-    emit(runId, "verify.result", {
-      passed: after.ok,
-      tests: [{ name: `${input.fullName} · ${testCommand}`, status: after.ok ? "pass" : "fail" }],
-    });
 
     return result;
   } catch (error) {

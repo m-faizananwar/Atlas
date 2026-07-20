@@ -22,7 +22,8 @@ export type EventKind =
   | "analysis.progress"
   | "analysis.ready"
   | "infra.progress"
-  | "infra.ready";
+  | "infra.ready"
+  | "patch.pr";
 
 export type AtlasEvent = {
   id: string;
