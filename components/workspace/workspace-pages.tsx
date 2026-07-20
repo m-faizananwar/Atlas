@@ -7,7 +7,6 @@ import {
   Code2,
   Database,
   ExternalLink,
-  FlaskConical,
   GitBranch,
   GitFork,
   KeyRound,
@@ -218,14 +217,28 @@ export function DeploymentsPage({
                   </p>
                 </div>
 
-                <a
-                  href={release.htmlUrl}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-xs text-white/60 transition-colors hover:bg-white/[0.07] hover:text-white"
-                >
-                  View <ExternalLink className="size-3.5" />
-                </a>
+                <div className="flex items-center gap-2">
+                  {/* A failed deploy is the one row where the next action is
+                      obvious: reproduce and repair it. Deep-link to ProofPatch
+                      with the repository pre-selected so the fix is one click
+                      from the failure rather than a page away. */}
+                  {(release.state === "failure" || release.state === "error") && (
+                    <Link
+                      href={`/app/repositories?repo=${encodeURIComponent(release.fullName)}#proofpatch`}
+                      className="border-primary/25 bg-primary/[0.08] text-primary inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors hover:bg-primary/[0.14]"
+                    >
+                      <ShieldCheck className="size-3.5" /> Repair
+                    </Link>
+                  )}
+                  <a
+                    href={release.htmlUrl}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-xs text-white/60 transition-colors hover:bg-white/[0.07] hover:text-white"
+                  >
+                    View <ExternalLink className="size-3.5" />
+                  </a>
+                </div>
               </div>
             );
           })
@@ -306,11 +319,14 @@ export function IncidentsPage({ data }: { data: WorkspaceData }) {
                     ProofPatch against this repository to attempt a verified
                     repair.
                   </p>
+                  {/* The repo lives in the incident title
+                      ("Deployment failed · <repo> · <env>"); parse it so
+                      Repair lands in ProofPatch with the right repo selected. */}
                   <Link
-                    href="/app/repositories"
-                    className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 text-xs font-medium text-white/70 transition-colors hover:bg-white/[0.07] hover:text-white"
+                    href={`/app/repositories?repo=${encodeURIComponent(incident.title.split(" · ")[1] ?? "")}#proofpatch`}
+                    className="border-primary/25 bg-primary/[0.08] text-primary mt-4 inline-flex h-9 items-center gap-2 rounded-lg border px-3.5 text-xs font-medium transition-colors hover:bg-primary/[0.14]"
                   >
-                    <GitBranch className="size-3.5" /> Repository tools
+                    <ShieldCheck className="size-3.5" /> Repair with ProofPatch
                   </Link>
                 </div>
               ) : (
