@@ -37,10 +37,19 @@ const RELEASE_STATE: Record<
   WorkspaceRelease["state"],
   { label: string; dot: string; text: string }
 > = {
+  // Version-cut states. These say a version exists, not that it shipped.
   published: { label: "Published", dot: "bg-ok", text: "text-ok" },
   prerelease: { label: "Prerelease", dot: "bg-warn", text: "text-warn" },
   draft: { label: "Draft", dot: "bg-white/30", text: "text-white/45" },
   tag: { label: "Tag", dot: "bg-primary/60", text: "text-primary" },
+  // Deployment lifecycle, straight from GitHub.
+  success: { label: "Succeeded", dot: "bg-ok", text: "text-ok" },
+  failure: { label: "Failed", dot: "bg-fail", text: "text-fail" },
+  error: { label: "Errored", dot: "bg-fail", text: "text-fail" },
+  in_progress: { label: "In progress", dot: "bg-primary", text: "text-primary" },
+  queued: { label: "Queued", dot: "bg-warn", text: "text-warn" },
+  pending: { label: "Pending", dot: "bg-white/30", text: "text-white/45" },
+  inactive: { label: "Inactive", dot: "bg-white/25", text: "text-white/35" },
 };
 
 /**
@@ -67,31 +76,61 @@ export function DeploymentsPage({
   hasRepositories: boolean;
 }) {
   const analysed = releases.filter((release) => release.risk !== null).length;
+  // Which question this page is answering depends entirely on what the
+  // repository records. Deployments report whether something shipped; releases
+  // and tags only report that a version was cut. Saying which is on screen is
+  // the difference between a status and a guess.
+  const deployed = releases.filter((release) => release.source === "deployment");
+  const showingDeployments = deployed.length > 0;
+  const live = deployed.filter((release) => release.state === "success").length;
+  const broken = deployed.filter(
+    (release) => release.state === "failure" || release.state === "error",
+  ).length;
   return (
     <WorkspaceShell
       data={data}
       active="deployments"
       eyebrow="deployments"
       title="Release supervision"
-      description="Releases and tags read directly from the repositories you connected. Atlas observes them; it does not cut, promote, or roll back a release."
+      description={
+        showingDeployments
+          ? "Deployments read directly from GitHub, with the environment and status each one reported. Atlas observes them; it does not deploy, promote, or roll back."
+          : "Release history read directly from the repositories you connected. These record that a version was cut — not that it reached production."
+      }
     >
       <section className="mt-8 grid gap-3 sm:grid-cols-3">
-        <Stat label="Releases found" value={String(releases.length)} tone="text-white" />
-        <Stat
-          label="Risk-analysed"
-          value={`${analysed}/${releases.length || 0}`}
-          tone={analysed > 0 ? "text-primary" : "text-white/40"}
-        />
-        <Stat label="Approval policy" value="Locked" tone="text-primary" />
+        {showingDeployments ? (
+          <>
+            <Stat label="Deployments" value={String(deployed.length)} tone="text-white" />
+            <Stat label="Succeeded" value={String(live)} tone={live ? "text-ok" : "text-white/40"} />
+            <Stat
+              label="Failed"
+              value={String(broken)}
+              tone={broken ? "text-fail" : "text-white/40"}
+            />
+          </>
+        ) : (
+          <>
+            <Stat label="Releases found" value={String(releases.length)} tone="text-white" />
+            <Stat
+              label="Risk-analysed"
+              value={`${analysed}/${releases.length || 0}`}
+              tone={analysed > 0 ? "text-primary" : "text-white/40"}
+            />
+            <Stat label="Approval policy" value="Locked" tone="text-primary" />
+          </>
+        )}
       </section>
 
       <section className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-[#101414]">
         <div className="grid grid-cols-[1fr_auto] items-center border-b border-white/8 px-5 py-4">
           <div>
             <p className="font-mono text-[9px] tracking-wider text-white/30 uppercase">
-              From GitHub
+              {showingDeployments ? "GitHub deployments" : "GitHub releases"}
             </p>
-            <h2 className="font-display mt-1 text-lg font-semibold">Release history</h2>
+            <h2 className="font-display mt-1 text-lg font-semibold">
+              {showingDeployments ? "Deployment history" : "Release history"}
+            </h2>
           </div>
           <Activity className="text-primary size-4" />
         </div>
@@ -133,6 +172,11 @@ export function DeploymentsPage({
                   <div className="flex items-center gap-2">
                     <span className={cn("size-1.5 shrink-0 rounded-full", state.dot)} />
                     <p className="truncate text-sm font-medium text-white/80">{release.name}</p>
+                    {release.environment && (
+                      <span className="border-primary/20 bg-primary/[0.07] text-primary shrink-0 rounded-full border px-2 py-0.5 font-mono text-[9px]">
+                        {release.environment}
+                      </span>
+                    )}
                   </div>
                   <p className="mt-2 truncate font-mono text-[9px] text-white/28">
                     {release.fullName}
@@ -187,9 +231,9 @@ export function DeploymentsPage({
 
       {releases.length > 0 && (
         <p className="mt-4 text-[11px] leading-relaxed text-white/30">
-          A tag records that a version was cut, not that it reached production.
-          Atlas reports what the repository knows and does not infer deployment
-          state it cannot observe.
+          {showingDeployments
+            ? "Status and environment are reported by whatever performed the deploy — Actions, Vercel, or your own tooling. Atlas reads them; it does not deploy or verify that the service is healthy afterwards."
+            : "These repositories record no GitHub deployments, so this is release history. A tag records that a version was cut, not that it reached production — Atlas does not infer deployment state it cannot observe."}
         </p>
       )}
     </WorkspaceShell>

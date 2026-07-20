@@ -31,13 +31,40 @@ import { createInstallationToken, revokeInstallationToken } from "@/lib/github/a
 
 const API_VERSION = "2022-11-28";
 
+/**
+ * Where a row came from. Shown in the UI, because the three sources answer
+ * genuinely different questions and conflating them is how a release tag ends
+ * up being read as a production deploy.
+ *
+ *  - `deployment` — a GitHub Deployment. A real deploy with a lifecycle
+ *    (queued → in_progress → success/failure), an environment, and a full SHA.
+ *    This is the only source that reports whether something actually shipped.
+ *  - `release` / `tag` — a version was cut. Says nothing about deployment.
+ */
+export type ReleaseSource = "deployment" | "release" | "tag";
+
 export type RepoRelease = {
   id: string;
+  source: ReleaseSource;
   /** Tag name as cut, e.g. "v1.4.0". */
   version: string;
   /** Release title where the team set one; falls back to the tag. */
   name: string;
-  state: "published" | "prerelease" | "draft" | "tag";
+  /** Deployment target ("production", "preview") — deployments only. */
+  environment: string | null;
+  state:
+    | "published"
+    | "prerelease"
+    | "draft"
+    | "tag"
+    // GitHub deployment states, passed through rather than remapped.
+    | "success"
+    | "failure"
+    | "error"
+    | "in_progress"
+    | "queued"
+    | "pending"
+    | "inactive";
   /** Short SHA the tag points at, or null when GitHub did not resolve one. */
   commitSha: string | null;
   /** Publication time in ms, or null for a draft that was never published. */
@@ -92,6 +119,98 @@ function shortSha(sha: string | null): string | null {
   return /^[0-9a-f]{40}$/i.test(sha) ? sha.slice(0, 7) : null;
 }
 
+type GhDeployment = {
+  id: number;
+  sha: string;
+  ref: string;
+  task: string;
+  environment: string;
+  created_at: string;
+  creator: { login: string } | null;
+};
+
+type GhDeploymentStatus = {
+  state: string;
+  created_at: string;
+  environment_url: string | null;
+  description: string | null;
+};
+
+const DEPLOYMENT_STATES = new Set([
+  "success",
+  "failure",
+  "error",
+  "in_progress",
+  "queued",
+  "pending",
+  "inactive",
+]);
+
+/**
+ * Deployments for one repository, newest first.
+ *
+ * This is the source that can actually answer "did it ship". A GitHub
+ * Deployment carries an environment, the exact SHA, and a status timeline —
+ * queued, in_progress, then success or failure. Anything that deploys through
+ * GitHub (Actions, Vercel, Netlify, Heroku, most CD tooling) records one.
+ *
+ * Current state lives on a separate endpoint, so this costs one request per
+ * deployment. That is an N+1 and the reason `limit` is deliberately small: ten
+ * deployments is eleven requests, which is nothing against an installation
+ * token's budget, whereas a hundred would be a rate-limit problem for a page
+ * that renders on every visit.
+ *
+ * A deployment whose status cannot be read is reported as "pending" rather
+ * than dropped — it exists, and hiding it would under-report what shipped.
+ */
+export async function listRepositoryDeployments(input: {
+  token: string;
+  fullName: string;
+  limit?: number;
+}): Promise<RepoRelease[]> {
+  const limit = Math.min(input.limit ?? 10, 20);
+  const deployments = await gh<GhDeployment[]>(
+    `https://api.github.com/repos/${input.fullName}/deployments?per_page=${limit}`,
+    input.token,
+  );
+
+  return Promise.all(
+    deployments.map(async (deployment) => {
+      let state: RepoRelease["state"] = "pending";
+      let environmentUrl: string | null = null;
+      try {
+        const statuses = await gh<GhDeploymentStatus[]>(
+          `https://api.github.com/repos/${input.fullName}/deployments/${deployment.id}/statuses?per_page=1`,
+          input.token,
+        );
+        const latest = statuses[0];
+        if (latest && DEPLOYMENT_STATES.has(latest.state)) {
+          state = latest.state as RepoRelease["state"];
+          environmentUrl = latest.environment_url || null;
+        }
+      } catch {
+        // Keep the deployment, report the state as unknown-pending.
+      }
+
+      return {
+        id: `gh-deployment-${deployment.id}`,
+        source: "deployment" as const,
+        version: deployment.ref,
+        name: deployment.ref,
+        environment: deployment.environment,
+        state,
+        commitSha: shortSha(deployment.sha),
+        publishedAt: Date.parse(deployment.created_at),
+        htmlUrl:
+          environmentUrl ||
+          `https://github.com/${input.fullName}/deployments/${encodeURIComponent(deployment.environment)}`,
+        author: deployment.creator?.login ?? null,
+        risk: null,
+      };
+    }),
+  );
+}
+
 /**
  * Releases for one repository, newest first.
  *
@@ -110,6 +229,16 @@ export async function listRepositoryReleases(input: {
   try {
     token = await createInstallationToken(input.installationId);
 
+    // Deployments first — the only source that reports whether something
+    // actually shipped. Most repositories have none, which is why the release
+    // and tag paths below remain.
+    const deployments = await listRepositoryDeployments({
+      token,
+      fullName: input.fullName,
+      limit: 10,
+    });
+    if (deployments.length > 0) return deployments;
+
     const releases = await gh<GhRelease[]>(
       `https://api.github.com/repos/${input.fullName}/releases?per_page=${limit}`,
       token,
@@ -118,8 +247,10 @@ export async function listRepositoryReleases(input: {
     if (releases.length > 0) {
       return releases.map((release) => ({
         id: `gh-release-${release.id}`,
+        source: "release" as const,
         version: release.tag_name,
         name: release.name?.trim() || release.tag_name,
+        environment: null,
         state: release.draft ? "draft" : release.prerelease ? "prerelease" : "published",
         commitSha: shortSha(release.target_commitish),
         publishedAt: release.published_at ? Date.parse(release.published_at) : null,
@@ -136,8 +267,10 @@ export async function listRepositoryReleases(input: {
 
     return tags.map((tag) => ({
       id: `gh-tag-${input.fullName}-${tag.name}`,
+      source: "tag" as const,
       version: tag.name,
       name: tag.name,
+      environment: null,
       state: "tag" as const,
       commitSha: shortSha(tag.commit.sha),
       publishedAt: null,
