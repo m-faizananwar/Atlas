@@ -255,24 +255,17 @@ export function IncidentsPage({ data }: { data: WorkspaceData }) {
           <div className="rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center">
             <TriangleAlert className="mx-auto size-5 text-white/20" />
             <p className="mt-4 text-sm text-white/55">No incidents recorded.</p>
-            {/* This previously read "Atlas records an incident when a
-                supervised run detects one" — which is not true. Nothing writes
-                to local_incidents; the control-room run is scoped to a run ID
-                and held in memory, and is never persisted to a workspace.
-                Promising a future row that will never arrive is the same
-                failure as showing a fabricated one. */}
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-white/35">
-              Atlas does not ingest production telemetry, and control-room runs
-              are the only thing recorded here — and only once a run has been
-              supervised through to its postmortem. Run the sandbox scenario end
-              to end and it will appear here, with the investigation&apos;s own
-              finding attached.
+              A failed deployment on a connected repository is recorded here
+              automatically, and a verified ProofPatch repair records the
+              incident it fixed. Nothing has been recorded for this workspace
+              yet.
             </p>
             <Link
-              href="/app/control-room"
+              href="/app/deployments"
               className="mt-5 inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 text-xs font-medium text-white/70 transition-all hover:-translate-y-0.5 hover:bg-white/[0.07] hover:text-white"
             >
-              <FlaskConical className="size-3.5" /> Run the sandbox scenario
+              <Activity className="size-3.5" /> View deployments
             </Link>
           </div>
         )}
