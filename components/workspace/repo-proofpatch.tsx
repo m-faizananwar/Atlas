@@ -22,6 +22,8 @@ type Inspection = {
   declaredTestScript: string | null;
   suggestedCommand: string | null;
   availableCommands: string[];
+  customImages: { id: string; label: string; image: string }[];
+  supportsCustom: boolean;
   hasLockfile: boolean;
   blockers: string[];
   notes: string[];
@@ -55,6 +57,8 @@ export function RepoProofPatch({
   const [error, setError] = useState<string | null>(null);
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [inspecting, setInspecting] = useState(false);
+  const [customCommand, setCustomCommand] = useState("");
+  const [customImageId, setCustomImageId] = useState("generic");
 
   useEffect(() => {
     const id = crypto.randomUUID().replaceAll("-", "");
@@ -146,7 +150,12 @@ export function RepoProofPatch({
     const res = await fetch(`/api/repo/proofpatch?run=${encodeURIComponent(runId)}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ fullName: repo, testCommand, openPullRequest: openPr }),
+      body: JSON.stringify({
+        fullName: repo,
+        testCommand: usingCustom ? customCommand : testCommand,
+        runnerImageId: usingCustom ? customImageId : undefined,
+        openPullRequest: openPr,
+      }),
     });
     if (!res.ok) {
       const detail = await res.json().catch(() => ({}));
@@ -155,7 +164,12 @@ export function RepoProofPatch({
     }
   }
 
-  const blocked = Boolean(inspection && (inspection.blockers.length > 0 || !inspection.stackId));
+  // No detected stack → the operator supplies the command themselves.
+  const usingCustom = Boolean(inspection && !inspection.stackId);
+  const blocked = Boolean(
+    inspection &&
+      (inspection.blockers.length > 0 || (usingCustom && !customCommand.trim())),
+  );
 
   if (usable.length === 0) {
     return (
@@ -193,17 +207,19 @@ export function RepoProofPatch({
         <Eyebrow>What ProofPatch needs</Eyebrow>
         <ul className="mt-3 space-y-2">
           <Requirement
-            met={Boolean(inspection?.stackId)}
+            met={inspection ? (inspection.stackId ? true : null) : false}
             pending={inspecting}
-            label="A supported stack"
+            label="A project Atlas can run"
             detail={
               inspection?.stackLabel
                 ? `Detected ${inspection.stackLabel}.`
-                : "Node.js, Python, Go, Rust, Ruby, or Java / Kotlin."
+                : inspection
+                  ? "No known project file — supply the test command below and Atlas will still run it."
+                  : "17 stacks detected automatically; anything else runs with your own command."
             }
           />
           <Requirement
-            met={Boolean(inspection?.suggestedCommand)}
+            met={Boolean(inspection?.suggestedCommand) || Boolean(customCommand.trim())}
             pending={inspecting}
             label="A test command Atlas can run"
             detail={
@@ -252,22 +268,59 @@ export function RepoProofPatch({
             ))}
           </select>
         </label>
-        <label className="block">
-          <Eyebrow className="mb-1.5">Test command</Eyebrow>
+        {usingCustom ? (
+          <label className="block">
+            <Eyebrow className="mb-1.5">Test command</Eyebrow>
+            <input
+              value={customCommand}
+              onChange={(e) => setCustomCommand(e.target.value)}
+              disabled={running}
+              placeholder="e.g. make test"
+              spellCheck={false}
+              className="border-border bg-background h-9 w-full rounded-md border px-2 font-mono text-[12px]"
+            />
+          </label>
+        ) : (
+          <label className="block">
+            <Eyebrow className="mb-1.5">Test command</Eyebrow>
+            <select
+              value={testCommand}
+              onChange={(e) => setTestCommand(e.target.value)}
+              disabled={running}
+              className="border-border bg-background h-9 w-full rounded-md border px-2 font-mono text-[12px]"
+            >
+              {(inspection?.availableCommands?.length ? inspection.availableCommands : FALLBACK_COMMANDS).map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+
+      {usingCustom && (
+        <label className="mt-3 block">
+          <Eyebrow className="mb-1.5">Runner image</Eyebrow>
           <select
-            value={testCommand}
-            onChange={(e) => setTestCommand(e.target.value)}
+            value={customImageId}
+            onChange={(e) => setCustomImageId(e.target.value)}
             disabled={running}
-            className="border-border bg-background h-9 w-full rounded-md border px-2 font-mono text-[12px]"
+            className="border-border bg-background h-9 w-full rounded-md border px-2 text-[13px] sm:w-1/2"
           >
-            {(inspection?.availableCommands?.length ? inspection.availableCommands : FALLBACK_COMMANDS).map((c) => (
-              <option key={c} value={c}>
-                {c}
+            {(inspection?.customImages ?? []).map((img) => (
+              <option key={img.id} value={img.id}>
+                {img.label} — {img.image}
               </option>
             ))}
           </select>
+          <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
+            Your command runs in this image inside the same locked-down container as
+            every other stack: no network during the test, no Atlas secrets, cpu and
+            memory capped, destroyed afterwards.
+          </p>
         </label>
-      </div>
+      )}
 
       <label className="mt-4 flex items-center gap-2 text-[13px]">
         <input
