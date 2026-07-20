@@ -9,6 +9,7 @@ import {
   getLocalWorkspaceContext,
   setLocalActiveWorkspace,
 } from "@/lib/auth/local";
+import { readWorkspaceActivity } from "@/lib/workspace-records";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import { isGitHubAppConfigured } from "@/lib/github/config";
@@ -57,15 +58,18 @@ export type AccountContext = {
  * shows an empty state that points at the sandbox. The seeded scenario still
  * exists — it is the demo — but it lives at /demo where it is labelled, not
  * dressed up as a stranger's production system.
+ *
+ * Both branches then returned empty regardless, behind a comment describing an
+ * ingestion path that was never built — so the pages stayed blank even once
+ * runs had happened. Incidents and memories are now read from whichever store
+ * backs the account.
+ *
+ * `deployments` stays empty deliberately: Atlas has no deployment pipeline, and
+ * /app/deployments reads release history straight from GitHub instead.
  */
-function workspaceActivity(hasRepositories: boolean) {
-  if (!hasRepositories) {
-    return { deployments: [], incidents: [], memories: [] };
-  }
-  // Real deployments, incidents, and memories are written by runs against a
-  // connected repository. Until a run has happened there is genuinely nothing
-  // to show, and saying so is the honest answer.
-  return { deployments: [], incidents: [], memories: [] };
+async function workspaceActivity(provider: "local" | "supabase", workspaceId: string) {
+  const { incidents, memories } = await readWorkspaceActivity(provider, workspaceId);
+  return { deployments: [], incidents, memories };
 }
 
 export async function requireAccountContext(nextPath = "/app"): Promise<AccountContext> {
@@ -172,7 +176,7 @@ export async function requireWorkspaceData(nextPath = "/app"): Promise<Workspace
     workspaces: account.workspaces,
     role: String(membership?.role || "owner"),
     projects: (projectResult.data || []) as WorkspaceProject[],
-    ...workspaceActivity((repositoryResult.data || []).length > 0),
+    ...(await workspaceActivity("supabase", workspace.id)),
     githubAppConfigured: account.githubAppConfigured,
     githubInstallations: (installationResult.data || []).map((installation) => ({
       id: String(installation.github_installation_id),

@@ -409,6 +409,85 @@ export async function getLocalOperationalData(workspaceId: string): Promise<Loca
   return { deployments, incidents, memories, githubInstallations, githubRepositories };
 }
 
+/** Incidents and memories for a workspace, newest first. */
+export function readLocalActivity(workspaceId: string) {
+  const db = openDatabase();
+  const incidents = db
+    .prepare(
+      "select id, title, status, severity, root_cause as rootCause, created_at as createdAt from local_incidents where workspace_id = ? order by created_at desc limit 50",
+    )
+    .all(workspaceId) as LocalOperationalData["incidents"];
+  const memories = db
+    .prepare(
+      "select id, title, summary, evidence_count as evidenceCount, confidence, created_at as createdAt from local_memories where workspace_id = ? order by created_at desc limit 50",
+    )
+    .all(workspaceId) as LocalOperationalData["memories"];
+  return { incidents, memories };
+}
+
+/**
+ * Persist one finished run's incident, and its memory when the run reached a
+ * verified recovery.
+ *
+ * Keyed on the run id so a reconnecting browser or a double-posted completion
+ * updates the same row rather than producing a second incident for one
+ * investigation. Both writes share a transaction: a memory without its incident
+ * would be a pattern with nothing to point at.
+ */
+export function recordLocalIncident(input: {
+  workspaceId: string;
+  runId: string;
+  title: string;
+  status: string;
+  severity: string;
+  rootCause: string;
+  createdAt: number;
+  memory: { title: string; summary: string; evidenceCount: number; confidence: number } | null;
+}): boolean {
+  const db = openDatabase();
+  const incidentId = `incident-${input.runId}`;
+  const write = db.transaction(() => {
+    db.prepare(
+      `insert into local_incidents (id, workspace_id, title, status, severity, root_cause, created_at)
+       values (?, ?, ?, ?, ?, ?, ?)
+       on conflict(id) do update set
+         title = excluded.title, status = excluded.status,
+         severity = excluded.severity, root_cause = excluded.root_cause`,
+    ).run(
+      incidentId,
+      input.workspaceId,
+      input.title,
+      input.status,
+      input.severity,
+      input.rootCause,
+      input.createdAt,
+    );
+    if (input.memory) {
+      db.prepare(
+        `insert into local_memories (id, workspace_id, title, summary, evidence_count, confidence, created_at)
+         values (?, ?, ?, ?, ?, ?, ?)
+         on conflict(id) do update set
+           title = excluded.title, summary = excluded.summary,
+           evidence_count = excluded.evidence_count, confidence = excluded.confidence`,
+      ).run(
+        `memory-${input.runId}`,
+        input.workspaceId,
+        input.memory.title,
+        input.memory.summary,
+        input.memory.evidenceCount,
+        input.memory.confidence,
+        input.createdAt,
+      );
+    }
+  });
+  try {
+    write();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function syncLocalGitHubInstallation(input: {
   userId: string;
   installation: GitHubInstallation;
