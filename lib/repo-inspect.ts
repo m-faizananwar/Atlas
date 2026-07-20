@@ -1,59 +1,54 @@
 import "server-only";
 
 import { createInstallationToken, getRepositoryFile, revokeInstallationToken } from "@/lib/github/app";
+import { STACKS, type Stack, type StackId } from "@/lib/stacks";
 
 /**
  * Inspect a connected repository well enough to tell the operator, *before*
- * they run anything, whether Atlas can work with it — and which test command
- * the project actually uses.
- *
- * Reads two files through the Contents API. No clone, no execution.
+ * they run anything, which stack it is and which test command Atlas should
+ * use. Reads a handful of root files through the Contents API — no clone, no
+ * execution.
  */
-
-/** Commands ProofPatch is allowed to run. Keep in sync with lib/repo-proofpatch.ts. */
-const SUPPORTED_COMMANDS = [
-  "npm test",
-  "npm run test",
-  "node --test",
-  "npx vitest run",
-  "npx jest",
-] as const;
 
 export type RepoInspection = {
   fullName: string;
-  isNode: boolean;
-  /** The project's own `scripts.test`, verbatim, when present. */
+  stackId: StackId | null;
+  stackLabel: string | null;
+  /** The project's own declared test command, verbatim, when we can read one. */
   declaredTestScript: string | null;
-  /** A supported command Atlas can actually run, or null if none fits. */
+  /** A command from the stack's allowlist that Atlas can actually run. */
   suggestedCommand: string | null;
+  /** Commands valid for the detected stack (all of them if undetected). */
+  availableCommands: string[];
   hasLockfile: boolean;
-  /** Blocking reasons — non-empty means ProofPatch will refuse this repo. */
+  /** Non-empty means ProofPatch will refuse this repository. */
   blockers: string[];
-  /** Non-blocking things worth knowing before a run. */
   notes: string[];
 };
 
-/**
- * Map a project's declared test script onto a command from the allowlist.
- * `npm test` runs whatever `scripts.test` contains, so if the script merely
- * wraps a supported runner we can still run it through npm.
- */
-function mapToSupportedCommand(script: string | null): string | null {
-  if (!script) return null;
+/** Node's `scripts.test` can wrap any runner; map it onto a command we allow. */
+function nodeCommandFor(script: string | null): string {
+  if (!script) return "npm test";
   const s = script.toLowerCase();
-
-  // Runners npm can wrap safely.
-  const wrappable = ["vitest", "jest", "node --test", "node:test", "mocha", "tap", "ava", "uvu"];
-  if (wrappable.some((runner) => s.includes(runner))) return "npm test";
-
-  // Direct matches.
-  if (s.includes("vitest")) return "npx vitest run";
-  if (s.includes("jest")) return "npx jest";
-  if (s.includes("node --test")) return "node --test";
-
-  // A test script exists but we cannot vouch for what it does; npm test still
-  // executes it, which is what the user asked for.
+  if (/(vitest|jest|mocha|tap|ava|uvu|node --test|node:test)/.test(s)) return "npm test";
   return "npm test";
+}
+
+async function detectStack(
+  token: string,
+  fullName: string,
+): Promise<{ stack: Stack; marker: string } | null> {
+  for (const stack of STACKS) {
+    for (const marker of stack.detect) {
+      // Glob markers (e.g. "*.gemspec") cannot be fetched by name; the
+      // non-glob markers for those stacks are sufficient for detection.
+      if (marker.includes("*")) continue;
+      if ((await getRepositoryFile(token, fullName, marker)) !== null) {
+        return { stack, marker };
+      }
+    }
+  }
+  return null;
 }
 
 export async function inspectRepository(input: {
@@ -61,70 +56,80 @@ export async function inspectRepository(input: {
   fullName: string;
 }): Promise<RepoInspection> {
   let token = "";
-  const blockers: string[] = [];
   const notes: string[] = [];
+
+  const unsupported = (blockers: string[]): RepoInspection => ({
+    fullName: input.fullName,
+    stackId: null,
+    stackLabel: null,
+    declaredTestScript: null,
+    suggestedCommand: null,
+    availableCommands: [],
+    hasLockfile: false,
+    blockers,
+    notes,
+  });
 
   try {
     token = await createInstallationToken(input.installationId);
 
-    const packageJson = await getRepositoryFile(token, input.fullName, "package.json");
-    if (!packageJson) {
-      return {
-        fullName: input.fullName,
-        isNode: false,
-        declaredTestScript: null,
-        suggestedCommand: null,
-        hasLockfile: false,
-        blockers: [
-          "No package.json at the repository root. Atlas currently supports Node.js projects only.",
-        ],
-        notes: [],
-      };
+    const detected = await detectStack(token, input.fullName);
+    if (!detected) {
+      return unsupported([
+        `No supported project file at the repository root. Atlas looks for: ${STACKS.map(
+          (s) => `${s.label} (${s.detect[0]})`,
+        ).join(", ")}.`,
+      ]);
     }
 
+    const { stack, marker } = detected;
+    const blockers: string[] = [];
     let declaredTestScript: string | null = null;
-    try {
-      const parsed = JSON.parse(packageJson) as { scripts?: Record<string, string> };
-      declaredTestScript = parsed.scripts?.test ?? null;
-    } catch {
-      notes.push("package.json could not be parsed; falling back to the default command.");
+    let suggestedCommand: string = stack.defaultCommand;
+
+    // Node is the one stack that declares its test command in a file we can
+    // read, so it gets a real detection rather than a convention-based guess.
+    if (stack.id === "node") {
+      const packageJson = await getRepositoryFile(token, input.fullName, "package.json");
+      try {
+        const parsed = JSON.parse(packageJson ?? "{}") as { scripts?: Record<string, string> };
+        declaredTestScript = parsed.scripts?.test ?? null;
+      } catch {
+        notes.push("package.json could not be parsed; using the default command.");
+      }
+      if (!declaredTestScript) {
+        notes.push('No "test" script declared in package.json.');
+      } else if (/no test specified/i.test(declaredTestScript)) {
+        blockers.push(
+          'The "test" script is npm\'s placeholder ("no test specified"). There is no test for Atlas to reproduce.',
+        );
+      }
+      suggestedCommand = nodeCommandFor(declaredTestScript);
+    } else {
+      notes.push(`Detected ${stack.label} from ${marker}. Using the conventional test command.`);
     }
 
-    if (!declaredTestScript) {
-      notes.push('No "test" script declared. Atlas will still try the command you select.');
-    } else if (/no test specified/i.test(declaredTestScript)) {
-      blockers.push(
-        'The "test" script is npm\'s placeholder ("no test specified"). There is no test for Atlas to reproduce.',
-      );
-    }
-
-    const hasLockfile = (await getRepositoryFile(token, input.fullName, "package-lock.json")) !== null;
-    if (!hasLockfile) {
-      notes.push("No package-lock.json — dependencies install unpinned, which is slower and less reproducible.");
+    const hasLockfile = stack.lockFile
+      ? (await getRepositoryFile(token, input.fullName, stack.lockFile)) !== null
+      : false;
+    if (stack.lockFile && !hasLockfile) {
+      notes.push(`No ${stack.lockFile} — dependencies install unpinned, which is slower and less reproducible.`);
     }
 
     return {
       fullName: input.fullName,
-      isNode: true,
+      stackId: stack.id,
+      stackLabel: stack.label,
       declaredTestScript,
-      suggestedCommand: mapToSupportedCommand(declaredTestScript),
+      suggestedCommand,
+      availableCommands: stack.testCommands,
       hasLockfile,
       blockers,
       notes,
     };
   } catch (error) {
-    return {
-      fullName: input.fullName,
-      isNode: false,
-      declaredTestScript: null,
-      suggestedCommand: null,
-      hasLockfile: false,
-      blockers: [error instanceof Error ? error.message : "Could not inspect this repository."],
-      notes: [],
-    };
+    return unsupported([error instanceof Error ? error.message : "Could not inspect this repository."]);
   } finally {
     if (token) await revokeInstallationToken(token).catch(() => undefined);
   }
 }
-
-export { SUPPORTED_COMMANDS };
