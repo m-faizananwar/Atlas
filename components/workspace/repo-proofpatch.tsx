@@ -60,6 +60,7 @@ export function RepoProofPatch({
   const [customCommand, setCustomCommand] = useState("");
   const [customImageId, setCustomImageId] = useState("generic");
   const [agenticSetup, setAgenticSetup] = useState(false);
+  const [prUrl, setPrUrl] = useState("");
 
   useEffect(() => {
     const id = crypto.randomUUID().replaceAll("-", "");
@@ -113,6 +114,9 @@ export function RepoProofPatch({
         case "patch.ready":
           setPatch(event.payload as never);
           break;
+        case "patch.pr":
+          setPrUrl(String((event.payload as { url?: string }).url ?? ""));
+          break;
         case "atlas.voice":
           if ((event.payload as { tone?: string }).tone === "pain") {
             setError(String((event.payload as { message?: string }).message ?? "Run failed"));
@@ -147,6 +151,7 @@ export function RepoProofPatch({
     setProof([]);
     setPatch(null);
     setVerdict("idle");
+    setPrUrl("");
     setError(null);
     const res = await fetch(`/api/repo/proofpatch?run=${encodeURIComponent(runId)}`, {
       method: "POST",

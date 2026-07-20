@@ -1,87 +1,127 @@
 import "server-only";
 
 import { Codex } from "@openai/codex-sdk";
+import { z } from "zod";
 import { emit } from "@/lib/bus";
 import { isSafeCustomCommand } from "@/lib/stacks";
 
 /**
- * Codex-driven environment setup — the one phase with network access.
+ * Codex-planned environment setup.
  *
- * Atlas cannot know how to build every project, so rather than hardcoding an
- * install command per stack it lets Codex inspect the checkout and work out
- * how to get the suite running: install dependencies, fix a broken build
- * config, and report the command that actually runs the tests.
+ * ── Why Codex plans here but does not execute ──────────────────────────────
+ * Every other phase of ProofPatch runs inside a locked-down container:
+ * --cap-drop ALL, no-new-privileges, --network none, pids/cpu/memory caps,
+ * destroyed afterwards. An earlier version let Codex *run* the setup itself
+ * with network access and a writable working directory — but the Codex SDK
+ * drives a local binary, so that executed on the Atlas host, outside every one
+ * of those controls. A malicious repository could have had its install step
+ * run unconfined on the server.
  *
- * The moment setup finishes the environment is frozen (see ./env-freeze) and
- * becomes evidence rather than input. That boundary is what keeps the
- * red→green proof meaningful: an agent that could still edit manifests during
- * the repair could make a test pass for the wrong reason.
+ * So the split is: Codex reads the repository read-only and offline, and
+ * returns the commands it believes are needed. Atlas then runs those commands
+ * in the same container as everything else. The intelligence is preserved —
+ * Codex still works out how to build an unfamiliar project — while execution
+ * never leaves the sandbox.
  */
 
-const SETUP_TIMEOUT_MS = 300_000;
+const PLAN_TIMEOUT_MS = 180_000;
 
-export async function setupEnvironmentWithCodex(input: {
+const EnvironmentPlan = z.object({
+  /**
+   * How to install dependencies. Runs in the container with network access.
+   * Null when the stack resolves during the test run (Maven, Gradle).
+   */
+  installCommand: z.string().max(200).nullable(),
+  /** How to run the suite. Runs in the container with NO network. */
+  testCommand: z.string().min(2).max(200),
+  /** What in the repository led to these commands, so the choice is checkable. */
+  reasoning: z.string().max(600),
+});
+
+export type EnvironmentPlan = z.infer<typeof EnvironmentPlan>;
+
+export async function planEnvironmentWithCodex(input: {
   runId: string;
   sandbox: string;
   codexHome: string;
   hintedCommand?: string;
-}): Promise<{ testCommand: string; summary: string }> {
+}): Promise<EnvironmentPlan> {
   const { runId } = input;
-  emit(runId, "codex.progress", { text: "Codex is preparing the test environment" });
+  emit(runId, "codex.progress", { text: "Codex is reading the project to plan its setup" });
 
   const codex = new Codex({ apiKey: process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY });
   const thread = codex.startThread({
     workingDirectory: input.sandbox,
-    sandboxMode: "workspace-write",
+    // Read-only and offline: Codex inspects and reasons, it does not act.
+    // Anything it wants performed is returned as a command for the container.
+    sandboxMode: "read-only",
     approvalPolicy: "never",
-    networkAccessEnabled: true, // setup only; every later phase runs offline
+    networkAccessEnabled: false,
     modelReasoningEffort: "medium",
   });
 
-  const prompt = `Prepare this repository so its existing test suite can run, then tell me the command that runs it.
+  const prompt = `Inspect this repository and report how to install its dependencies and run its existing test suite.
 
-You may:
-- install dependencies with the project's own package manager
-- fix a genuinely broken build or config so the suite can start
-- inspect any file to work out the correct command
+Read the manifests, lockfiles, CI configuration, and README. Do not modify
+anything and do not attempt to run commands — you are planning, not executing.
+Atlas will run what you return inside an isolated container.
 
-You must NOT:
-- change what the tests assert, or delete/skip/weaken any test
-- fix the failing behaviour itself — a test is expected to fail afterwards, and that failure is the point
-- change dependencies to different versions unless installation is impossible without it
+Rules for the commands you return:
+- a single command each, no shell chaining (no ;  &&  |  \`  $( )
+- use the project's own package manager and test runner
+- prefer the reproducible install when a lockfile is present
+- installCommand may be null if dependencies resolve during the test run
 
-${input.hintedCommand ? `The operator suggested: \`${input.hintedCommand}\`. Use it if correct.\n` : ""}
-Finish by replying with ONLY the test command on the final line, no backticks, no prose.
-Example final line:
-npm test`;
+${input.hintedCommand ? `The operator suggested: \`${input.hintedCommand}\`. Use it if the repository supports it.\n` : ""}`;
 
-  const { events } = await thread.runStreamed(prompt, {
-    signal: AbortSignal.timeout(SETUP_TIMEOUT_MS),
+  // Written by hand rather than derived: the SDK wants a plain JSON Schema and
+  // the repository is on Zod v4, whose internals the converters do not match.
+  const outputSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: ["installCommand", "testCommand", "reasoning"],
+    properties: {
+      installCommand: {
+        type: ["string", "null"],
+        description: "Single command to install dependencies, or null if none is needed.",
+      },
+      testCommand: {
+        type: "string",
+        description: "Single command that runs the existing test suite.",
+      },
+      reasoning: {
+        type: "string",
+        description: "What in the repository led to these commands.",
+      },
+    },
+  } as const;
+
+  const result = await thread.run(prompt, {
+    outputSchema,
+    signal: AbortSignal.timeout(PLAN_TIMEOUT_MS),
   });
 
-  let lastText = "";
-  for await (const event of events) {
-    if (event.type === "item.completed" && event.item.type === "agent_message") {
-      lastText = String((event.item as { text?: string }).text ?? "");
-    }
-    if (event.type === "item.started" && event.item.type === "command_execution") {
-      emit(runId, "codex.progress", { text: "Codex is configuring the environment" });
-    }
-    if (event.type === "turn.failed") throw new Error(event.error.message);
-    if (event.type === "error") throw new Error(event.message);
-    // Reasoning items and raw command output are never forwarded to the browser.
+  let parsed: EnvironmentPlan;
+  try {
+    const raw = typeof result.finalResponse === "string"
+      ? JSON.parse(result.finalResponse)
+      : result.finalResponse;
+    parsed = EnvironmentPlan.parse(raw);
+  } catch {
+    throw new Error("Codex did not return a usable environment plan. Supply the test command manually.");
   }
 
-  const candidate = lastText.trim().split("\n").filter(Boolean).pop()?.trim() ?? "";
-  const testCommand = candidate.replace(/^[`$\s]+|[`\s]+$/g, "");
-
-  if (!testCommand || !isSafeCustomCommand(testCommand)) {
-    throw new Error(
-      `Codex did not return a usable test command (got: ${JSON.stringify(candidate).slice(0, 120)}). ` +
-        "Supply one manually instead.",
-    );
+  // The commands are about to be executed, so they are validated here rather
+  // than trusted because a model produced them.
+  if (!isSafeCustomCommand(parsed.testCommand)) {
+    throw new Error(`Codex returned an unsafe test command: ${parsed.testCommand}`);
+  }
+  if (parsed.installCommand && !isSafeCustomCommand(parsed.installCommand)) {
+    throw new Error(`Codex returned an unsafe install command: ${parsed.installCommand}`);
   }
 
-  emit(runId, "codex.progress", { text: `Environment ready · test command: ${testCommand}` });
-  return { testCommand, summary: lastText.slice(0, 500) };
+  emit(runId, "codex.progress", {
+    text: `Plan: install \`${parsed.installCommand ?? "none"}\` · test \`${parsed.testCommand}\``,
+  });
+  return parsed;
 }

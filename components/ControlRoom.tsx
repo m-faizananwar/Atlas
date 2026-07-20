@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Eyebrow, Dot } from "@/components/ui/eyebrow";
 import { cn } from "@/lib/utils";
 import { ContextBanner } from "@/components/workspace/context-banner";
+import { Term } from "@/components/ui/term";
 
 type Health = "READY" | "DEPLOYING" | "DEGRADED" | "RECOVERED";
 type Tone = "signal" | "warn" | "fail" | "ok";
@@ -891,7 +892,7 @@ function JourneyStrip({ current }: { current: number }) {
                   "mt-0.5 text-[12px] font-medium whitespace-nowrap",
                   !active && !done && "text-muted-foreground/50",
                 )}>
-                  {stage.label}
+                  <Term name={stage.label} />
                 </p>
               </div>
               {i < stages.length - 1 && (

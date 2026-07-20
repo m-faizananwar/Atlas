@@ -95,7 +95,10 @@ export async function POST(request: Request) {
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "ProofPatch failed";
-      emit(runId, "verify.result", { passed: false, tests: [] });
+      // Deliberately not emitting verify.result here. The engine emits the
+      // verdict as soon as the green run completes, so a later failure — most
+      // often opening the pull request against a protected branch — must not
+      // overwrite a genuine red-to-green proof with "failed".
       emit(runId, "atlas.voice", { tone: "pain", message });
     } finally {
       activeRuns.delete(activeKey);
