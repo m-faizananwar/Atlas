@@ -52,11 +52,13 @@ sequenceDiagram
 
 | Stage | Pillar | What it does |
 |---|---|---|
-| Before deploy | **Release Commander** | Predicts deployment risk from the diff, migration surface, and flag changes |
+| Before deploy | **Release Commander** | Reads a connected repository and predicts where it will break first - code quoted, failure mechanism, and the alert you'd see - then **proves reproducible findings into reviewed, red-to-green draft pull requests** (a derived test must fail, a source-only fix must make it pass, and an adversarial reviewer must sign off, or nothing ships) |
 | During deploy | **Flight Recorder** | Reads real GitHub deployments, releases, tags, branches, pull requests, and CI (Actions) runs - plus the timeline of a supervised incident |
 | Incident | **Production Investigator + TimeShift** | Reconstructs the causal timeline; simulates counterfactual timelines ("what if the flag was never enabled?") |
 | Remediation | **ProofPatch** | Codex generates a scoped patch against an immutable incident-specific regression test, verified red-to-green before human review - on real npm/pnpm/yarn repositories, opening a PR only after the proof |
-| After | **Engineering Memory** | Preserves the evidence-linked incident record, and lets you *talk to* your repository's history (semantic chat + graph over commits, PRs, incidents, and repairs) |
+| After | **Engineering Memory** | Preserves the evidence-linked incident record, and lets you *talk to* your repository's history (semantic chat + graph over commits, PRs, incidents, repairs, and the team chats you upload) |
+
+Alongside the loop, **Infrastructure Architect** applies the same contract to deployment: it reads the repository, writes and validates Terraform in a credential-less container, and policy-checks it for data loss, exposure, spend, and privilege - but stops at a *reviewed plan you own*. It never applies and never opens a PR, because whether an apply *updates* or *replaces* a database depends on Terraform state Atlas cannot see.
 
 ## Why it's different
 
