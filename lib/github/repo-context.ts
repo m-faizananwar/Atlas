@@ -37,6 +37,69 @@ export type RepoCommit = {
   date: string | null;
 };
 
+export type RepoBranch = { name: string; commitSha: string };
+
+/** Branch names, so history can be gathered across all of them, not just one. */
+export async function listBranches(input: {
+  token: string;
+  fullName: string;
+  limit?: number;
+}): Promise<RepoBranch[]> {
+  const limit = Math.min(input.limit ?? 30, 100);
+  const branches = await gh<Array<{ name: string; commit: { sha: string } }>>(
+    `${API}/repos/${input.fullName}/branches?per_page=${limit}`,
+    input.token,
+  );
+  return branches.map((b) => ({ name: b.name, commitSha: b.commit.sha.slice(0, 7) }));
+}
+
+/**
+ * Recent commits across every branch, newest first, de-duplicated by SHA.
+ *
+ * A commit that only ever lived on a feature branch — the one a failed
+ * deployment was cut from, say — is invisible to a default-branch-only read.
+ * This walks the branches (bounded) so that history is actually complete, and
+ * tags each commit with the branches it was found on.
+ */
+export async function listCommitsAcrossBranches(input: {
+  token: string;
+  fullName: string;
+  branchLimit?: number;
+  perBranch?: number;
+}): Promise<Array<RepoCommit & { branches: string[] }>> {
+  const branches = await listBranches({
+    token: input.token,
+    fullName: input.fullName,
+    limit: input.branchLimit ?? 12,
+  });
+
+  const bySha = new Map<string, RepoCommit & { branches: string[] }>();
+  await Promise.all(
+    branches.map(async (branch) => {
+      try {
+        const commits = await listRecentCommits({
+          token: input.token,
+          fullName: input.fullName,
+          branch: branch.name,
+          limit: input.perBranch ?? 15,
+        });
+        for (const commit of commits) {
+          const existing = bySha.get(commit.sha);
+          if (existing) {
+            if (!existing.branches.includes(branch.name)) existing.branches.push(branch.name);
+          } else {
+            bySha.set(commit.sha, { ...commit, branches: [branch.name] });
+          }
+        }
+      } catch {
+        // One unreadable branch must not drop the rest.
+      }
+    }),
+  );
+
+  return [...bySha.values()].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+}
+
 export type RepoPullRequest = {
   number: number;
   title: string;
