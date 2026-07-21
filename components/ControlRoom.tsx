@@ -28,11 +28,11 @@ type Tone = "signal" | "warn" | "fail" | "ok";
 type EvidenceView = { id: string; source: string; classification: "observed" | "inferred" | "uncertain"; label: string; locator: string };
 type CausalNodeView = { label: string; finding: string; classification: EvidenceView["classification"]; evidenceRefs: EvidenceView[] };
 type RootCauseView = { title: string; statement: string; confidence: number; evidenceRefs: EvidenceView[] };
-type PatchView = { summary: string; diff: string; files: string[]; source: "codex" | "replay" };
+type PatchView = { summary: string; diff: string; files: string[]; source: "codex" | "gemini" | "replay" };
 type RuntimeView = {
   mode: "replay" | "live" | "hybrid" | "record";
   activeMode: "replay" | "live";
-  provider: "fixture" | "gpt-5.6" | "codex";
+  provider: "fixture" | "gpt-5.6" | "codex" | "gemini-3.1-pro-preview";
   message: string;
 };
 
@@ -199,7 +199,7 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
       }
     };
     return () => stream.close();
-  }, [runId]);
+  }, [runId, workspaceMode]);
 
   const metrics = useMemo(() => {
     if (health === "DEGRADED") {

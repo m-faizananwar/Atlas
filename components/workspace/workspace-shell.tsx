@@ -148,7 +148,6 @@ export function WorkspaceShell({
               {description && <p className="mt-2 max-w-2xl text-xs leading-5 text-white/38">{description}</p>}
             </div>
             <div className="flex items-center gap-2">
-              <span className="hidden rounded-full border border-white/8 px-2.5 py-1 font-mono text-[8px] tracking-wider text-white/25 uppercase sm:inline">{data.provider} storage</span>
               {/* This was "Open control room" as the primary action on every
                   workspace page. The control room runs the seeded
                   checkout-service scenario and never touches a connected

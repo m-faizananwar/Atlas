@@ -99,7 +99,7 @@ export async function POST(request: Request) {
         summary: `Proved on ${result.repository}: \`${result.testCommand}\` failed, then passed.`,
         diff: result.diff,
         files: result.files,
-        source: "codex",
+        source: result.repairProvider,
         blastRadius: "scoped",
         repository: result.repository,
         pullRequestUrl: result.pullRequestUrl,

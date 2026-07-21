@@ -141,3 +141,11 @@
 **Reason:** An empty account must not look as though it owns a checkout service, incident, latency metric, or learned memory. Repository-scoped workspaces make isolation and provenance understandable: every operational claim belongs to a system the user explicitly authorized.
 
 **Lifecycle:** Repository removal or App uninstall marks synchronization inactive but preserves historical evidence. An exact-match migration deletes untouched legacy starter workspaces only; any workspace with a real repository or non-starter project is preserved.
+
+## 2026-07-22 — Gemini is an explicit availability fallback, never a disguised Codex run
+
+**Decision:** Keep GPT-5.6 and Codex as the primary Build Week implementation. When OpenAI fails because of quota, billing, authentication, timeout, or provider networking, retry reasoning, semantic retrieval, environment planning, and source repair with `gemini-3.1-pro-preview`. Provider labels and patch metadata must report Gemini when it ran.
+
+**Safety:** Gemini repair can edit only existing tracked source files in the disposable clone. It cannot alter tests, manifests, lockfiles, workflows, or dependencies. The existing environment freeze, changed-file limits, test-file rejection, identical-command red-to-green proof, and human approval gate remain authoritative. A Gemini-generated patch that does not pass the proof is rejected.
+
+**Reason:** Provider failure should not stop a legitimate operator workflow, but availability must not weaken provenance or let the product claim Codex work that another model performed. Replay remains the zero-key judge fallback.

@@ -28,7 +28,7 @@ export type WorkspaceData = {
   workspaces: Array<{ id: string; name: string; slug: string; role: string }>;
   role: string;
   projects: WorkspaceProject[];
-  deployments: Array<{ id: string; version: string; status: string; risk: number; commitSha: string; createdAt: number }>;
+  deployments: Array<{ id: string; version: string; status: string; risk: number | null; commitSha: string | null; createdAt: number; environment?: string | null }>;
   incidents: Array<{ id: string; title: string; status: string; severity: string; rootCause: string; createdAt: number }>;
   memories: Array<{ id: string; title: string; summary: string; evidenceCount: number; confidence: number; createdAt: number }>;
   githubAppConfigured: boolean;

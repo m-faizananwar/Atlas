@@ -33,7 +33,7 @@ const replayInvestigation = {
   ],
 };
 
-function runtimeStatus(runId: string, activeMode: "replay" | "live", provider: "fixture" | "gpt-5.6" | "codex", message: string) {
+function runtimeStatus(runId: string, activeMode: "replay" | "live", provider: "fixture" | "gpt-5.6" | "codex" | "gemini-3.1-pro-preview", message: string) {
   emit(runId, "runtime.status", { requestedMode: atlasMode(), activeMode, provider, message });
 }
 
@@ -101,7 +101,14 @@ export async function runInvestigation(runId: string) {
   emit(runId, "agent.started", { agent: "Production Investigator" });
   try {
     if (wantsLiveRuntime()) {
-      runtimeStatus(runId, "live", "gpt-5.6", "GPT investigation is reading controlled evidence tools");
+      runtimeStatus(
+        runId,
+        "live",
+        process.env.OPENAI_API_KEY ? "gpt-5.6" : "gemini-3.1-pro-preview",
+        process.env.OPENAI_API_KEY
+          ? "OpenAI reasoning is reading controlled evidence tools; Gemini fallback is armed"
+          : "Gemini 3.1 Pro Preview is reading controlled evidence tools",
+      );
       if (atlasMode() === "record") {
         await recordStage(runId, "investigator", async () => {
           const result = await investigateWithAgent(runId);
@@ -126,7 +133,7 @@ export async function runInvestigation(runId: string) {
       emit(runId, "atlas.voice", { tone: "request", message: "The fallback investigation is complete and every claim remains linked to fixture evidence." });
     } else {
       runtimeStatus(runId, "live", "gpt-5.6", "Live investigation failed; no replay was substituted");
-      emit(runId, "atlas.voice", { tone: "pain", message: "My reasoning channel is unavailable. Configure OpenAI credentials or switch ATLAS_MODE to replay or hybrid." });
+      emit(runId, "atlas.voice", { tone: "pain", message: "My reasoning channels are unavailable. Configure OpenAI or Gemini credentials, or switch ATLAS_MODE to replay or hybrid." });
     }
   }
 }
@@ -170,6 +177,9 @@ export async function runPatch(runId: string) {
       source: result.source,
       blastRadius: "low",
     });
+    if (result.source === "gemini") {
+      runtimeStatus(runId, "live", "gemini-3.1-pro-preview", "Gemini generated the candidate; Atlas independently proved it red → green");
+    }
     if (result.source === "replay") {
       emit(runId, "verify.output", { line: result.failedBefore ? "× Incident regression reproduced before remediation" : "! Expected failing test did not fail" });
     }

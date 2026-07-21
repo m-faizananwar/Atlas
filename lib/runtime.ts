@@ -19,6 +19,14 @@ export function hasOpenAIKey() {
   return Boolean(process.env.OPENAI_API_KEY);
 }
 
+export function hasGeminiKey() {
+  return Boolean(process.env.GEMINI_API_KEY);
+}
+
+export function hasReasoningKey() {
+  return hasOpenAIKey() || hasGeminiKey();
+}
+
 export function repoProofPatchEnabled() {
   return process.env.ATLAS_REPO_PROOFPATCH_ENABLED !== "false";
 }
@@ -34,6 +42,8 @@ export function publicRuntimeConfiguration() {
   return {
     mode,
     openAIConfigured: hasOpenAIKey(),
+    geminiConfigured: hasGeminiKey(),
+    reasoningConfigured: hasReasoningKey(),
     codexConfigured: Boolean(process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY),
     repoProofPatchEnabled: repoProofPatchEnabled(),
     storage: supabasePersistenceConfigured() ? "supabase" : "memory",

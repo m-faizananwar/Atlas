@@ -209,7 +209,7 @@ ATLAS_MODE=live
 ATLAS_MODE=hybrid
 ```
 
-For `live` or `hybrid`, set `OPENAI_API_KEY`. A hosted Codex run can use the same key or a server-only `CODEX_API_KEY`; a developer machine may use its existing Codex login. Never put keys in `NEXT_PUBLIC_*` variables.
+For `live` or `hybrid`, set `OPENAI_API_KEY`. A hosted Codex run can use the same key or a server-only `CODEX_API_KEY`; a developer machine may use its existing Codex login. Optionally set `GEMINI_API_KEY` with `GEMINI_MODEL=gemini-3.1-pro-preview`: Atlas uses it only as an explicitly labelled provider fallback for reasoning, semantic retrieval, environment planning, and verified source repair. Gemini does not masquerade as Codex, and every fallback repair must pass the same independent red-to-green gate. Never put keys in `NEXT_PUBLIC_*` variables.
 
 ### What is real vs. seeded
 

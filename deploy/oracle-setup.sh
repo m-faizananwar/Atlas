@@ -49,6 +49,8 @@ cat <<'EOF'
 
        ATLAS_MODE=hybrid
        OPENAI_API_KEY=...
+       GEMINI_API_KEY=... # optional provider fallback
+       GEMINI_MODEL=gemini-3.1-pro-preview
        APP_URL=https://<your-domain>
 
        # Real-repository ProofPatch needs the Docker socket mounted. Leave it

@@ -16,6 +16,7 @@ import {
 import { readWorkspaceActivity } from "@/lib/workspace-records";
 import { listWorkspaceNotes } from "@/lib/workspace-notes";
 import { buildIndex, search, type Embedded } from "@/lib/agents/embeddings";
+import { withReasoningFallback } from "@/lib/agents/model-provider";
 
 setTracingDisabled(process.env.OPENAI_AGENTS_ENABLE_TRACING !== "1");
 
@@ -227,33 +228,35 @@ export async function chatWithMemory(input: {
       },
     });
 
-    const agent = new Agent({
-      name: "Engineering Memory",
-      model: process.env.OPENAI_MODEL_REASONING || "gpt-5.6",
-      instructions: [
-        `You are Atlas's Engineering Memory for the repository ${input.fullName}.`,
-        "You answer questions about this repository's history and code, grounded strictly in what your tools return.",
-        "",
-        "Approach:",
-        "- For any question about why/how/when something happened, call search_engineering_context first — it searches all branches and all pull-request states semantically and is the fastest way to the relevant history.",
-        "- Use list_recent_commits, list_pull_requests, list_files, and read_file to confirm or expand on a specific detail the search surfaced.",
-        "",
-        "Rules:",
-        "- Only state things a tool actually returned. Never invent a commit, PR, file, incident, or fix.",
-        "- Behind every factual claim, cite the evidence: a commit SHA, a PR number, an incident title, or a file path.",
-        "- If the tools do not contain the answer, say so plainly rather than guessing.",
-        "- Prefer specific, short answers. The engineer is scanning, not reading an essay.",
-        "- When asked how something was fixed, connect the incident to the repair and the PR that closed it if the evidence supports it.",
-      ].join("\n"),
-      tools: [semanticSearch, recallMemories, commits, pulls, tree, readFile],
+    return withReasoningFallback(async ({ model }) => {
+      const agent = new Agent({
+        name: "Engineering Memory",
+        model,
+        instructions: [
+          `You are Atlas's Engineering Memory for the repository ${input.fullName}.`,
+          "You answer questions about this repository's history and code, grounded strictly in what your tools return.",
+          "",
+          "Approach:",
+          "- For any question about why/how/when something happened, call search_engineering_context first — it searches all branches and all pull-request states semantically and is the fastest way to the relevant history.",
+          "- Use list_recent_commits, list_pull_requests, list_files, and read_file to confirm or expand on a specific detail the search surfaced.",
+          "",
+          "Rules:",
+          "- Only state things a tool actually returned. Never invent a commit, PR, file, incident, or fix.",
+          "- Behind every factual claim, cite the evidence: a commit SHA, a PR number, an incident title, or a file path.",
+          "- If the tools do not contain the answer, say so plainly rather than guessing.",
+          "- Prefer specific, short answers. The engineer is scanning, not reading an essay.",
+          "- When asked how something was fixed, connect the incident to the repair and the PR that closed it if the evidence supports it.",
+        ].join("\n"),
+        tools: [semanticSearch, recallMemories, commits, pulls, tree, readFile],
+      });
+
+      const result = await run(agent, input.question);
+
+      return {
+        answer: result.finalOutput ?? "I could not produce an answer.",
+        citations: [...citations],
+      };
     });
-
-    const result = await run(agent, input.question);
-
-    return {
-      answer: result.finalOutput ?? "I could not produce an answer.",
-      citations: [...citations],
-    };
   } finally {
     if (token) await revokeInstallationToken(token).catch(() => {});
   }

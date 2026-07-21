@@ -211,6 +211,19 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 
 ## Submission day — Tue Jul 21 PT
 
+### Provider-resilient reasoning and ProofPatch
+
+**Built with Codex**
+- Added an OpenAI-first, Gemini 3.1 Pro Preview fallback for repository analysis, incident investigation, Engineering Memory answers and embeddings, infrastructure proposals, agentic environment planning, and source repair.
+- Kept Codex as ProofPatch's primary repair engine; Gemini is separately identified when it takes over.
+- Restricted Gemini repair tools to tracked source files and retained every existing red-to-green and human-approval gate.
+- Added server-only Gemini configuration without committing credentials.
+
+**Verification**
+- All 33 unit/security tests pass.
+- The configured Gemini key accepted a live `gemini-3.1-pro-preview` request, and the configured Gemini embedding model returned a 3,072-dimensional vector.
+- TypeScript/lint/production-build validation is temporarily blocked on this Mac because macOS offloaded `node_modules/clsx/clsx.d.mts` as an unreadable cloud placeholder; even a direct file copy blocks on the same dependency. Rehydrate dependencies before the final build check.
+
 - `/feedback` session ID: _(paste here AND in Devpost form)_
 - Video URL: _(paste)_
 - Final commit: _(sha)_

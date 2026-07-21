@@ -4,6 +4,8 @@ import { Codex } from "@openai/codex-sdk";
 import { z } from "zod";
 import { emit } from "@/lib/bus";
 import { isSafeCustomCommand } from "@/lib/stacks";
+import { isProviderAvailabilityError, hasGeminiKey } from "@/lib/agents/model-provider";
+import { planEnvironmentWithGemini } from "@/lib/agents/gemini-repair";
 
 /**
  * Codex-planned environment setup.
@@ -49,17 +51,6 @@ export async function planEnvironmentWithCodex(input: {
   const { runId } = input;
   emit(runId, "codex.progress", { text: "Codex is reading the project to plan its setup" });
 
-  const codex = new Codex({ apiKey: process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY });
-  const thread = codex.startThread({
-    workingDirectory: input.sandbox,
-    // Read-only and offline: Codex inspects and reasons, it does not act.
-    // Anything it wants performed is returned as a command for the container.
-    sandboxMode: "read-only",
-    approvalPolicy: "never",
-    networkAccessEnabled: false,
-    modelReasoningEffort: "medium",
-  });
-
   const prompt = `Inspect this repository and report how to install its dependencies and run its existing test suite.
 
 Read the manifests, lockfiles, CI configuration, and README. Do not modify
@@ -96,28 +87,37 @@ ${input.hintedCommand ? `The operator suggested: \`${input.hintedCommand}\`. Use
     },
   } as const;
 
-  const result = await thread.run(prompt, {
-    outputSchema,
-    signal: AbortSignal.timeout(PLAN_TIMEOUT_MS),
-  });
-
   let parsed: EnvironmentPlan;
   try {
-    const raw = typeof result.finalResponse === "string"
-      ? JSON.parse(result.finalResponse)
-      : result.finalResponse;
+    const codex = new Codex({ apiKey: process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY });
+    const thread = codex.startThread({
+      workingDirectory: input.sandbox,
+      sandboxMode: "read-only",
+      approvalPolicy: "never",
+      networkAccessEnabled: false,
+      modelReasoningEffort: "medium",
+    });
+    const result = await thread.run(prompt, {
+      outputSchema,
+      signal: AbortSignal.timeout(PLAN_TIMEOUT_MS),
+    });
+    const raw = typeof result.finalResponse === "string" ? JSON.parse(result.finalResponse) : result.finalResponse;
     parsed = EnvironmentPlan.parse(raw);
-  } catch {
-    throw new Error("Codex did not return a usable environment plan. Supply the test command manually.");
+  } catch (error) {
+    if (!hasGeminiKey() || !isProviderAvailabilityError(error)) {
+      throw new Error("Codex did not return a usable environment plan. Supply the test command manually.", { cause: error });
+    }
+    emit(runId, "codex.progress", { text: "Codex quota is unavailable; Gemini 3.1 Pro Preview is planning the environment" });
+    parsed = EnvironmentPlan.parse(await planEnvironmentWithGemini(input));
   }
 
   // The commands are about to be executed, so they are validated here rather
   // than trusted because a model produced them.
   if (!isSafeCustomCommand(parsed.testCommand)) {
-    throw new Error(`Codex returned an unsafe test command: ${parsed.testCommand}`);
+    throw new Error(`The environment planner returned an unsafe test command: ${parsed.testCommand}`);
   }
   if (parsed.installCommand && !isSafeCustomCommand(parsed.installCommand)) {
-    throw new Error(`Codex returned an unsafe install command: ${parsed.installCommand}`);
+    throw new Error(`The environment planner returned an unsafe install command: ${parsed.installCommand}`);
   }
 
   emit(runId, "codex.progress", {

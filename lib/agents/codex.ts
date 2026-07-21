@@ -3,6 +3,8 @@ import { promisify } from "node:util";
 import { Codex, type ThreadEvent } from "@openai/codex-sdk";
 import { emit } from "@/lib/bus";
 import { createFixtureSandbox, removeFixtureSandbox, runFixtureTest } from "@/lib/verifier";
+import { repairWithGemini } from "@/lib/agents/gemini-repair";
+import { hasGeminiKey, isProviderAvailabilityError } from "@/lib/agents/model-provider";
 
 const exec = promisify(execFile);
 const ALLOWED_FILES = new Set(["src/cache.js"]);
@@ -44,23 +46,44 @@ export async function patchWithCodex(runId: string) {
     if (before.ok) throw new Error("Proof gate expected the regression test to fail before remediation");
     emit(runId, "verify.output", { line: "× Incident regression reproduced before Codex remediation" });
 
-    const codex = new Codex({ apiKey: process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY });
-    const thread = codex.startThread({
-      workingDirectory: sandbox,
-      sandboxMode: "workspace-write",
-      approvalPolicy: "never",
-      networkAccessEnabled: false,
-      model: process.env.CODEX_MODEL || undefined,
-      modelReasoningEffort: "medium",
-    });
-    const { events } = await thread.runStreamed(`Fix the existing failing regression test.
+    let source: "codex" | "gemini" = "codex";
+    try {
+      const codex = new Codex({ apiKey: process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY });
+      const thread = codex.startThread({
+        workingDirectory: sandbox,
+        sandboxMode: "workspace-write",
+        approvalPolicy: "never",
+        networkAccessEnabled: false,
+        model: process.env.CODEX_MODEL || undefined,
+        modelReasoningEffort: "medium",
+      });
+      const { events } = await thread.runStreamed(`Fix the existing failing regression test.
 You may modify only src/cache.js. Do not edit, delete, skip, or weaken tests. Do not add dependencies.
 The v2 cache namespace can be cold immediately after migration; preserve the v2 read and safely fall back to the legacy checkout key.
 Run the existing test and stop once it passes. Keep the change minimal.`, { signal: AbortSignal.timeout(90_000) });
-    for await (const event of events) mapCodexEvent(runId, event);
+      for await (const event of events) mapCodexEvent(runId, event);
+    } catch (error) {
+      if (!hasGeminiKey() || !isProviderAvailabilityError(error)) throw error;
+      source = "gemini";
+      emit(runId, "codex.progress", { text: "Codex is unavailable; Gemini 3.1 Pro Preview is repairing the fixture" });
+      await git(sandbox, ["restore", "--source=HEAD", "--staged", "--worktree", "--", "."]);
+      await repairWithGemini({
+        runId,
+        sandbox,
+        testCommand: "npm test",
+        failureOutput: before.output,
+      });
+    }
 
-    const { stdout: namesOutput } = await git(sandbox, ["diff", "--name-only"]);
-    const files = namesOutput.split("\n").map((name) => name.trim()).filter(Boolean);
+    let { stdout: namesOutput } = await git(sandbox, ["diff", "--name-only"]);
+    let files = namesOutput.split("\n").map((name) => name.trim()).filter(Boolean);
+    if (files.length === 0 && source === "codex" && hasGeminiKey()) {
+      source = "gemini";
+      emit(runId, "codex.progress", { text: "Codex made no edit; Gemini 3.1 Pro Preview is repairing the fixture" });
+      await repairWithGemini({ runId, sandbox, testCommand: "npm test", failureOutput: before.output });
+      ({ stdout: namesOutput } = await git(sandbox, ["diff", "--name-only"]));
+      files = namesOutput.split("\n").map((name) => name.trim()).filter(Boolean);
+    }
     if (files.length === 0) throw new Error("Codex produced no file changes");
     const disallowed = files.filter((file) => !ALLOWED_FILES.has(file));
     if (disallowed.length) throw new Error(`Codex changed files outside the allowlist: ${disallowed.join(", ")}`);
@@ -74,8 +97,8 @@ Run the existing test and stop once it passes. Keep the change minimal.`, { sign
       after: after.output,
       diff: diff.trim(),
       files,
-      source: "codex" as const,
-      summary: "Codex added a scoped legacy-key fallback while the v2 cache namespace warms.",
+      source,
+      summary: `${source === "codex" ? "Codex" : "Gemini 3.1 Pro Preview"} added a scoped legacy-key fallback while the v2 cache namespace warms.`,
     };
   } finally {
     await removeFixtureSandbox(sandbox);

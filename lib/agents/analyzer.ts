@@ -4,6 +4,7 @@ import { Agent, run, setTracingDisabled, tool } from "@openai/agents";
 import { z } from "zod";
 import { emit } from "@/lib/bus";
 import { CodebaseAnalysis } from "@/lib/agents/schemas-analysis";
+import { withReasoningFallback } from "@/lib/agents/model-provider";
 import {
   createInstallationToken,
   getRepositoryFile,
@@ -93,10 +94,12 @@ export async function analyzeRepository(input: {
       },
     });
 
-    const commander = new Agent({
-      name: "Release Commander",
-      model: process.env.OPENAI_MODEL_REASONING || "gpt-5.6",
-      instructions: `You review a real codebase and report where it will fail in production, before it does.
+    const fileList = candidates.map((c) => `- ${c.path} (${c.size ?? 0} bytes)`).join("\n");
+    const parsed = await withReasoningFallback(async ({ model }) => {
+      const commander = new Agent({
+        name: "Release Commander",
+        model,
+        instructions: `You review a real codebase and report where it will fail in production, before it does.
 
 Read files with read_file. Only report on code you have actually read.
 
@@ -127,19 +130,19 @@ what is *not* a problem is as useful as the list of what is.
 
 Set riskScore by how likely this code is to cause a production incident:
 0-20 solid, 21-50 some fragility, 51-75 likely to page someone, 76-100 actively dangerous.`,
-      tools: [readFile],
-      outputType: CodebaseAnalysis,
+        tools: [readFile],
+        outputType: CodebaseAnalysis,
+      });
+      const result = await run(
+        commander,
+        `Analyze this repository for production fragility.\n\nAvailable files:\n${fileList}`,
+        { maxTurns: 24, signal: AbortSignal.timeout(ANALYSIS_TIMEOUT_MS) },
+      );
+      if (!result.finalOutput) throw new Error("Analysis returned no structured output");
+      return CodebaseAnalysis.parse(result.finalOutput);
+    }, () => {
+      emit(runId, "analysis.progress", { text: "OpenAI is unavailable; continuing with Gemini 3.1 Pro Preview" });
     });
-
-    const fileList = candidates.map((c) => `- ${c.path} (${c.size ?? 0} bytes)`).join("\n");
-    const result = await run(
-      commander,
-      `Analyze this repository for production fragility.\n\nAvailable files:\n${fileList}`,
-      { maxTurns: 24, signal: AbortSignal.timeout(ANALYSIS_TIMEOUT_MS) },
-    );
-
-    if (!result.finalOutput) throw new Error("Analysis returned no structured output");
-    const parsed = CodebaseAnalysis.parse(result.finalOutput);
 
     // Same discipline as the Investigator: a finding pointing at a file that was
     // never read is a fabrication, so it is dropped rather than displayed.

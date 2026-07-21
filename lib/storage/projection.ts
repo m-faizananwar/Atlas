@@ -62,6 +62,32 @@ export function evidenceRows(event: AtlasEvent): EvidenceRow[] {
 
 export function incidentFingerprint(payload: Record<string, unknown>) {
   const rootCause = payload.rootCause as Record<string, unknown> | undefined;
+  const refs = Array.isArray(rootCause?.evidenceRefs)
+    ? rootCause.evidenceRefs
+        .map((value) => value && typeof value === "object" ? value as Record<string, unknown> : null)
+        .filter((value): value is Record<string, unknown> => Boolean(value))
+        .map((value) => {
+          const source = typeof value.source === "string" ? value.source : "evidence";
+          const locator = typeof value.locator === "string"
+            ? value.locator
+            : typeof value.id === "string" ? value.id : "unknown";
+          return `${source}:${locator}`;
+        })
+        .sort()
+    : [];
+  // The evidence identity is stable across model paraphrases of the same
+  // incident. Fingerprinting only the generated sentence made two live runs
+  // miss one another even though they cited the exact same commit, flag,
+  // metric window, and log. Keep the text fallback for imported memories that
+  // predate evidence-linked investigations.
+  if (refs.length > 0) {
+    return refs
+      .join("|")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "")
+      .slice(0, 96);
+  }
   const statement = typeof rootCause?.statement === "string"
     ? rootCause.statement
     : "cache namespace cold-start regression";

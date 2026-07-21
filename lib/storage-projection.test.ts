@@ -45,3 +45,18 @@ test("memory projection creates stable fingerprints and evidence-grounded markdo
   assert.match(markdown, /Cold V2 cache namespace/);
   assert.match(markdown, /explicit human approval/);
 });
+
+test("memory fingerprint survives model paraphrasing when the evidence is the same", () => {
+  const evidenceRefs = [
+    { id: "metric-1", source: "metric_window", locator: "checkout@window" },
+    { id: "commit-1", source: "commit", locator: "abc:src/cache.ts" },
+  ];
+  const first = incidentFingerprint({ rootCause: { statement: "A cold cache caused database pressure", evidenceRefs } });
+  const second = incidentFingerprint({
+    rootCause: {
+      statement: "Database load increased because the new namespace was cold",
+      evidenceRefs: [...evidenceRefs].reverse(),
+    },
+  });
+  assert.equal(first, second);
+});

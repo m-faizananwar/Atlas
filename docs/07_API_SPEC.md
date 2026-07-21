@@ -14,7 +14,7 @@ Every request is scoped by an opaque browser run ID (`?run=<id>`; `x-atlas-run-i
 | POST | `/api/counterfactual` | `{incidentId, question}` | `{runId}` | TimeShift |
 | POST | `/api/patch` | `{incidentId}` | `{patchId}` | ProofPatch → Verifier pipeline |
 | POST | `/api/recover` | `{incidentId, plan: "patched_redeploy", apply: true}` | `{ok}` | Requires passing proof gate and explicit approval click; no rollback action |
-| GET | `/api/runtime` | — | `{mode, openAIConfigured, codexConfigured, storage}` | Non-secret capability status only |
+| GET | `/api/runtime` | — | `{mode, openAIConfigured, geminiConfigured, reasoningConfigured, codexConfigured, storage}` | Non-secret capability status only; never returns keys |
 | GET | `/api/health` | — | `{ok, service, identity, storage}` | No-secret container health/readiness signal |
 | POST | `/api/demo/reset` | — | `{ok}` | Dev/demo only; also a hotkey |
 

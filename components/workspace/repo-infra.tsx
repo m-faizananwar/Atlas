@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { cn } from "@/lib/utils";
+import { useRun } from "@/components/workspace/use-run";
 
 type Result = {
   provider: string;
@@ -46,14 +47,11 @@ export function RepoInfra({ repositories }: { repositories: { fullName: string; 
   const usable = repositories.filter((r) => !r.archived);
   const [repo, setRepo] = useState(usable[0]?.fullName ?? "");
   const [provider, setProvider] = useState<"aws" | "gcp" | "azure">("aws");
-  const [runId, setRunId] = useState<string | null>(null);
-  const [running, setRunning] = useState(false);
+  const { runId, running, beginRun, setRunning } = useRun("atlas-infra-run");
   const [steps, setSteps] = useState<string[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showHcl, setShowHcl] = useState(false);
-
-  useEffect(() => setRunId(crypto.randomUUID().replaceAll("-", "")), []);
 
   useEffect(() => {
     if (!runId) return;
@@ -71,15 +69,15 @@ export function RepoInfra({ repositories }: { repositories: { fullName: string; 
       }
     };
     return () => stream.close();
-  }, [runId]);
+  }, [runId, setRunning]);
 
   async function start() {
-    if (!runId || !repo) return;
-    setRunning(true);
+    if (!repo) return;
+    const id = beginRun();
     setSteps([]);
     setResult(null);
     setError(null);
-    const res = await fetch(`/api/repo/infra?run=${encodeURIComponent(runId)}`, {
+    const res = await fetch(`/api/repo/infra?run=${encodeURIComponent(id)}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ fullName: repo, provider }),

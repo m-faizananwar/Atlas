@@ -1,4 +1,4 @@
-export type AgentName = "Release Commander" | "Production Investigator" | "TimeShift" | "ProofPatch" | "Verifier" | "Engineering Memory";
+export type AgentName = "Release Commander" | "Production Investigator" | "TimeShift" | "ProofPatch" | "Verifier" | "Engineering Memory" | "PR Reviewer";
 export type EventKind =
   | "deploy.status"
   | "flight.event"
@@ -23,7 +23,15 @@ export type EventKind =
   | "analysis.ready"
   | "infra.progress"
   | "infra.ready"
-  | "patch.pr";
+  | "patch.pr"
+  // Release Commander → proof-gated PR pipeline. Every payload carries a
+  // `findingId` so a batch run over many findings on one runId stays legible.
+  | "prove.finding.started"
+  | "prove.stage"
+  | "prove.proof.line"
+  | "prove.review"
+  | "prove.finding.result"
+  | "prove.batch.progress";
 
 export type AtlasEvent = {
   id: string;
@@ -41,7 +49,7 @@ export type AtlasVoice = {
 export type RuntimeStatus = {
   requestedMode: "replay" | "live" | "hybrid" | "record";
   activeMode: "replay" | "live";
-  provider: "fixture" | "gpt-5.6" | "codex";
+  provider: "fixture" | "gpt-5.6" | "codex" | "gemini-3.1-pro-preview";
   message: string;
 };
 

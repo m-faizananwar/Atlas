@@ -44,12 +44,10 @@ export function WorkspaceHome({ data }: { data: WorkspaceData }) {
             </div>
             <div className="mt-9 grid gap-3 sm:grid-cols-3">
               <MiniMetric label="Connected repositories" value={String(repoCount)} tone={repoCount ? "text-primary" : "text-white/40"} />
-              {/* "Runs" read data.deployments.length, which is hardwired to 0,
-                  so a user with real releases saw "Runs 0" here and a populated
-                  list on /app/deployments. Neither number was wrong; they were
-                  answering different questions. This one now states plainly
-                  that Atlas has executed nothing, which is true. */}
-              <MiniMetric label="Atlas runs" value="0" tone="text-white/40" />
+              {/* Real count of the releases/deployments read from GitHub for the
+                  connected repo, matching the Recent Activity list below. Zero
+                  only when there is genuinely no release history to read. */}
+              <MiniMetric label="Deployments tracked" value={String(data.deployments.length)} tone={data.deployments.length ? "text-primary" : "text-white/40"} />
               <MiniMetric label="Open incidents" value={String(data.incidents.length)} tone={data.incidents.length ? "text-fail" : "text-white/40"} />
             </div>
             <div className="mt-7 flex flex-wrap gap-3">
@@ -112,24 +110,42 @@ export function WorkspaceHome({ data }: { data: WorkspaceData }) {
           <div className="mt-6 space-y-0">
             {data.deployments.length === 0 ? (
               <div className="rounded-xl border border-dashed border-white/10 px-5 py-8 text-center">
-                <p className="text-sm text-white/55">No activity yet.</p>
+                <p className="text-sm text-white/55">
+                  {connected ? "No releases to read yet." : "No activity yet."}
+                </p>
                 <p className="mt-1.5 text-xs leading-relaxed text-white/35">
-                  Runs against a connected repository appear here. To see the full
-                  incident workflow first, open the{" "}
+                  {connected
+                    ? "Real releases and deployments from your connected repository appear here. "
+                    : "Connect a repository and its release history appears here. "}
+                  To walk the full incident workflow now, open the{" "}
                   <Link href="/demo" className="text-primary underline decoration-dotted underline-offset-4">labelled sandbox</Link>.
                 </p>
               </div>
             ) : (
-              data.deployments.map((deployment) => (
-                <ActivityRow
-                  key={deployment.id}
-                  icon={GitBranch}
-                  title={`Release ${deployment.version} ${deployment.status}`}
-                  detail={`${deployment.commitSha} · risk ${deployment.risk}`}
-                  time=""
-                  tone="text-primary"
-                />
-              ))
+              data.deployments.map((deployment) => {
+                const failed = /fail|error/i.test(deployment.status);
+                const detail = [
+                  deployment.commitSha ?? "no sha",
+                  deployment.environment || null,
+                  deployment.risk != null ? `risk ${deployment.risk}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <ActivityRow
+                    key={deployment.id}
+                    icon={GitBranch}
+                    title={`${deployment.version} · ${deployment.status}`}
+                    detail={detail}
+                    time={
+                      deployment.createdAt
+                        ? new Date(deployment.createdAt).toLocaleDateString()
+                        : ""
+                    }
+                    tone={failed ? "text-fail" : "text-primary"}
+                  />
+                );
+              })
             )}
           </div>
         </div>

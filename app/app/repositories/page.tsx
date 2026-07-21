@@ -19,7 +19,10 @@ export default async function Page({
   return (
     <RepositoriesPage data={data} githubStatus={params.github}>
       <RepoToolsHeader />
-      <RepoAnalysis repositories={data.githubRepositories ?? []} />
+      <RepoAnalysis
+        repositories={data.githubRepositories ?? []}
+        proofEnabled={repoProofPatchEnabled()}
+      />
       <RepoInfra repositories={data.githubRepositories ?? []} />
       <RepoProofPatch
         repositories={data.githubRepositories ?? []}

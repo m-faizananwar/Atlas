@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUp, BrainCircuit, Loader2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +32,32 @@ export function MemoryChat({ repositories }: { repositories: Repo[] }) {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Keep the conversation across sidebar navigation. The turns live only in
+  // this component, so without persistence, leaving the Memory tab and coming
+  // back drops the whole thread. Settled turns are mirrored to sessionStorage
+  // and restored on mount; a pending turn is skipped so an answer that was
+  // still in flight does not restore as a stuck spinner.
+  const hydrated = useRef(false);
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem("atlas-memory-turns");
+      if (raw) setTurns(JSON.parse(raw) as Turn[]);
+    } catch {
+      // ignore unreadable/absent storage
+    }
+    hydrated.current = true;
+  }, []);
+  useEffect(() => {
+    if (!hydrated.current) return;
+    const settled = turns.filter((t) => !t.pending);
+    if (settled.length === 0) return;
+    try {
+      window.sessionStorage.setItem("atlas-memory-turns", JSON.stringify(settled));
+    } catch {
+      // ignore storage failures
+    }
+  }, [turns]);
 
   if (repositories.length === 0) {
     return (

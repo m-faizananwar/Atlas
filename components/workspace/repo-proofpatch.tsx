@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CircleCheck, CircleDashed, GitPullRequest, Play, ShieldCheck, TriangleAlert } from "lucide-react";
 import type { AtlasEvent } from "@/lib/events";
+import { useRun } from "@/components/workspace/use-run";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -59,8 +60,7 @@ export function RepoProofPatch({
   );
   const [testCommand, setTestCommand] = useState(firstIsDemo ? DEMO_COMMAND : "npm test");
   const [openPr, setOpenPr] = useState(false);
-  const [runId, setRunId] = useState<string | null>(null);
-  const [running, setRunning] = useState(false);
+  const { runId, running, beginRun, setRunning } = useRun("atlas-proofpatch-run");
   const [steps, setSteps] = useState<string[]>([]);
   const [proof, setProof] = useState<string[]>([]);
   const [verdict, setVerdict] = useState<"idle" | "pass" | "fail">("idle");
@@ -72,11 +72,6 @@ export function RepoProofPatch({
   const [customImageId, setCustomImageId] = useState("generic");
   const [agenticSetup, setAgenticSetup] = useState(false);
   const [prUrl, setPrUrl] = useState("");
-
-  useEffect(() => {
-    const id = crypto.randomUUID().replaceAll("-", "");
-    setRunId(id);
-  }, []);
 
   // Pre-select the repository (and branch, if supplied) when arrived at from a
   // failed deployment or an incident, so "Repair" lands here ready to run
@@ -157,7 +152,7 @@ export function RepoProofPatch({
       }
     };
     return () => stream.close();
-  }, [runId]);
+  }, [runId, setRunning]);
 
   if (!enabled) {
     return (
@@ -177,15 +172,15 @@ export function RepoProofPatch({
   }
 
   async function start() {
-    if (!runId || !repo) return;
-    setRunning(true);
+    if (!repo) return;
+    const id = beginRun();
     setSteps([]);
     setProof([]);
     setPatch(null);
     setVerdict("idle");
     setPrUrl("");
     setError(null);
-    const res = await fetch(`/api/repo/proofpatch?run=${encodeURIComponent(runId)}`, {
+    const res = await fetch(`/api/repo/proofpatch?run=${encodeURIComponent(id)}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -507,9 +502,9 @@ export function RepoProofPatch({
           <pre className="border-border bg-background/80 mt-2 max-h-72 overflow-auto rounded-lg border p-4 font-mono text-[11px] leading-relaxed">
             {patch.diff}
           </pre>
-          {patch.pullRequestUrl && (
+          {(patch.pullRequestUrl || prUrl) && (
             <a
-              href={patch.pullRequestUrl}
+              href={patch.pullRequestUrl || prUrl}
               className="text-signal mt-3 inline-flex items-center gap-1.5 font-mono text-[11px]"
             >
               <GitPullRequest className="size-3.5" /> View the pull request

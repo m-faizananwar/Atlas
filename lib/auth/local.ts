@@ -201,24 +201,6 @@ function openDatabase(): Database.Database {
   return db;
 }
 
-/**
- * Intentionally does nothing.
- *
- * This used to insert a staged v2.8.0 deployment, an open SEV-1, and a
- * "retrievable memory" into every new workspace. A person who had just signed
- * up was shown an active project, a p95 latency, and an incident that were not
- * theirs — presented as their own production system.
- *
- * That is the one kind of dishonesty this product cannot afford, since its
- * entire claim is that it never asserts something it has not verified. A new
- * workspace is empty, and Atlas says so. The seeded scenario still exists at
- * /demo, where it is labelled synthetic.
- */
-function ensureOperationalSeed(_db: Database.Database, _workspaceId: string) {
-  return;
-}
-
-
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }
@@ -313,7 +295,6 @@ export async function getLocalWorkspaceContext(): Promise<LocalWorkspaceContext 
   const selected = account.workspaces.find((workspace) => workspace.id === requestedWorkspaceId)
     ?? account.workspaces[0];
   const db = openDatabase();
-  ensureOperationalSeed(db, selected.id);
   const projects = db.prepare(
     "select id, name, service_name, repository_url from local_projects where workspace_id = ? order by created_at asc limit 6",
   ).all(selected.id) as LocalWorkspaceContext["projects"];
@@ -388,7 +369,6 @@ export type LocalOperationalData = {
 
 export async function getLocalOperationalData(workspaceId: string): Promise<LocalOperationalData> {
   const db = openDatabase();
-  ensureOperationalSeed(db, workspaceId);
   const deployments = db.prepare(
     "select id, version, status, risk, commit_sha as commitSha, created_at as createdAt from local_deployments where workspace_id = ? order by created_at desc",
   ).all(workspaceId) as LocalOperationalData["deployments"];

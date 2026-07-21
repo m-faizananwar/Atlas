@@ -105,22 +105,39 @@ export async function createPullRequest(input: {
   base: string;
   title: string;
   body: string;
-}): Promise<{ htmlUrl: string; number: number }> {
-  const result = await githubFetch<{ html_url: string; number: number }>(
-    `https://api.github.com/repos/${input.fullName}/pulls`,
-    input.token,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: input.title,
-        body: input.body,
-        head: input.head,
-        base: input.base,
-      }),
-    },
-  );
-  return { htmlUrl: result.html_url, number: result.number };
+  /** Open as a draft (proposed, not ready to merge). */
+  draft?: boolean;
+}): Promise<{ htmlUrl: string; number: number; isDraft: boolean }> {
+  const create = (draft: boolean) =>
+    githubFetch<{ html_url: string; number: number; draft?: boolean }>(
+      `https://api.github.com/repos/${input.fullName}/pulls`,
+      input.token,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: input.title,
+          body: input.body,
+          head: input.head,
+          base: input.base,
+          draft,
+        }),
+      },
+    );
+
+  try {
+    const result = await create(input.draft ?? false);
+    return { htmlUrl: result.html_url, number: result.number, isDraft: Boolean(result.draft) };
+  } catch (error) {
+    // Draft pull requests are unavailable on some plans/repos and fail with 422.
+    // A proven fix must not be lost to that limitation — retry once as a normal
+    // PR. A 422 for any other reason (e.g. no diff) will surface on the retry.
+    if (input.draft && error instanceof Error && error.message.includes("422")) {
+      const result = await create(false);
+      return { htmlUrl: result.html_url, number: result.number, isDraft: false };
+    }
+    throw error;
+  }
 }
 
 /**

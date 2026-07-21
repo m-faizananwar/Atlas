@@ -20,38 +20,86 @@ import "server-only";
  * than a repository's recent history produces.
  */
 
-const EMBED_MODEL = process.env.OPENAI_EMBED_MODEL || "text-embedding-3-small";
-const EMBED_URL = "https://api.openai.com/v1/embeddings";
+import { isProviderAvailabilityError } from "@/lib/agents/model-provider";
+
+type EmbeddingProvider = "openai" | "gemini";
+const OPENAI_EMBED_URL = "https://api.openai.com/v1/embeddings";
+const GEMINI_EMBED_URL = "https://generativelanguage.googleapis.com/v1beta/openai/embeddings";
 // GitHub free text can carry the odd very long line; keep each input bounded so
 // one pathological commit body cannot blow the token budget for the batch.
 const MAX_CHARS_PER_INPUT = 2000;
 
-export type Embedded<T> = { item: T; text: string; vector: number[] };
+export type Embedded<T> = {
+  item: T;
+  text: string;
+  vector: number[];
+  provider: EmbeddingProvider;
+  model: string;
+};
 
-async function embedTexts(texts: string[]): Promise<number[][]> {
-  if (texts.length === 0) return [];
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error("OPENAI_API_KEY is not set.");
+function embeddingConfig(provider: EmbeddingProvider) {
+  if (provider === "openai") {
+    return {
+      apiKey: process.env.OPENAI_API_KEY?.trim(),
+      model: process.env.OPENAI_EMBED_MODEL || "text-embedding-3-small",
+      url: OPENAI_EMBED_URL,
+    };
+  }
+  return {
+    apiKey: process.env.GEMINI_API_KEY?.trim(),
+    model: process.env.GEMINI_EMBED_MODEL || "gemini-embedding-2-preview",
+    url: GEMINI_EMBED_URL,
+  };
+}
 
-  const response = await fetch(EMBED_URL, {
+async function requestEmbeddings(provider: EmbeddingProvider, texts: string[]) {
+  const config = embeddingConfig(provider);
+  if (!config.apiKey) throw new Error(`${provider.toUpperCase()} embedding credentials are not configured`);
+
+  const response = await fetch(config.url, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${config.apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: EMBED_MODEL,
+      model: config.model,
       input: texts.map((t) => t.slice(0, MAX_CHARS_PER_INPUT)),
     }),
   });
   if (!response.ok) {
     const detail = await response.text();
-    throw new Error(`Embeddings API ${response.status}: ${detail.slice(0, 200)}`);
+    throw new Error(`${provider} embeddings API ${response.status}: ${detail.slice(0, 200)}`);
   }
   const json = (await response.json()) as { data: Array<{ embedding: number[]; index: number }> };
   // The API preserves input order via `index`; sort defensively rather than
   // trusting array position.
-  return json.data.sort((a, b) => a.index - b.index).map((d) => d.embedding);
+  return {
+    vectors: json.data.sort((a, b) => a.index - b.index).map((d) => d.embedding),
+    provider,
+    model: config.model,
+  };
+}
+
+async function embedTexts(texts: string[], requiredProvider?: EmbeddingProvider) {
+  if (texts.length === 0) {
+    return {
+      vectors: [] as number[][],
+      provider: (requiredProvider ?? "openai") as EmbeddingProvider,
+      model: "",
+    };
+  }
+  if (requiredProvider) return requestEmbeddings(requiredProvider, texts);
+
+  if (process.env.OPENAI_API_KEY?.trim()) {
+    try {
+      return await requestEmbeddings("openai", texts);
+    } catch (error) {
+      if (!process.env.GEMINI_API_KEY?.trim() || !isProviderAvailabilityError(error)) throw error;
+    }
+  }
+  if (process.env.GEMINI_API_KEY?.trim()) return requestEmbeddings("gemini", texts);
+  throw new Error("Configure OPENAI_API_KEY or GEMINI_API_KEY for semantic search");
 }
 
 /** Cosine similarity. text-embedding-3 vectors are not guaranteed unit-norm. */
@@ -78,8 +126,14 @@ export async function buildIndex<T>(
   toText: (item: T) => string,
 ): Promise<Embedded<T>[]> {
   const texts = items.map(toText);
-  const vectors = await embedTexts(texts);
-  return items.map((item, i) => ({ item, text: texts[i], vector: vectors[i] }));
+  const embedded = await embedTexts(texts);
+  return items.map((item, i) => ({
+    item,
+    text: texts[i],
+    vector: embedded.vectors[i],
+    provider: embedded.provider,
+    model: embedded.model,
+  }));
 }
 
 /** Rank an index against a query, returning the top-k most similar items. */
@@ -89,7 +143,11 @@ export async function search<T>(
   k = 12,
 ): Promise<Array<{ item: T; score: number }>> {
   if (index.length === 0) return [];
-  const [queryVector] = await embedTexts([query]);
+  const embedded = await embedTexts([query], index[0].provider);
+  if (embedded.model !== index[0].model) {
+    throw new Error("Embedding model changed after the index was built; rebuild the Engineering Memory index");
+  }
+  const [queryVector] = embedded.vectors;
   return index
     .map((entry) => ({ item: entry.item, score: cosineSimilarity(queryVector, entry.vector) }))
     .sort((a, b) => b.score - a.score)

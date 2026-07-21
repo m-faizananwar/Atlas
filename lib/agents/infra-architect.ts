@@ -10,6 +10,7 @@ import { z } from "zod";
 import { emit } from "@/lib/bus";
 import { InfraProposal } from "@/lib/agents/schemas-infra";
 import { checkInfraPolicy } from "@/lib/infra-policy";
+import { withReasoningFallback } from "@/lib/agents/model-provider";
 import {
   createInstallationToken,
   getRepositoryFile,
@@ -147,10 +148,12 @@ export async function proposeInfrastructure(input: {
       },
     });
 
-    const architect = new Agent({
-      name: "Infrastructure Architect",
-      model: process.env.OPENAI_MODEL_REASONING || "gpt-5.6",
-      instructions: `You propose ${provider.toUpperCase()} infrastructure for a real application. Read its files first.
+    const fileList = interesting.map((f) => `- ${f.path}`).join("\n");
+    const proposal = await withReasoningFallback(async ({ model }) => {
+      const architect = new Agent({
+        name: "Infrastructure Architect",
+        model,
+        instructions: `You propose ${provider.toUpperCase()} infrastructure for a real application. Read its files first.
 
 Infer only what the repository supports. If it has no database client, do not
 provision a database. If nothing reads object storage, do not add a bucket.
@@ -172,18 +175,19 @@ is replaced. This is the field the operator reads first, because HCL alone
 cannot tell them whether an apply will update or replace.
 
 State your assumptions rather than guessing silently.`,
-      tools: [readFile],
-      outputType: InfraProposal,
+        tools: [readFile],
+        outputType: InfraProposal,
+      });
+      const result = await run(
+        architect,
+        `Propose ${provider.toUpperCase()} infrastructure for this repository.\n\nAvailable files:\n${fileList}`,
+        { maxTurns: 20, signal: AbortSignal.timeout(GENERATE_TIMEOUT_MS) },
+      );
+      if (!result.finalOutput) throw new Error("Architect returned no structured output");
+      return InfraProposal.parse(result.finalOutput);
+    }, () => {
+      emit(runId, "infra.progress", { text: "OpenAI is unavailable; continuing with Gemini 3.1 Pro Preview" });
     });
-
-    const fileList = interesting.map((f) => `- ${f.path}`).join("\n");
-    const result = await run(
-      architect,
-      `Propose ${provider.toUpperCase()} infrastructure for this repository.\n\nAvailable files:\n${fileList}`,
-      { maxTurns: 20, signal: AbortSignal.timeout(GENERATE_TIMEOUT_MS) },
-    );
-    if (!result.finalOutput) throw new Error("Architect returned no structured output");
-    const proposal = InfraProposal.parse(result.finalOutput);
 
     // ── the gate ───────────────────────────────────────────────────────────
     emit(runId, "infra.progress", { text: "Validating the configuration" });

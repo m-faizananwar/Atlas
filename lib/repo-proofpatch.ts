@@ -2,17 +2,23 @@ import "server-only";
 
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { access, chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { access, chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { z } from "zod";
 import { Codex, type ThreadEvent } from "@openai/codex-sdk";
 import { emit } from "@/lib/bus";
+import type { Finding } from "@/lib/agents/schemas-analysis";
+import { reviewProofPatch } from "@/lib/agents/pr-reviewer";
+import type { ProofReview } from "@/lib/agents/schemas-review";
 import {
   assertEnvironmentUnchanged,
   freezeEnvironment,
   type FrozenEnvironment,
 } from "@/lib/agents/env-freeze";
 import { planEnvironmentWithCodex } from "@/lib/agents/env-setup";
+import { repairWithGemini } from "@/lib/agents/gemini-repair";
+import { hasGeminiKey, isProviderAvailabilityError } from "@/lib/agents/model-provider";
 import {
   ALL_TEST_COMMANDS,
   CUSTOM_IMAGES,
@@ -70,6 +76,7 @@ export type RepoProofResult = {
   diff: string;
   files: string[];
   branch: string;
+  repairProvider: "codex" | "gemini";
   pullRequestUrl?: string;
 };
 
@@ -332,6 +339,169 @@ function mapCodexEvent(runId: string, event: ThreadEvent) {
   // Reasoning items and raw command output are never forwarded to the browser.
 }
 
+/**
+ * Authenticate to the installation and clone the target branch into an
+ * already-created sandbox. Shared by both proof flows so the credential
+ * handling (installation token, git askpass, hardened clone) lives in one
+ * place. The token is returned rather than revoked here — its lifetime is
+ * owned by the caller's finally block.
+ */
+async function authenticateAndClone(input: {
+  runId: string;
+  installationId: string;
+  fullName: string;
+  targetBranch: string;
+  sandbox: string;
+  codexHome: string;
+  askPassPath: string;
+}): Promise<{ token: string; gitEnv: NodeJS.ProcessEnv }> {
+  const { runId } = input;
+  emit(runId, "codex.progress", { text: `Cloning ${input.fullName}` });
+  const token = await createInstallationToken(input.installationId);
+  const repositoryUrl = githubRepositoryUrl(input.fullName);
+  await writeFile(input.askPassPath, GIT_ASKPASS_SCRIPT, { encoding: "utf8", mode: 0o700 });
+  await chmod(input.askPassPath, 0o700);
+  const gitEnv = gitCredentialEnvironment({
+    token,
+    askPassPath: input.askPassPath,
+    home: input.codexHome,
+    path: process.env.PATH,
+  });
+  emit(runId, "codex.progress", { text: `Checking out ${input.targetBranch}` });
+  await git(
+    tmpdir(),
+    ["clone", "--depth", "1", "--branch", input.targetBranch, repositoryUrl, input.sandbox],
+    CLONE_TIMEOUT_MS,
+    gitEnv,
+  );
+  await mkdir(path.join(input.codexHome, ".tmp"), { recursive: true });
+  await mkdir(path.join(input.codexHome, ".npm"), { recursive: true });
+  return { token, gitEnv };
+}
+
+// ─── Release Commander → proof-gated pull request ────────────────────────────
+
+/** The outcome of trying to prove and fix a single predicted finding. */
+export type ProveFindingResult = {
+  findingId: string;
+  repository: string;
+  /**
+   * draft-pr           proven red→green, reviewed, a draft PR is open
+   * unproven           the predicted risk could not be reproduced as a failing
+   *                    test — surfaced for a human, never turned into a PR
+   * rejected-by-reviewer  proven mechanically, but the reviewer judged the test
+   *                    mistargeted or the fix a hack — no PR
+   * error              the run failed
+   */
+  status: "draft-pr" | "unproven" | "rejected-by-reviewer" | "error";
+  reason?: string;
+  testCommand?: string;
+  files?: string[];
+  pullRequestUrl?: string;
+  prNumber?: number;
+  isDraft?: boolean;
+  review?: ProofReview;
+  error?: string;
+};
+
+const DerivedTest = z.object({
+  testCommand: z.string().min(2).max(200),
+  testFiles: z.array(z.string().min(1)).min(1).max(6),
+  reasoning: z.string().max(600),
+});
+
+// Hand-written JSON Schema for the Codex SDK (repo is on Zod v4, which the SDK's
+// converters do not match — see env-setup.ts for the same reason).
+const DERIVE_OUTPUT_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["testCommand", "testFiles", "reasoning"],
+  properties: {
+    testCommand: {
+      type: "string",
+      description: "A single command that runs ONLY the new test. No shell chaining.",
+    },
+    testFiles: {
+      type: "array",
+      items: { type: "string" },
+      description: "Repository-relative paths of the test file(s) you created or edited.",
+    },
+    reasoning: {
+      type: "string",
+      description: "How the test reproduces the predicted failure.",
+    },
+  },
+} as const;
+
+/** The pull-request body for a proven finding — evidence, proof, and review. */
+function proveFindingPrBody(input: {
+  finding: Finding;
+  derivedCommand: string;
+  testFiles: string[];
+  testContent: string;
+  beforeOutput: string;
+  afterOutput: string;
+  fixFiles: string[];
+  review: ProofReview;
+  isDraft: boolean;
+}): string {
+  const f = input.finding;
+  const checklist = [
+    ...input.review.humanShouldVerify,
+    "The derived test asserts the behavior described in the finding, not something unrelated.",
+    "The fix addresses the cause, not just the assertion.",
+    "No unintended behavior change beyond the finding.",
+  ]
+    .map((item) => `- [ ] ${item}`)
+    .join("\n");
+
+  return [
+    input.isDraft
+      ? "> ⚠️ **Proposed by Atlas.** Proven red → green in an isolated container. **Not** reviewed by a human, **not** auto-merged. This is a **draft** pending your review."
+      : "> ⚠️ **Proposed by Atlas.** Proven red → green in an isolated container. Draft PRs are unavailable on this repository, so this opened as a normal PR — **do not merge without review.**",
+    "",
+    `## Predicted risk — ${f.title}`,
+    `Severity **${f.severity}** · category \`${f.category}\` · blast radius **${f.blastRadius}**`,
+    "",
+    `**Where** — \`${f.file}${f.line ? `:${f.line}` : ""}\``,
+    "```",
+    f.evidence,
+    "```",
+    `**Failure mechanism** — ${f.failureMode}`,
+    "",
+    `**Production symptom** — ${f.productionSymptom}`,
+    "",
+    `## Derived regression test — \`${input.derivedCommand}\``,
+    `Files: ${input.testFiles.map((p) => `\`${p}\``).join(", ")}`,
+    "```",
+    tail(input.testContent, 60),
+    "```",
+    "",
+    "## Proof",
+    `**Before** — the test failed on the current code:`,
+    "```",
+    tail(input.beforeOutput, 15),
+    "```",
+    `**After** — the same command passes with the fix:`,
+    "```",
+    tail(input.afterOutput, 15),
+    "```",
+    "",
+    "## Changes",
+    `Fix touched: ${input.fixFiles.map((p) => `\`${p}\``).join(", ")}`,
+    "_The test is a separate commit; no existing test was modified — the patch was refused if it was._",
+    "",
+    `## Reviewer — ${input.review.verdict} (${input.review.confidence}% confidence)`,
+    input.review.summary,
+    ...(input.review.concerns.length
+      ? ["", "**Concerns:**", ...input.review.concerns.map((c) => `- ${c}`)]
+      : []),
+    "",
+    "## Before you mark this ready to merge",
+    checklist,
+  ].join("\n");
+}
+
 export async function proofPatchRepository(input: {
   runId: string;
   installationId: string;
@@ -365,27 +535,17 @@ export async function proofPatchRepository(input: {
 
   try {
     // ── 1. clone the real repository ────────────────────────────────────────
-    emit(runId, "codex.progress", { text: `Cloning ${input.fullName}` });
-    token = await createInstallationToken(input.installationId);
-    const repositoryUrl = githubRepositoryUrl(input.fullName);
-    await writeFile(askPassPath, GIT_ASKPASS_SCRIPT, { encoding: "utf8", mode: 0o700 });
-    await chmod(askPassPath, 0o700);
-    const gitEnv = gitCredentialEnvironment({
-      token,
+    const cloned = await authenticateAndClone({
+      runId,
+      installationId: input.installationId,
+      fullName: input.fullName,
+      targetBranch,
+      sandbox,
+      codexHome,
       askPassPath,
-      home: codexHome,
-      path: process.env.PATH,
     });
-    emit(runId, "codex.progress", { text: `Checking out ${targetBranch}` });
-    await git(
-      tmpdir(),
-      ["clone", "--depth", "1", "--branch", targetBranch, repositoryUrl, sandbox],
-      CLONE_TIMEOUT_MS,
-      gitEnv,
-    );
-
-    await mkdir(path.join(codexHome, ".tmp"), { recursive: true });
-    await mkdir(path.join(codexHome, ".npm"), { recursive: true });
+    token = cloned.token;
+    const gitEnv = cloned.gitEnv;
     emit(runId, "codex.progress", { text: "Installing dependencies in an isolated container" });
     let effectiveCommand = testCommand;
     let frozen: FrozenEnvironment;
@@ -475,15 +635,17 @@ export async function proofPatchRepository(input: {
     });
 
     let files: string[] = [];
-    for (let attempt = 1; attempt <= MAX_REPAIR_ATTEMPTS; attempt++) {
-      emit(runId, "codex.progress", {
-        text:
-          attempt === 1
-            ? "Codex is repairing the working tree"
-            : `Codex made no edit — retrying the repair (attempt ${attempt} of ${MAX_REPAIR_ATTEMPTS})`,
-      });
+    let repairProvider: "codex" | "gemini" = "codex";
+    try {
+      for (let attempt = 1; attempt <= MAX_REPAIR_ATTEMPTS; attempt++) {
+        emit(runId, "codex.progress", {
+          text:
+            attempt === 1
+              ? "Codex is repairing the working tree"
+              : `Codex made no edit — retrying the repair (attempt ${attempt} of ${MAX_REPAIR_ATTEMPTS})`,
+        });
 
-      const thread = codex.startThread({
+        const thread = codex.startThread({
         workingDirectory: sandbox,
         // Codex's workspace-write sandbox uses bubblewrap, which needs an
         // unprivileged user namespace to set up its network isolation. Many
@@ -502,7 +664,7 @@ export async function proofPatchRepository(input: {
         additionalDirectories: [codexHome],
       });
 
-      const { events } = await thread.runStreamed(
+        const { events } = await thread.runStreamed(
         `The command \`${testCommand}\` currently fails in this repository. Make it pass.
 
 Rules:
@@ -516,19 +678,42 @@ Failing output:
 ${tail(before.output, 40)}`,
         { signal: AbortSignal.timeout(CODEX_TIMEOUT_MS) },
       );
-      for await (const event of events) mapCodexEvent(runId, event);
+        for await (const event of events) mapCodexEvent(runId, event);
 
       // Compare against HEAD, not the index, so a staged deletion — a valid
       // repair for a bad import — is seen. `git diff` alone shows only unstaged
       // changes and would miss it.
+        await git(sandbox, ["add", "-N", "."], 60_000, gitEnv);
+        const { stdout: nameOutput } = await git(sandbox, ["diff", "HEAD", "--name-only"], 60_000, gitEnv);
+        files = [...new Set(nameOutput.split("\n").map((file) => file.trim()).filter(Boolean))];
+        if (files.length > 0) break;
+      }
+      if (files.length === 0) throw new Error("Codex produced no changes");
+    } catch (error) {
+      const noChange = error instanceof Error && error.message.includes("Codex produced no changes");
+      if (!hasGeminiKey() || (!noChange && !isProviderAvailabilityError(error))) throw error;
+
+      repairProvider = "gemini";
+      emit(runId, "codex.progress", {
+        text: "Codex is unavailable; Gemini 3.1 Pro Preview is repairing the disposable working tree",
+      });
+      // Remove any partial Codex edit before the fallback reasons over the
+      // original failing source. This clone is disposable and never contains
+      // user work that is not already in Git.
+      await git(sandbox, ["restore", "--source=HEAD", "--staged", "--worktree", "--", "."], 60_000, gitEnv);
+      await repairWithGemini({
+        runId,
+        sandbox,
+        testCommand,
+        failureOutput: tail(before.output, 80),
+      });
       await git(sandbox, ["add", "-N", "."], 60_000, gitEnv);
       const { stdout: nameOutput } = await git(sandbox, ["diff", "HEAD", "--name-only"], 60_000, gitEnv);
       files = [...new Set(nameOutput.split("\n").map((file) => file.trim()).filter(Boolean))];
-      if (files.length > 0) break;
     }
 
     // ── 4. guardrail: tests must not have been touched ──────────────────────
-    if (files.length === 0) throw new Error("Codex produced no changes");
+    if (files.length === 0) throw new Error(`${repairProvider === "codex" ? "Codex" : "Gemini"} produced no changes`);
     if (files.length > MAX_CHANGED_FILES) throw new Error(`Refusing an oversized patch touching ${files.length} files.`);
 
     // The repair may only touch source. If it changed how the project builds
@@ -581,6 +766,7 @@ ${tail(before.output, 40)}`,
       diff: diff.trim(),
       files,
       branch,
+      repairProvider,
     };
 
     // ── 6. only a proven patch may become a pull request ────────────────────
@@ -630,6 +816,324 @@ ${tail(before.output, 40)}`,
   } catch (error) {
     const message = error instanceof Error ? error.message : "ProofPatch failed";
     throw new Error(redact(message, token));
+  } finally {
+    await removeRunner(`${containerName}-install`);
+    await removeRunner(`${containerName}-before`);
+    await removeRunner(`${containerName}-after`);
+    await removeVolume(dependencyVolume);
+    if (token) await revokeInstallationToken(token).catch(() => undefined);
+    await rm(sandbox, { recursive: true, force: true });
+    await rm(codexHome, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Prove — and, if proven, propose a fix for — a single Release Commander
+ * finding.
+ *
+ * Release Commander only predicts; this turns a prediction into evidence. The
+ * red→green discipline of ProofPatch is preserved, but the failing test does
+ * not exist yet, so Atlas derives it — which is exactly the conflict of
+ * interest the freeze/test-immutability guards defend against:
+ *
+ *   clone → Codex derives a FAILING test (test files only)
+ *     → the test must genuinely fail on current code, or the risk is not
+ *       reproducible and we stop (no PR — surfaced for a human)
+ *     → commit the test, then repair the SOURCE only
+ *     → the same test must now pass
+ *     → an independent reviewer confirms the test targets the finding and the
+ *       fix is scoped, or we stop
+ *     → only then open a DRAFT pull request, never auto-merged
+ *
+ * Nothing is fabricated: the test, the failure, the fix, and the proof all run
+ * in the same isolated container as ProofPatch.
+ */
+export async function proveFinding(input: {
+  runId: string;
+  installationId: string;
+  fullName: string;
+  defaultBranch: string;
+  targetBranch?: string;
+  runnerImageId?: string;
+  findingId: string;
+  finding: Finding;
+  /** Optional operator override for the command that runs the derived test. */
+  testCommand?: string;
+}): Promise<ProveFindingResult> {
+  const { runId, findingId, finding } = input;
+  const targetBranch = input.targetBranch?.trim() || input.defaultBranch;
+  const sandbox = await mkdtemp(path.join(tmpdir(), "atlas-prove-"));
+  const codexHome = await mkdtemp(path.join(tmpdir(), "atlas-codex-"));
+  const containerName = runnerName(`${runId}-${findingId}`);
+  const dependencyVolume = `${containerName}-deps`;
+  const askPassPath = path.join(codexHome, "git-askpass.mjs");
+  let token = "";
+
+  emit(runId, "prove.finding.started", {
+    findingId,
+    title: finding.title,
+    file: finding.file,
+    line: finding.line,
+  });
+
+  const unproven = (reason: string): ProveFindingResult => {
+    emit(runId, "prove.finding.result", { findingId, status: "unproven", reason });
+    return { findingId, repository: input.fullName, status: "unproven", reason };
+  };
+
+  try {
+    const { token: cloneToken, gitEnv } = await authenticateAndClone({
+      runId,
+      installationId: input.installationId,
+      fullName: input.fullName,
+      targetBranch,
+      sandbox,
+      codexHome,
+      askPassPath,
+    });
+    token = cloneToken;
+
+    // ── A. Codex derives a failing test — test files only ───────────────────
+    emit(runId, "prove.stage", {
+      findingId,
+      stage: "deriving-test",
+      text: "Codex is writing a test that reproduces the predicted risk",
+    });
+    const codex = new Codex({
+      apiKey: process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY,
+      env: safeProcessEnv(codexHome),
+    });
+    const deriveThread = codex.startThread({
+      workingDirectory: sandbox,
+      sandboxMode: codexSandboxMode(),
+      approvalPolicy: "never",
+      networkAccessEnabled: false,
+      modelReasoningEffort: "medium",
+      additionalDirectories: [codexHome],
+    });
+    const derivePrompt = `Write a test that reproduces a predicted production risk in THIS repository, so it can be proven and fixed.
+
+The predicted risk:
+- Title: ${finding.title}
+- Location: ${finding.file}${finding.line ? `:${finding.line}` : ""}
+- Failure mode: ${finding.failureMode}
+- Production symptom: ${finding.productionSymptom}
+- Code evidence:
+${finding.evidence}
+
+Rules — these make the proof honest:
+- Add or edit ONLY test files. Do NOT modify any production/source file, and do NOT touch manifests, lockfiles, CI, or build config. If you cannot write a meaningful test without changing source, add no files.
+- The test MUST import and exercise the REAL code under ${finding.file} and FAIL on the current code by an ASSERTION (assert the correct behavior). It must not fail because of an import error, a syntax error, or a missing dependency.
+- Use the project's existing test framework and conventions.
+- Return the single command that runs ONLY this new test (no shell chaining), the test file path(s) you created, and how the test reproduces the finding.
+- Do not run tests or package scripts. Atlas runs the proof in an isolated container.`;
+
+    let derived: z.infer<typeof DerivedTest>;
+    try {
+      const deriveResult = await deriveThread.run(derivePrompt, {
+        outputSchema: DERIVE_OUTPUT_SCHEMA,
+        signal: AbortSignal.timeout(CODEX_TIMEOUT_MS),
+      });
+      const raw =
+        typeof deriveResult.finalResponse === "string"
+          ? JSON.parse(deriveResult.finalResponse)
+          : deriveResult.finalResponse;
+      derived = DerivedTest.parse(raw);
+    } catch {
+      return unproven("no-usable-test");
+    }
+
+    // Resolve the command (and its stack) — the injection guard is the same one
+    // ProofPatch uses. Prefer an operator override when supplied.
+    const { command: derivedCommand, stack } = resolveRun(
+      input.testCommand?.trim() || derived.testCommand,
+      input.runnerImageId,
+    );
+
+    // Guard: the derive stage may only have created test files. Anything else
+    // (a source edit, a manifest change) makes the "reproduce" dishonest.
+    await git(sandbox, ["add", "-N", "."], 60_000, gitEnv);
+    const { stdout: derivedNames } = await git(sandbox, ["diff", "HEAD", "--name-only"], 60_000, gitEnv);
+    const derivedFiles = [...new Set(derivedNames.split("\n").map((f) => f.trim()).filter(Boolean))];
+    if (derivedFiles.length === 0) return unproven("no-test-written");
+    const nonTest = derivedFiles.filter((f) => !isTestPath(f, stack));
+    if (nonTest.length > 0) {
+      await git(sandbox, ["restore", "--source=HEAD", "--staged", "--worktree", "--", "."], 60_000, gitEnv);
+      return unproven("derive-touched-source");
+    }
+
+    // Read the derived test back for the reviewer and the PR body.
+    const testContent = (
+      await Promise.all(
+        derivedFiles.map(async (f) => `// ${f}\n${await readFile(path.join(sandbox, f), "utf8").catch(() => "")}`),
+      )
+    ).join("\n\n");
+
+    // Commit the test as its own commit, so the repair diff below is source-only.
+    await git(sandbox, ["add", "-A"], 60_000, gitEnv);
+    await git(
+      sandbox,
+      ["-c", "user.name=Atlas", "-c", "user.email=atlas@users.noreply.github.com", "commit", "-m", `Atlas: failing test reproducing "${finding.title.slice(0, 60)}"`],
+      60_000,
+      gitEnv,
+    );
+
+    // ── install + freeze ────────────────────────────────────────────────────
+    emit(runId, "prove.stage", { findingId, stage: "reproducing", text: "Installing dependencies in an isolated container" });
+    const installed = await installDependencies(sandbox, `${containerName}-install`, dependencyVolume, stack);
+    if (!installed.ok) throw new Error(`Dependency install failed:\n${tail(redact(installed.output, token))}`);
+    const jsEnv = await jsRunEnvironment(sandbox);
+    const effectiveCommand = jsEnv ? `${jsEnv.prefix}${derivedCommand}` : derivedCommand;
+    const proofNetwork = jsEnv !== null && jsEnv.prefix !== "";
+    const frozen = await freezeEnvironment(sandbox, effectiveCommand);
+
+    // ── B. reproduce — the derived test must genuinely FAIL ─────────────────
+    const before = await runInContainer({ command: effectiveCommand, cwd: sandbox, name: `${containerName}-before`, dependencyVolume, network: proofNetwork, timeout: TEST_TIMEOUT_MS, stack });
+    if (before.ok) {
+      emit(runId, "prove.proof.line", { findingId, line: "The derived test passes on the current code — the risk could not be reproduced." });
+      return unproven("not-reproduced");
+    }
+    emit(runId, "prove.proof.line", { findingId, line: `× \`${derivedCommand}\` fails on the current code (risk reproduced)` });
+
+    // ── C. Codex repairs the SOURCE, offline ────────────────────────────────
+    emit(runId, "prove.stage", { findingId, stage: "repairing", text: "Codex is repairing the source" });
+    let fixFiles: string[] = [];
+    let repairProvider: "codex" | "gemini" = "codex";
+    try {
+      for (let attempt = 1; attempt <= MAX_REPAIR_ATTEMPTS; attempt++) {
+        const thread = codex.startThread({
+          workingDirectory: sandbox,
+          sandboxMode: codexSandboxMode(),
+          approvalPolicy: "never",
+          networkAccessEnabled: false,
+          modelReasoningEffort: "medium",
+          additionalDirectories: [codexHome],
+        });
+        const { events } = await thread.runStreamed(
+          `The command \`${derivedCommand}\` currently fails in this repository. Make it pass.
+
+Rules:
+- You MUST edit files in the working tree. Returning without changing anything is not acceptable.
+- Fix the source. Do NOT edit, delete, skip, weaken, or rewrite tests to make them pass.
+- Do not add or upgrade dependencies.
+- Keep the change as small as possible and scoped to the actual cause described here: ${finding.failureMode}
+- Do not run package scripts or tests. Atlas runs the proof independently in an isolated container.
+
+Failing output:
+${tail(before.output, 40)}`,
+          { signal: AbortSignal.timeout(CODEX_TIMEOUT_MS) },
+        );
+        for await (const event of events) mapCodexEvent(runId, event);
+        await git(sandbox, ["add", "-N", "."], 60_000, gitEnv);
+        const { stdout: nameOutput } = await git(sandbox, ["diff", "HEAD", "--name-only"], 60_000, gitEnv);
+        fixFiles = [...new Set(nameOutput.split("\n").map((f) => f.trim()).filter(Boolean))];
+        if (fixFiles.length > 0) break;
+      }
+      if (fixFiles.length === 0) throw new Error("Codex produced no changes");
+    } catch (error) {
+      const noChange = error instanceof Error && error.message.includes("Codex produced no changes");
+      if (!hasGeminiKey() || (!noChange && !isProviderAvailabilityError(error))) throw error;
+      repairProvider = "gemini";
+      emit(runId, "prove.stage", { findingId, stage: "repairing", text: "Codex is unavailable; Gemini 3.1 Pro Preview is repairing the source" });
+      await git(sandbox, ["restore", "--source=HEAD", "--staged", "--worktree", "--", "."], 60_000, gitEnv);
+      await repairWithGemini({ runId, sandbox, testCommand: derivedCommand, failureOutput: tail(before.output, 80) });
+      await git(sandbox, ["add", "-N", "."], 60_000, gitEnv);
+      const { stdout: nameOutput } = await git(sandbox, ["diff", "HEAD", "--name-only"], 60_000, gitEnv);
+      fixFiles = [...new Set(nameOutput.split("\n").map((f) => f.trim()).filter(Boolean))];
+    }
+
+    // Guards: the repair may only touch source, in a bounded patch, without
+    // changing how the project builds — and it may NOT weaken the committed test.
+    if (fixFiles.length === 0) throw new Error(`${repairProvider === "codex" ? "Codex" : "Gemini"} produced no changes`);
+    if (fixFiles.length > MAX_CHANGED_FILES) throw new Error(`Refusing an oversized patch touching ${fixFiles.length} files.`);
+    await assertEnvironmentUnchanged(sandbox, frozen);
+    const touchedTests = fixFiles.filter((f) => isTestPath(f, stack));
+    if (touchedTests.length) {
+      throw new Error(`Refusing the patch: it modifies tests (${touchedTests.join(", ")}). The proof would be meaningless.`);
+    }
+
+    // ── verify: the same command must now pass ──────────────────────────────
+    const after = await runInContainer({ command: effectiveCommand, cwd: sandbox, name: `${containerName}-after`, dependencyVolume, network: proofNetwork, timeout: TEST_TIMEOUT_MS, stack });
+    if (!after.ok) {
+      throw new Error(`Patch rejected because \`${derivedCommand}\` still fails:\n${tail(after.output)}`);
+    }
+    emit(runId, "prove.proof.line", { findingId, line: `✓ \`${derivedCommand}\` passes after the fix (proved on ${input.fullName})` });
+
+    const { stdout: fixDiff } = await git(sandbox, ["diff", "HEAD", "--", ...fixFiles], 60_000, gitEnv);
+    if (Buffer.byteLength(fixDiff, "utf8") > MAX_DIFF_BYTES) throw new Error("Refusing a patch larger than 256 KiB.");
+
+    // ── D. an independent reviewer must approve ─────────────────────────────
+    emit(runId, "prove.stage", { findingId, stage: "reviewing", text: "Reviewing the proposed fix" });
+    const review = await reviewProofPatch({
+      runId,
+      findingId,
+      finding,
+      derivedTest: { command: derivedCommand, files: derivedFiles, content: testContent },
+      fixDiff: fixDiff.trim(),
+      redOutput: tail(before.output, 40),
+      greenOutput: tail(after.output, 40),
+    });
+    // Strict gate: only a clear approval whose test actually targets the finding
+    // opens a PR. Everything else is surfaced for a human, not shipped.
+    if (review.verdict !== "approve" || !review.testTargetsFinding) {
+      emit(runId, "prove.finding.result", { findingId, status: "rejected-by-reviewer", review, pullRequestUrl: undefined });
+      return { findingId, repository: input.fullName, status: "rejected-by-reviewer", review, testCommand: derivedCommand, files: fixFiles };
+    }
+
+    // ── E. open a DRAFT pull request — never ready, never auto-merged ───────
+    emit(runId, "prove.stage", { findingId, stage: "opening-pr", text: "Opening a draft pull request" });
+    await git(sandbox, ["add", "-A"], 60_000, gitEnv);
+    await git(
+      sandbox,
+      ["-c", "user.name=Atlas", "-c", "user.email=atlas@users.noreply.github.com", "commit", "-m", `Atlas: fix "${finding.title.slice(0, 60)}"`],
+      60_000,
+      gitEnv,
+    );
+    const branch = `atlas/prove-${Date.now().toString(36)}-${findingId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8) || "fix"}`;
+    await git(sandbox, ["checkout", "-b", branch], 60_000, gitEnv);
+    await git(sandbox, ["push", "origin", branch], CLONE_TIMEOUT_MS, gitEnv);
+    const pr = await createPullRequest({
+      token,
+      fullName: input.fullName,
+      head: branch,
+      base: targetBranch,
+      title: `Atlas: fix ${finding.title.slice(0, 80)}`,
+      body: proveFindingPrBody({
+        finding,
+        derivedCommand,
+        testFiles: derivedFiles,
+        testContent,
+        beforeOutput: before.output,
+        afterOutput: after.output,
+        fixFiles,
+        review,
+        isDraft: true,
+      }),
+      draft: true,
+    });
+    emit(runId, "prove.finding.result", {
+      findingId,
+      status: "draft-pr",
+      pullRequestUrl: pr.htmlUrl,
+      prNumber: pr.number,
+      isDraft: pr.isDraft,
+      review,
+    });
+    return {
+      findingId,
+      repository: input.fullName,
+      status: "draft-pr",
+      pullRequestUrl: pr.htmlUrl,
+      prNumber: pr.number,
+      isDraft: pr.isDraft,
+      review,
+      testCommand: derivedCommand,
+      files: fixFiles,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? redact(error.message, token) : "Prove failed";
+    emit(runId, "prove.finding.result", { findingId, status: "error", error: message });
+    return { findingId, repository: input.fullName, status: "error", error: message };
   } finally {
     await removeRunner(`${containerName}-install`);
     await removeRunner(`${containerName}-before`);
