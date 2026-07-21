@@ -45,9 +45,19 @@ export function RepoProofPatch({
   enabled: boolean;
 }) {
   const usable = repositories.filter((r) => !r.archived);
+  // The demo repository has a verified, hermetic red→green target. Default the
+  // form to it so the primary action just works, instead of defaulting to
+  // production + npm test, which has no fixable failure and only ever produces
+  // "no changes". A different repository keeps the ordinary defaults.
+  const DEMO_REPO = "m-faizananwar/Flowra";
+  const DEMO_BRANCH = "atlas-demo/failing-engine";
+  const DEMO_COMMAND = "pnpm --filter @flowra/engine build";
+  const firstIsDemo = usable[0]?.fullName === DEMO_REPO;
   const [repo, setRepo] = useState(usable[0]?.fullName ?? "");
-  const [branch, setBranch] = useState(usable[0]?.defaultBranch ?? "");
-  const [testCommand, setTestCommand] = useState("npm test");
+  const [branch, setBranch] = useState(
+    firstIsDemo ? DEMO_BRANCH : (usable[0]?.defaultBranch ?? ""),
+  );
+  const [testCommand, setTestCommand] = useState(firstIsDemo ? DEMO_COMMAND : "npm test");
   const [openPr, setOpenPr] = useState(false);
   const [runId, setRunId] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
@@ -100,7 +110,12 @@ export function RepoProofPatch({
       .then((data) => {
         if (cancelled || !data?.inspection) return;
         setInspection(data.inspection);
-        if (data.inspection.suggestedCommand) setTestCommand(data.inspection.suggestedCommand);
+        // Do not overwrite the demo repository's verified target with the
+        // repo's own suggested command (turbo test), which is exactly the
+        // config that fails to produce a fixable change.
+        if (data.inspection.suggestedCommand && repo !== DEMO_REPO) {
+          setTestCommand(data.inspection.suggestedCommand);
+        }
       })
       .catch(() => undefined)
       .finally(() => !cancelled && setInspecting(false));
@@ -303,11 +318,18 @@ export function RepoProofPatch({
           <select
             value={repo}
             onChange={(e) => {
-              setRepo(e.target.value);
-              // Reset the branch to the newly-selected repo's default so it is
-              // never left pointing at a branch from a different repository.
-              const next = usable.find((r) => r.fullName === e.target.value);
-              if (next) setBranch(next.defaultBranch);
+              const value = e.target.value;
+              setRepo(value);
+              // Selecting the demo repo re-loads its verified target; any other
+              // repo resets to its own default branch.
+              if (value === DEMO_REPO) {
+                setBranch(DEMO_BRANCH);
+                setTestCommand(DEMO_COMMAND);
+                setAgenticSetup(false);
+              } else {
+                const next = usable.find((r) => r.fullName === value);
+                if (next) setBranch(next.defaultBranch);
+              }
             }}
             disabled={running}
             className="border-border bg-background h-9 w-full rounded-md border px-2 text-[13px]"
