@@ -25,7 +25,7 @@ type Result = {
     destructiveOperations: string[];
     assumptions: string[];
   };
-  validation: { ok: boolean; output: string };
+  validation: { status: "passed" | "failed" | "unavailable"; output: string };
   policy: {
     findings: { rule: string; severity: "blocking" | "warning" | "note"; detail: string; evidence: string }[];
     blocking: number;
@@ -177,19 +177,31 @@ export function RepoInfra({ repositories }: { repositories: { fullName: string; 
             </div>
           )}
 
-          <div className={cn(
-            "rounded-lg border p-4",
-            result.ready ? "border-ok/35 bg-ok/[0.05]" : "border-fail/35 bg-fail/[0.06]",
-          )}>
-            <p className={cn("font-mono text-[11px] font-semibold", result.ready ? "text-ok" : "text-fail")}>
-              {result.ready
-                ? "✓ validated · no blocking policy findings"
-                : `✗ not ready · ${result.policy.blocking} blocking finding(s)${result.validation.ok ? "" : " · terraform validate failed"}`}
-            </p>
-            <p className="text-muted-foreground mt-2 text-[13px] leading-relaxed">
-              {result.proposal.summary}
-            </p>
-          </div>
+          {(() => {
+            // Three distinct states, not two: passed+clean is ready; a real
+            // validate failure or a blocking policy finding is not-ready; and
+            // "unavailable" means the plan is generated but was not validated
+            // on this host — which is neither a pass nor a failure.
+            const unverified = result.validation.status === "unavailable";
+            const tone = result.ready
+              ? "border-ok/35 bg-ok/[0.05] text-ok"
+              : unverified
+                ? "border-warn/35 bg-warn/[0.06] text-warn"
+                : "border-fail/35 bg-fail/[0.06] text-fail";
+            const line = result.ready
+              ? "✓ validated · no blocking policy findings"
+              : unverified
+                ? `⚠ generated · not validated on this host${result.policy.blocking ? ` · ${result.policy.blocking} blocking finding(s)` : " · no blocking policy findings"}`
+                : `✗ not ready · ${result.policy.blocking} blocking finding(s)${result.validation.status === "failed" ? " · terraform validate failed" : ""}`;
+            return (
+              <div className={cn("rounded-lg border p-4", tone.replace(/text-\S+/, ""))}>
+                <p className={cn("font-mono text-[11px] font-semibold", tone.match(/text-\S+/)?.[0])}>{line}</p>
+                <p className="text-muted-foreground mt-2 text-[13px] leading-relaxed">
+                  {result.proposal.summary}
+                </p>
+              </div>
+            );
+          })()}
 
           {result.policy.findings.length > 0 && (
             <div>
