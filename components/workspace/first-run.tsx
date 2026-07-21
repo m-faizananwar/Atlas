@@ -82,8 +82,8 @@ export function FirstRun({ hasRepositories }: { hasRepositories: boolean }) {
         <FlaskConical className="size-4 shrink-0 text-primary" />
         <p className="min-w-56 flex-1 text-xs leading-relaxed text-white/45">
           Want to see the whole workflow first? The sandbox runs a complete
-          incident — deploy, investigation, <Term name="TimeShift" />,{" "}
-          <Term name="ProofPatch" />, recovery — on synthetic telemetry that is
+          incident - deploy, investigation, <Term name="TimeShift" />,{" "}
+          <Term name="ProofPatch" />, recovery - on synthetic telemetry that is
           labelled as such.
         </p>
         <Link

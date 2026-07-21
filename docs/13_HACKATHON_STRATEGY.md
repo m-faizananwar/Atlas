@@ -1,6 +1,6 @@
-# Atlas — Hackathon Strategy (internal focus guide)
+# Atlas - Hackathon Strategy (internal focus guide)
 
-Last reviewed: 2026-07-18. Deadline: **Jul 21, 5:00 PM PT** (Jul 22, 5:00 AM GMT+5) — ~3.5 build days.
+Last reviewed: 2026-07-18. Deadline: **Jul 21, 5:00 PM PT** (Jul 22, 5:00 AM GMT+5) - ~3.5 build days.
 
 ## North star
 

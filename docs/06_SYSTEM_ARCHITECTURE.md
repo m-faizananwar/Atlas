@@ -1,4 +1,4 @@
-# Atlas — System Architecture
+# Atlas - System Architecture
 
 > **Implementation note (2026-07-19):** the single-process Next.js application, run-scoped bounded registry, SSE, timed replay artifacts, controlled fixture, and verifier are operational. Optional identity/GitHub code is outside the judge-critical event path. A separate hosted checkout target remains optional and unimplemented.
 
@@ -32,8 +32,8 @@ atlas/
 │   │   ├── incident/[id]/page.tsx
 │   │   └── postmortem/[id]/page.tsx
 │   └── api/
-│       ├── deploy/route.ts       # POST — trigger scenario
-│       ├── stream/route.ts       # GET  — SSE firehose
+│       ├── deploy/route.ts       # POST - trigger scenario
+│       ├── stream/route.ts       # GET  - SSE firehose
 │       ├── investigate/route.ts
 │       ├── counterfactual/route.ts
 │       ├── patch/route.ts        # Codex patch+verify pipeline
@@ -73,5 +73,5 @@ atlas/
 
 - **Single source of truth per run:** the `AtlasEvent` log. Every browser receives an opaque run ID and can only subscribe to or mutate that run. Replay = re-emitting the log. Recording = persisting it. UI = reducing it.
 - **The AI observes only fixture data;** the world is deterministic. GPT/Codex are live only in live/hybrid mode; replay is explicitly recorded/seeded.
-- **One process.** No separate backend, no Python, no serverless — every extra process is a demo-day failure mode.
+- **One process.** No separate backend, no Python, no serverless - every extra process is a demo-day failure mode.
 - **Every consequential action passes through a human click** (deploy, approve patch, approve recovery).

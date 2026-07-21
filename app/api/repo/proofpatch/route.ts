@@ -129,7 +129,7 @@ export async function POST(request: Request) {
             rootCause: `\`${result.testCommand}\` failed on ${result.repository}. Codex repaired ${result.files.length} file${result.files.length === 1 ? "" : "s"} and the identical command passed on re-run.`,
             memory: {
               title: `Verified repair · ${result.repository}`,
-              summary: `${result.files.join(", ")} — red-to-green proof on \`${result.testCommand}\`.${result.pullRequestUrl ? ` Pull request: ${result.pullRequestUrl}` : ""}`,
+              summary: `${result.files.join(", ")} - red-to-green proof on \`${result.testCommand}\`.${result.pullRequestUrl ? ` Pull request: ${result.pullRequestUrl}` : ""}`,
               // Evidence here is the files the patch actually touched, not an
               // invented score.
               evidenceCount: result.files.length,

@@ -261,7 +261,7 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
       }
     } catch {
       setBusy(null);
-      setActionError("Could not reach Atlas. The run is still intact — retry when you are ready.");
+      setActionError("Could not reach Atlas. The run is still intact - retry when you are ready.");
     }
   }
 
@@ -513,7 +513,7 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
           ))}
           <Signal
             label="Atlas confidence"
-            value={rootCause?.confidence ? String(rootCause.confidence) : "—"}
+            value={rootCause?.confidence ? String(rootCause.confidence) : "-"}
             unit={rootCause?.confidence ? "%" : ""}
             note={rootCause ? "evidence linked" : "awaiting investigation"}
             tone="signal"
@@ -690,7 +690,7 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
               </div>
             </div>
             <p className="text-muted-foreground mt-4 font-mono text-[10px] leading-relaxed">
-              Modelled counterfactual from observed events — not a claim about unobserved
+              Modelled counterfactual from observed events - not a claim about unobserved
               production data. Incident prevented: 87% confidence.
             </p>
           </Panel>
@@ -774,7 +774,7 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
             <p className="text-[13px] font-medium">
               Postmortem drafted: cache namespace rollout caused a cold-cache stampede.
             </p>
-            <Button variant="outline" size="sm" className="ml-auto" onClick={() => void navigator.clipboard.writeText(`# INC-2026-0719 — Cache namespace rollout caused a cold-cache stampede\n\nSynthetic demo incident. cache_v2 enabled a cold namespace, synchronous database reads raised p95 latency to 842 ms and checkout errors to 7.8%. The incident-derived regression test failed before the scoped fallback and passed afterward. A human approved the patched redeploy; health recovered to 198 ms p95 and 0.4% errors.`)}>
+            <Button variant="outline" size="sm" className="ml-auto" onClick={() => void navigator.clipboard.writeText(`# INC-2026-0719 - Cache namespace rollout caused a cold-cache stampede\n\nSynthetic demo incident. cache_v2 enabled a cold namespace, synchronous database reads raised p95 latency to 842 ms and checkout errors to 7.8%. The incident-derived regression test failed before the scoped fallback and passed afterward. A human approved the patched redeploy; health recovered to 198 ms p95 and 0.4% errors.`)}>
               Copy as markdown
             </Button>
           </Card>

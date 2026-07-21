@@ -1,4 +1,4 @@
-# Atlas — Professional MVP, Authentication, and Workspaces
+# Atlas - Professional MVP, Authentication, and Workspaces
 
 **Status:** private workspace access is enforced in middleware and protected server pages. Persistent SQLite signup/sign-in works locally without external credentials. Hosted Supabase accounts and repository-first workspace isolation are implemented; the remote project must have every migration applied before acceptance testing.
 

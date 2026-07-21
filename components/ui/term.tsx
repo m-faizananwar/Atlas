@@ -20,7 +20,7 @@ const GLOSSARY: Record<string, string> = {
   TimeShift:
     "A counterfactual replay: the same incident evidence re-reasoned with one intervention removed, to show which change would have prevented it.",
   "Flight Recorder":
-    "The ordered log of everything that happened during a release — deploys, migrations, flag changes, metric snapshots — with each entry linked to its source.",
+    "The ordered log of everything that happened during a release - deploys, migrations, flag changes, metric snapshots - with each entry linked to its source.",
   "Release Commander":
     "Reads a repository before anything breaks and reports where it is most likely to fail in production, with the code quoted and the symptom you would see.",
   "Engineering Memory":
@@ -28,7 +28,7 @@ const GLOSSARY: Record<string, string> = {
   "Infrastructure Architect":
     "Generates Terraform for a repository, validates it, and checks it for data loss, exposure, spend, and privilege. Atlas never applies it.",
   "red → green":
-    "The proof. The test fails before the patch and passes after it — run twice, against the same frozen environment.",
+    "The proof. The test fails before the patch and passes after it - run twice, against the same frozen environment.",
   "proof gate":
     "Atlas will not mark a patch ready unless the test failed first and then passed. It is enforced in code, not by the interface hiding a button.",
 };

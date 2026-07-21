@@ -1,10 +1,10 @@
-# Atlas — Build Log
+# Atlas - Build Log
 
-*Updated daily. This document is submission-critical: it becomes the README's "How Codex was used / How GPT-5.6 was used" sections and the Devpost description. Log honestly — judges review the `/feedback` Codex session against claims.*
+*Updated daily. This document is submission-critical: it becomes the README's "How Codex was used / How GPT-5.6 was used" sections and the Devpost description. Log honestly - judges review the `/feedback` Codex session against claims.*
 
 Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refactored/tested) · **GPT-5.6** (what the model designed/reasoned in-product) · **Human decisions** (architecture, prompts, product calls).
 
-## Submission-readiness hardening — Jul 19
+## Submission-readiness hardening - Jul 19
 
 **Built**
 - Added committed timed JSONL replay artifacts, clickable causal evidence inspection, a working Markdown postmortem copy action, route-level phase guards, duplicate-recovery rejection, and SSE heartbeats.
@@ -19,7 +19,7 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 
 ---
 
-## Day 0 — Sat Jul 18 (setup & strategy)
+## Day 0 - Sat Jul 18 (setup & strategy)
 
 **Built**
 - Repository structure, full documentation suite (`docs/00–14`), static UI prototype (`/prototype`).
@@ -27,10 +27,10 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 - Architecture research: OpenAI Agents SDK (TS) + `@openai/codex-sdk` + Next.js SSE design → [04_TECHNICAL_DESIGN.md](04_TECHNICAL_DESIGN.md).
 
 **Codex**
-- _(pending — primary Codex session starts Day 1; record session start time here)_
+- _(pending - primary Codex session starts Day 1; record session start time here)_
 
 **GPT-5.6**
-- _(pending — first in-product calls Day 2)_
+- _(pending - first in-product calls Day 2)_
 
 **Human decisions**
 - Track: Developer Tools. Product: the closed loop (deploy → risk → investigate → verified fix → recover → postmortem) with TimeShift counterfactual as signature feature.
@@ -40,7 +40,7 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 
 ---
 
-## Day 1 — Sun Jul 19 (foundation)
+## Day 1 - Sun Jul 19 (foundation)
 
 **Built**
 - Replaced the static prototype-only repository with a runnable Next.js 15 App Router control room.
@@ -132,7 +132,7 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 - GitHub's published webhook signature test vector passes; a tampered payload is rejected.
 - Remote installation remains pending the manual GitHub App registration and credential configuration in `docs/21_GITHUB_APP_SETUP.md`.
 
-## Day 2 — Mon Jul 20 (investigation core)
+## Day 2 - Mon Jul 20 (investigation core)
 
 **Built**
 - Added real-repository ProofPatch behind authenticated GitHub App ownership: clone an authorized repository, reproduce its actual failing test, let Codex repair source, independently rerun the identical command, and optionally open a branch and pull request.
@@ -192,7 +192,7 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 - Release completed persistence queues, errors, and per-run projection contexts after the postmortem flush so the long-running process remains bounded.
 - Re-ran fourteen tests, lint, production build, and TypeScript validation successfully after the hardening changes.
 
-## Day 3 — Tue Jul 21 AM (patch loop + polish)
+## Day 3 - Tue Jul 21 AM (patch loop + polish)
 
 ### Repository-first workspace lifecycle
 
@@ -209,7 +209,7 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 - ESLint and source-only TypeScript validation pass after the concurrent UI reconciliation.
 - Remote acceptance remains pending application of migration `202607200006_repository_first_workspaces.sql` and the updated Supabase schema/auth verifiers.
 
-## Submission day — Tue Jul 21 PT
+## Submission day - Tue Jul 21 PT
 
 ### Provider-resilient reasoning and ProofPatch
 

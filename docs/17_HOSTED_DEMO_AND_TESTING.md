@@ -1,4 +1,4 @@
-# Atlas — Hosted Demo and Final Testing Plan
+# Atlas - Hosted Demo and Final Testing Plan
 
 ## Purpose
 
@@ -136,7 +136,7 @@ Persistence is asynchronous, ordered per run, idempotent on event sequence, and 
 - [ ] SSE reconnect restores only the current run's history.
 - [ ] Complete replay succeeds 10/10 times inside the video timing budget.
 
-## Verified local acceptance — 2026-07-19
+## Verified local acceptance - 2026-07-19
 
 - Production build, lint, TypeScript, evidence-contract tests, proof-gate tests, and dependency audit pass.
 - Ten consecutive no-key HTTP/SSE replay runs completed successfully.
@@ -147,7 +147,7 @@ Persistence is asynchronous, ordered per run, idempotent on event sequence, and 
 
 Hosted-target, Supabase, live-model, and media checks remain unverified because their external credentials or infrastructure are not available in this workspace.
 
-## Verified production-server acceptance — 2026-07-20
+## Verified production-server acceptance - 2026-07-20
 
 - `npm run check` passes: lint, unit tests, production build, and TypeScript validation.
 - The production HTTP/SSE smoke completed the full loop with 40 run-scoped events in 70.2 seconds.

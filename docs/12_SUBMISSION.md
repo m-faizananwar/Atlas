@@ -1,20 +1,20 @@
-# Atlas — Submission Checklist (Devpost, OpenAI Build Week)
+# Atlas - Submission Checklist (Devpost, OpenAI Build Week)
 
-**Deadline: Tuesday, July 21 2026, 5:00 PM PT (Jul 22, 5:00 AM GMT+5).** Submit hours early — Devpost slows near deadlines.
+**Deadline: Tuesday, July 21 2026, 5:00 PM PT (Jul 22, 5:00 AM GMT+5).** Submit hours early - Devpost slows near deadlines.
 
 **Track: Developer Tools.**
 
-## Hard requirements (from Devpost — each can disqualify)
+## Hard requirements (from Devpost - each can disqualify)
 
 - [ ] **Working project** built with Codex using GPT-5.6.
 - [ ] **Category selected:** Developer Tools.
-- [ ] **Project description** (English): what we created and how it works — problem, solution, architecture, impact.
+- [ ] **Project description** (English): what we created and how it works - problem, solution, architecture, impact.
 - [ ] **Demo video:** public YouTube, **under 3 minutes**, shows the project working, **audio explicitly covers how we used Codex AND GPT-5.6**.
 - [ ] **Repository URL** for judging and testing: public with license, OR private shared with `testing@devpost.com` and `build-week-event@openai.com`.
 - [ ] **README** with setup instructions, sample data, and clear guidance for running the project.
 - [ ] README highlights **where Codex accelerated the workflow, where key decisions were made, and how GPT-5.6 and Codex were used**.
-- [ ] **`/feedback` Codex Session ID** from the session where the majority of core functionality was built — entered in the submission form. ⚠️ Do most of the build in ONE long-running Codex session so this ID is representative.
-- [ ] Developer-tool extras: installation instructions, supported platforms, and a way for judges to test **without rebuilding** — our answer: `ATLAS_MODE=replay` needs no API key; document it prominently.
+- [ ] **`/feedback` Codex Session ID** from the session where the majority of core functionality was built - entered in the submission form. ⚠️ Do most of the build in ONE long-running Codex session so this ID is representative.
+- [ ] Developer-tool extras: installation instructions, supported platforms, and a way for judges to test **without rebuilding** - our answer: `ATLAS_MODE=replay` needs no API key; document it prominently.
 - [ ] Hosted demo URL tested from a clean browser; each new tab/session receives an isolated run.
 
 ## Quality items

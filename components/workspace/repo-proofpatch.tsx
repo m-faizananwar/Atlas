@@ -233,7 +233,7 @@ export function RepoProofPatch({
       <p className="text-muted-foreground mt-3 text-[13px] leading-relaxed">
         Atlas clones the repository into a disposable container for its language, runs your test
         command, and requires it to <span className="text-fail">fail</span> first.
-        Codex then repairs the source — never the tests — and the same command must{" "}
+        Codex then repairs the source - never the tests - and the same command must{" "}
         <span className="text-ok">pass</span> before anything is offered to you.
       </p>
 
@@ -249,7 +249,7 @@ export function RepoProofPatch({
               inspection?.stackLabel
                 ? `Detected ${inspection.stackLabel}.`
                 : inspection
-                  ? "No known project file — supply the test command below and Atlas will still run it."
+                  ? "No known project file - supply the test command below and Atlas will still run it."
                   : "17 stacks detected automatically; anything else runs with your own command."
             }
           />
@@ -382,7 +382,7 @@ export function RepoProofPatch({
           >
             {(inspection?.customImages ?? []).map((img) => (
               <option key={img.id} value={img.id}>
-                {img.label} — {img.image}
+                {img.label} - {img.image}
               </option>
             ))}
           </select>
@@ -406,7 +406,7 @@ export function RepoProofPatch({
           <span className="font-medium">Let Codex configure the environment</span>
           <span className="text-muted-foreground block text-xs leading-relaxed">
             Codex inspects the repository, installs what it needs, and decides the
-            test command itself — useful when the project has an unusual setup.
+            test command itself - useful when the project has an unusual setup.
             The environment is then frozen: every manifest, lockfile, and build
             config is hashed, and the patch is refused if the repair changes any
             of them. Otherwise the proof would not be comparing like with like.
@@ -423,7 +423,7 @@ export function RepoProofPatch({
           className="size-4"
         />
         <GitPullRequest className="size-4 shrink-0" />
-        Open a pull request if — and only if — the proof passes
+        Open a pull request if - and only if - the proof passes
       </label>
 
       <Button

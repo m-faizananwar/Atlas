@@ -1,4 +1,4 @@
-# Atlas — Final Setup, Deployment, Testing, and Submission Plan
+# Atlas - Final Setup, Deployment, Testing, and Submission Plan
 
 This is the operational checklist from the current repository to the final judge experience. It distinguishes mandatory work from optional work and defines the exact acceptance gate for every phase.
 
@@ -6,7 +6,7 @@ This is the operational checklist from the current repository to the final judge
 
 - [ ] Rotate the Supabase database password shared outside a secret manager.
 - [ ] Rotate the exposed service-role/server key; rotate dependent public keys if the Supabase project requires it.
-- [ ] Store replacements directly in local/hosting environment variables—never chat, Git, screenshots, or logs.
+- [ ] Store replacements directly in local/hosting environment variables-never chat, Git, screenshots, or logs.
 - [ ] Keep `.env.local` untracked.
 - [ ] Run a repository and Git-history secret scan before making the repository public.
 
@@ -283,7 +283,7 @@ Use [09_DEMO_SCRIPT.md](09_DEMO_SCRIPT.md) as the timing authority.
 - Submit by the internal 3:00 PM PT target, leaving two hours of buffer.
 - Reopen the submitted entry and verify every URL from a signed-out browser.
 
-## Current automated gate — 2026-07-19
+## Current automated gate - 2026-07-19
 
 The local replay gate passes: lint, contracts, TypeScript, production build, zero-vulnerability dependency audit, real fixture red-to-green proof, and 10/10 HTTP/SSE journeys. The live GPT/Codex insurance run, hosted URL, screenshots/video, `/feedback` ID, and Devpost confirmation remain operator-owned blockers. Optional Supabase, GitHub App registration, and separate hosted-target work must not delay those blockers.
 

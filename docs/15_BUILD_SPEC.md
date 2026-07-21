@@ -1,8 +1,8 @@
-# Atlas — Build Spec (executable reference)
+# Atlas - Build Spec (executable reference)
 
 Concrete, decided, buildable. Hand this to Codex. Narrative rationale lives in [PROJECT_IDEA.md](../PROJECT_IDEA.md); this file is the contract.
 
-## Decisions (locked — do not relitigate)
+## Decisions (locked - do not relitigate)
 
 | Question | Decision |
 |---|---|
@@ -14,7 +14,7 @@ Concrete, decided, buildable. Hand this to Codex. Narrative rationale lives in [
 | Patch engine | `@openai/codex-sdk`, `sandboxMode: "workspace-write"`, scoped to the fixture repo. |
 | UI | Custom React components + Tailwind, dark. Reuse `prototype/styles.css` visual language; discard `prototype/app.js`. |
 | Charts | Custom React/CSS/SVG visualizations. |
-| Tests (fixture repo) | Native Node test runner — dependency-free, real red-to-green runs. |
+| Tests (fixture repo) | Native Node test runner - dependency-free, real red-to-green runs. |
 | GitHub | GitHub App installation with short-lived installation tokens, signed webhooks, workspace-scoped repository metadata, and optional post-proof PR creation. |
 | Access | `/demo` is public and run-isolated. `/app/*` requires a database-validated local or server-validated Supabase user; no preview bypasses. |
 
@@ -96,7 +96,7 @@ agent / target / scenario → run-scoped event bus → SSE → browser
 **Shape:**
 
 ```ts
-// lib/store.ts — all of it
+// lib/store.ts - all of it
 const state = {
   events: [] as AtlasEvent[],        // the log
   incident: null as Incident | null,
@@ -138,8 +138,8 @@ VerifyResult { failedBefore: boolean, passedAfter: boolean, tests: [{name,status
 | Release Commander | GPT-5.6 structured output, no tools | `OPENAI_MODEL_FAST` |
 | Investigator | GPT-5.6 + read-only tools, streamed, `maxTurns` capped | `OPENAI_MODEL_REASONING` |
 | TimeShift | GPT-5.6, high effort, paired deterministic series | `OPENAI_MODEL_REASONING` |
-| ProofPatch | **Codex SDK** (not an LLM handoff — an orchestrated pipeline step) | Codex local auth |
-| Verifier | Codex thread resume + real `vitest` via `child_process` | — |
+| ProofPatch | **Codex SDK** (not an LLM handoff - an orchestrated pipeline step) | Codex local auth |
+| Verifier | Codex thread resume + real `vitest` via `child_process` | - |
 | Postmortem | GPT-5.6 streamed markdown | `OPENAI_MODEL_FAST` |
 
 Reference model IDs through env vars only. Never hardcode `gpt-5.6-*` in source.
@@ -154,11 +154,11 @@ Reference model IDs through env vars only. Never hardcode `gpt-5.6-*` in source.
 // createBranch → commitPatch → openPR(title, body) → return html_url
 ```
 
-**Do NOT build:** a GitHub App (registration, OAuth, installation flow, webhook receiver, public callback URL, token refresh). It is on the project's own never-build list and it *hurts* the submission — judges would have to install an app on their own repo to test, which breaks the "testable without rebuilding" requirement.
+**Do NOT build:** a GitHub App (registration, OAuth, installation flow, webhook receiver, public callback URL, token refresh). It is on the project's own never-build list and it *hurts* the submission - judges would have to install an app on their own repo to test, which breaks the "testable without rebuilding" requirement.
 
-**Degradation is mandatory:** with no `GITHUB_TOKEN`, render the PR body locally as a copyable draft. The PR step is never on the demo critical path — it's the last 10 seconds, and the demo must survive GitHub being slow or rate-limited.
+**Degradation is mandatory:** with no `GITHUB_TOKEN`, render the PR body locally as a copyable draft. The PR step is never on the demo critical path - it's the last 10 seconds, and the demo must survive GitHub being slow or rate-limited.
 
-**Value:** the demo ends on a clickable, real, public PR URL. That converts "the AI wrote a patch" into an artifact a judge can independently verify — for roughly an hour of work.
+**Value:** the demo ends on a clickable, real, public PR URL. That converts "the AI wrote a patch" into an artifact a judge can independently verify - for roughly an hour of work.
 
 ## Modes
 

@@ -139,7 +139,7 @@ export async function POST(request: Request) {
                 rootCause: `Predicted risk "${entry.finding.title}" was reproduced as a failing test on ${result.repository}, fixed in ${result.files?.length ?? 0} file(s), and the test passed on re-run.`,
                 memory: {
                   title: `Proven fix · ${result.repository}`,
-                  summary: `${entry.finding.title} — red→green proof via \`${result.testCommand ?? "derived test"}\`.${result.pullRequestUrl ? ` Draft PR: ${result.pullRequestUrl}` : ""}`,
+                  summary: `${entry.finding.title} - red→green proof via \`${result.testCommand ?? "derived test"}\`.${result.pullRequestUrl ? ` Draft PR: ${result.pullRequestUrl}` : ""}`,
                   evidenceCount: result.files?.length ?? 0,
                   confidence: result.review?.confidence ?? 85,
                 },

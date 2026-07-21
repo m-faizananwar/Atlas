@@ -108,7 +108,7 @@ export function RepoInfra({ repositories }: { repositories: { fullName: string; 
         validates it in a container with no credentials, and checks it for data loss,
         exposure, spend, and privilege. It stops there. You cannot tell from HCL
         whether an apply will update or <span className="text-fail">replace</span> a
-        database — that depends on state — so applying stays in your account.
+        database - that depends on state - so applying stays in your account.
       </p>
 
       <div className="mt-5 flex flex-wrap items-end gap-3">
@@ -155,7 +155,7 @@ export function RepoInfra({ repositories }: { repositories: { fullName: string; 
 
       {result && (
         <div className="mt-6 space-y-4">
-          {/* Destructive operations first — it is what the operator must read. */}
+          {/* Destructive operations first - it is what the operator must read. */}
           {result.proposal.destructiveOperations.length > 0 && (
             <div className="border-fail/35 bg-fail/[0.06] rounded-lg border p-4">
               <div className="flex items-center gap-2">
@@ -164,7 +164,7 @@ export function RepoInfra({ repositories }: { repositories: { fullName: string; 
               </div>
               <ul className="mt-2.5 space-y-1.5">
                 {result.proposal.destructiveOperations.map((op, i) => (
-                  <li key={i} className="text-[13px] leading-relaxed">— {op}</li>
+                  <li key={i} className="text-[13px] leading-relaxed">- {op}</li>
                 ))}
               </ul>
               <p className="text-muted-foreground mt-3 text-xs leading-relaxed">
@@ -260,7 +260,7 @@ export function RepoInfra({ repositories }: { repositories: { fullName: string; 
               <Eyebrow>Assumptions</Eyebrow>
               <ul className="mt-2 space-y-1">
                 {result.proposal.assumptions.map((a, i) => (
-                  <li key={i} className="text-muted-foreground text-xs leading-relaxed">— {a}</li>
+                  <li key={i} className="text-muted-foreground text-xs leading-relaxed">- {a}</li>
                 ))}
               </ul>
             </div>

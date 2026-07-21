@@ -86,7 +86,7 @@ export async function POST(request: Request) {
             title,
             summary:
               String(postmortem.summary || "") ||
-              `${title} — verified red-to-green and recovered under operator approval.`,
+              `${title} - verified red-to-green and recovered under operator approval.`,
             evidenceCount,
             confidence: 80,
           }

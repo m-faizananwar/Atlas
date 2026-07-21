@@ -33,7 +33,7 @@ export default function Error({
           That didn&apos;t load cleanly.
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-white/45">
-          A step hit an error — often a transient GitHub or network blip. Try
+          A step hit an error - often a transient GitHub or network blip. Try
           again; it usually clears on the next attempt.
         </p>
         <div className="mt-7 flex items-center justify-center gap-3">

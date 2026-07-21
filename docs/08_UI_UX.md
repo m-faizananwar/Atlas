@@ -1,50 +1,50 @@
-# Atlas — UI/UX Specification
+# Atlas - UI/UX Specification
 
-Design language already prototyped in [`/prototype`](../prototype/index.html): dark "control room" aesthetic, Manrope + DM Mono, cyan/amber/red status system, sidebar + hero strip + signal grid + work panels. Keep it — it demos beautifully. Rebuild in the app framework with the same visual system.
+Design language already prototyped in [`/prototype`](../prototype/index.html): dark "control room" aesthetic, Manrope + DM Mono, cyan/amber/red status system, sidebar + hero strip + signal grid + work panels. Keep it - it demos beautifully. Rebuild in the app framework with the same visual system.
 
 ## Global rules
 
-- **Never show "Loading..."** Every wait is a streaming checklist of named steps with live results (judges' favorite pattern — makes the AI feel alive).
+- **Never show "Loading..."** Every wait is a streaming checklist of named steps with live results (judges' favorite pattern - makes the AI feel alive).
 - **Every state change animates** (150–250ms). Health banner transitions, timeline nodes materializing one-by-one, metric tiles counting to new values.
 - **Every AI claim is a link.** Clicking a causal edge or risk factor opens its evidence drawer (commit, log excerpt, metric window, flag event).
-- **Persistent "Demo mode — simulated telemetry" chip** (honesty + judges see we're not faking reality).
+- **Persistent "Demo mode - simulated telemetry" chip** (honesty + judges see we're not faking reality).
 - **Status color system:** cyan = Atlas/AI, green = healthy/verified, amber = warning/pending approval, red = incident. Confidence labels: `observed` (solid), `inferred` (dashed), `uncertain` (dotted + explicit % badge).
 
 ## Screens
 
-### S1 — Deployment Control Room (home)
+### S1 - Deployment Control Room (home)
 - Sidebar: Deployments, Incidents, Repositories, Engineering Memory; "Demo mode / SAFE" system-state; operator card.
-- Hero strip: active release (v2.8.0 — checkout cache migration), release health (HEALTHY/DEGRADED/RECOVERED), **Deploy release** button.
-- Signal grid: 4 tiles — deployment time, request latency, checkout errors, Atlas confidence. Tiles pulse + recolor on threshold breach.
+- Hero strip: active release (v2.8.0 - checkout cache migration), release health (HEALTHY/DEGRADED/RECOVERED), **Deploy release** button.
+- Signal grid: 4 tiles - deployment time, request latency, checkout errors, Atlas confidence. Tiles pulse + recolor on threshold breach.
 - Panels: Flight Recorder feed (live-scrolling events) · Agent activity (which agent is doing what right now).
-- Empty state: "No active release — deploy to begin." Error state: stream-lost banner + poll fallback.
+- Empty state: "No active release - deploy to begin." Error state: stream-lost banner + poll fallback.
 
-### S2 — Pre-deploy / Risk (modal or pane over S1)
+### S2 - Pre-deploy / Risk (modal or pane over S1)
 - Release contents: commit list, migration badge, flag-change badge.
 - Release Commander risk card: score dial, level chip, top-3 factors each citing evidence, recommended safeguards.
-- HIGH risk → amber "Deploy anyway" confirm (the demo clicks it — foreshadowing).
+- HIGH risk → amber "Deploy anyway" confirm (the demo clicks it - foreshadowing).
 
-### S3 — Incident / Investigation
+### S3 - Incident / Investigation
 - Auto-entered when thresholds breach. Header flips red; incident banner with breached metrics.
-- Left: streaming investigation checklist — steps appear, run, tick: `✓ Reading 14 commits` `✓ Comparing metric windows` `✓ Checking feature flags` `→ Found correlation: cache_v2 ↔ p95 latency`.
-- Center: **causal timeline** — nodes (deploy, migration, flag, cache miss rate, latency, checkout errors, alert) connected by labeled edges, materializing as identified. Eliminated suspects shown struck-through.
+- Left: streaming investigation checklist - steps appear, run, tick: `✓ Reading 14 commits` `✓ Comparing metric windows` `✓ Checking feature flags` `→ Found correlation: cache_v2 ↔ p95 latency`.
+- Center: **causal timeline** - nodes (deploy, migration, flag, cache miss rate, latency, checkout errors, alert) connected by labeled edges, materializing as identified. Eliminated suspects shown struck-through.
 - Right: evidence drawer (opens on node/edge click).
 - Root cause card: statement, confidence, evidence chips.
 
-### S4 — TimeShift (counterfactual)
+### S4 - TimeShift (counterfactual)
 - Prompt row: curated chips ("What if `cache_v2` was never enabled?", "What if the migration was deferred?", "What if rollout stopped at 5%?") + free-text input.
-- Branching timeline: real path (red) and counterfactual path (green) diverging at the intervention node; predicted metric sparklines on the green path; verdict banner ("Incident prevented — confidence 87%") + reasoning accordion.
+- Branching timeline: real path (red) and counterfactual path (green) diverging at the intervention node; predicted metric sparklines on the green path; verdict banner ("Incident prevented - confidence 87%") + reasoning accordion.
 
-### S5 — ProofPatch review
+### S5 - ProofPatch review
 - PR-style layout: title, scope summary, blast radius chip.
 - Tabs: Diff (syntax-highlighted, additions/deletions) · Proof gate · Sandbox run (terminal-style: immutable test red before patch → identical test green after).
 - "Generated by Codex" attribution line (judging visibility).
 - Actions: **Approve patch** (primary) / Request changes (stub).
 
-### S6 — Recovery
-- One verified patched-redeploy plan — test proof, steps, ETA, and blast radius. Approve → progress steps replay → hero banner animates to RECOVERED (green) → metric tiles ease back to baseline. No automatic rollback control is exposed.
+### S6 - Recovery
+- One verified patched-redeploy plan - test proof, steps, ETA, and blast radius. Approve → progress steps replay → hero banner animates to RECOVERED (green) → metric tiles ease back to baseline. No automatic rollback control is exposed.
 
-### S7 — Postmortem (Engineering Memory)
+### S7 - Postmortem (Engineering Memory)
 - Rendered document: summary, impact window, causal chain (mini-timeline embed), "what would have prevented it" (from TimeShift), remediation, follow-ups. Evidence links throughout. **Copy as markdown**.
 - Memory list view: past incidents (seeded with 2–3 historical fixtures for depth).
 

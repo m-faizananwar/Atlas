@@ -1,4 +1,4 @@
-# Atlas — System Persona and Active Intelligence
+# Atlas - System Persona and Active Intelligence
 
 ## Product thesis
 

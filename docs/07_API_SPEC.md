@@ -1,4 +1,4 @@
-# Atlas — API & Event Spec
+# Atlas - API & Event Spec
 
 > **Verified behavior (2026-07-19):** action routes are phase-gated and run-scoped; invalid sequencing returns 409, recovery without explicit approval returns 400, recovery before proof returns 409, and duplicate recovery returns 409. SSE restores run history and sends 15-second heartbeats.
 
@@ -9,14 +9,14 @@ Every request is scoped by an opaque browser run ID (`?run=<id>`; `x-atlas-run-i
 | Method | Path | Body | Returns | Notes |
 |---|---|---|---|---|
 | POST | `/api/deploy` | `{scenarioId: "flag-rollout"}` | `{deployId}` | Starts virtual clock + scenario |
-| GET | `/api/stream` | — | SSE | One connection; all events below |
+| GET | `/api/stream` | - | SSE | One connection; all events below |
 | POST | `/api/investigate` | `{incidentId}` | `{runId}` | Streams via `/api/stream` |
 | POST | `/api/counterfactual` | `{incidentId, question}` | `{runId}` | TimeShift |
 | POST | `/api/patch` | `{incidentId}` | `{patchId}` | ProofPatch → Verifier pipeline |
 | POST | `/api/recover` | `{incidentId, plan: "patched_redeploy", apply: true}` | `{ok}` | Requires passing proof gate and explicit approval click; no rollback action |
-| GET | `/api/runtime` | — | `{mode, openAIConfigured, geminiConfigured, reasoningConfigured, codexConfigured, storage}` | Non-secret capability status only; never returns keys |
-| GET | `/api/health` | — | `{ok, service, identity, storage}` | No-secret container health/readiness signal |
-| POST | `/api/demo/reset` | — | `{ok}` | Dev/demo only; also a hotkey |
+| GET | `/api/runtime` | - | `{mode, openAIConfigured, geminiConfigured, reasoningConfigured, codexConfigured, storage}` | Non-secret capability status only; never returns keys |
+| GET | `/api/health` | - | `{ok, service, identity, storage}` | No-secret container health/readiness signal |
+| POST | `/api/demo/reset` | - | `{ok}` | Dev/demo only; also a hotkey |
 
 Authenticated GitHub App lifecycle:
 
@@ -104,7 +104,7 @@ PatchSummary       { filesChanged: string[]; testNames: string[];
 
 - SSE responses set `Content-Type: text/event-stream`, `Cache-Control: no-cache`, immediate flush, 15s heartbeat comments.
 - Browser-triggered mutation routes reject a mismatched `Origin` and `Sec-Fetch-Site: cross-site`. Signed GitHub webhooks use HMAC verification instead because GitHub is intentionally cross-origin.
-- Every event carries a monotonically increasing `seq` and `ts` (added by the bus) — recordings preserve inter-event timing for realistic replay.
+- Every event carries a monotonically increasing `seq` and `ts` (added by the bus) - recordings preserve inter-event timing for realistic replay.
 - Event IDs and sequences are monotonic within a run. Different browser runs never share an emitter or event log.
 - Evidence refs are resolvable by the UI: `commit` → diff drawer (real `git show`), `metric_window` → chart region highlight, `log` → log excerpt drawer, `flag_event` → flight-recorder entry.
 - All agent outputs are validated against zod schemas server-side; invalid output → one retry with validation error appended → fall back to recording.

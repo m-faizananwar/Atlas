@@ -51,8 +51,8 @@ This directory is the product and delivery source of truth. Start with the three
 | 11 | [Judging strategy](11_JUDGING_STRATEGY.md) |
 | 12 | [Submission checklist](12_SUBMISSION.md) |
 | 13 | [Hackathon scope and milestones](13_HACKATHON_STRATEGY.md) |
-| — | [Competitive landscape](COMPETITIVE-LANDSCAPE.md) |
-| — | [Decision log](DECISION-LOG.md) |
+| - | [Competitive landscape](COMPETITIVE-LANDSCAPE.md) |
+| - | [Decision log](DECISION-LOG.md) |
 
 ## Status language
 
@@ -61,7 +61,7 @@ This directory is the product and delivery source of truth. Start with the three
 - **Planned:** specified only; do not describe it as working in the README, video, or Devpost submission.
 - **Submission-ready:** implemented, tested from a clean environment, documented, and demonstrated inside the video budget.
 
-## Verified snapshot — 2026-07-19
+## Verified snapshot - 2026-07-19
 
 - `npm run check` covers lint, unit/contract tests, production build, and TypeScript.
 - Ten consecutive no-key HTTP/SSE replay journeys passed, including evidence validation, real red-to-green verification, approval gating, recovery, and postmortem.

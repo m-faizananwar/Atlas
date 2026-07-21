@@ -1,4 +1,4 @@
-# Atlas — Comprehensive Project Status Report
+# Atlas - Comprehensive Project Status Report
 
 **Report date:** 2026-07-19  
 **Hackathon:** OpenAI Build Week 2026  
@@ -41,7 +41,7 @@ During an incident, engineers reconstruct one causal story from disconnected too
 
 ### Job to be done
 
-When a release degrades production, tell me what changed, prove what caused the degradation, prepare the narrowest repair, demonstrate that it works, and preserve the learning—without acting beyond my approval.
+When a release degrades production, tell me what changed, prove what caused the degradation, prepare the narrowest repair, demonstrate that it works, and preserve the learning-without acting beyond my approval.
 
 ## 3. Product model: a living software system
 

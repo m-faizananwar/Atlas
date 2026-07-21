@@ -51,7 +51,7 @@ const CI_STATE: Record<string, { label: string; dot: string; text: string }> = {
 
 function ciStateOf(run: CiRun) {
   if (run.status !== "completed") return CI_STATE[run.status] ?? CI_STATE.in_progress;
-  return CI_STATE[run.conclusion ?? ""] ?? { label: run.conclusion ?? "—", dot: "bg-white/25", text: "text-white/40" };
+  return CI_STATE[run.conclusion ?? ""] ?? { label: run.conclusion ?? "-", dot: "bg-white/25", text: "text-white/40" };
 }
 
 function formatRelative(timestamp: number) {
@@ -125,7 +125,7 @@ export function DeploymentsPage({
       description={
         showingDeployments
           ? "Deployments read directly from GitHub, with the environment and status each one reported. Atlas observes them; it does not deploy, promote, or roll back."
-          : "Release history read directly from the repositories you connected. These record that a version was cut — not that it reached production."
+          : "Release history read directly from the repositories you connected. These record that a version was cut - not that it reached production."
       }
     >
       <section className="mt-8 grid gap-3 sm:grid-cols-3">
@@ -279,8 +279,8 @@ export function DeploymentsPage({
       {releases.length > 0 && (
         <p className="mt-4 text-[11px] leading-relaxed text-white/30">
           {showingDeployments
-            ? "Status and environment are reported by whatever performed the deploy — Actions, Vercel, or your own tooling. Atlas reads them; it does not deploy or verify that the service is healthy afterwards."
-            : "These repositories record no GitHub deployments, so this is release history. A tag records that a version was cut, not that it reached production — Atlas does not infer deployment state it cannot observe."}
+            ? "Status and environment are reported by whatever performed the deploy - Actions, Vercel, or your own tooling. Atlas reads them; it does not deploy or verify that the service is healthy afterwards."
+            : "These repositories record no GitHub deployments, so this is release history. A tag records that a version was cut, not that it reached production - Atlas does not infer deployment state it cannot observe."}
         </p>
       )}
 
@@ -456,7 +456,7 @@ export function RepositoriesPage({
   const activeRepositories = data.githubRepositories.filter((repository) => repository.syncStatus === "active");
   const feedback = githubStatus ? githubMessages[githubStatus] : null;
   return (
-    <WorkspaceShell data={data} active="repositories" eyebrow="source authority" title="GitHub installations" description="Atlas observes only repositories explicitly granted to its GitHub App. Installation access—not a pasted URL—is the authorization boundary.">
+    <WorkspaceShell data={data} active="repositories" eyebrow="source authority" title="GitHub installations" description="Atlas observes only repositories explicitly granted to its GitHub App. Installation access-not a pasted URL-is the authorization boundary.">
       {feedback && <div className={cn("mt-7 rounded-xl border px-4 py-3 text-xs", feedback.tone)}>{feedback.message}</div>}
       <section className="mt-8 grid gap-4 xl:grid-cols-[1fr_0.72fr]">
         <div className="space-y-3">
@@ -490,7 +490,7 @@ export function RepositoriesPage({
 
 export function MemoryPage({ data }: { data: WorkspaceData }) {
   return (
-    <WorkspaceShell data={data} active="memory" eyebrow="engineering memory" title="What Atlas remembers" description="Ask about the repository's real history — commits, pull requests, files, and recorded incidents — and Atlas answers from evidence, citing each source.">
+    <WorkspaceShell data={data} active="memory" eyebrow="engineering memory" title="What Atlas remembers" description="Ask about the repository's real history - commits, pull requests, files, and recorded incidents - and Atlas answers from evidence, citing each source.">
       {/* The point of the pillar: talk to it, and see it. Both are grounded in
           the repository's real commits, PRs, files, and the incidents and
           repairs the workspace has recorded — cited, nothing invented. */}
@@ -520,7 +520,7 @@ export function MemoryPage({ data }: { data: WorkspaceData }) {
               <p className="mt-4 text-sm text-white/55">No patterns recorded yet.</p>
               <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-white/35">
                 A verified ProofPatch repair records the pattern it fixed here.
-                Until one has run, there are no stored patterns — but you can
+                Until one has run, there are no stored patterns - but you can
                 still ask Engineering Memory above about the repository&apos;s
                 commits, pull requests, and incidents.
               </p>

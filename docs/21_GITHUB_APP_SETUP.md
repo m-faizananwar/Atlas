@@ -1,4 +1,4 @@
-# Atlas GitHub App — Setup, Authorization, and Uninstall Lifecycle
+# Atlas GitHub App - Setup, Authorization, and Uninstall Lifecycle
 
 This runbook creates the real GitHub authorization boundary for Atlas. A repository URL is not authorization. Atlas only treats repositories returned by an installed GitHub App as synchronized.
 

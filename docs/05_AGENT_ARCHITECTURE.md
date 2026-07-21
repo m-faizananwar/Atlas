@@ -1,4 +1,4 @@
-# Atlas — Agent Architecture
+# Atlas - Agent Architecture
 
 The intelligence stages form **one workflow**, not separate products. In the implemented MVP, the Production Investigator is the live GPT-5.6 agent defined with the OpenAI Agents SDK. ProofPatch is deliberately not an LLM handoff: it is an orchestrated pipeline step driving the Codex SDK. Release risk, TimeShift, recovery, and postmortem are deterministic scenario stages on the same `AtlasEvent` bus. This distinction is part of the product's honesty boundary.
 
@@ -32,7 +32,7 @@ The intelligence stages form **one workflow**, not separate products. In the imp
 Each agent documents: purpose, typed input, tools, typed output, evidence references, failure recovery, and human-approval boundary. **Agents propose; only the user approves code or operational changes.**
 
 ### 1. Release Commander (seeded MVP stage)
-- **Purpose:** pre-deploy risk prediction — plants the narrative seed ("watch the flag").
+- **Purpose:** pre-deploy risk prediction - plants the narrative seed ("watch the flag").
 - **Input:** deploy manifest, commit list + diff stats, flag changes (from scenario engine).
 - **Mechanism:** deterministic fixture event. A live model call remains future work.
 - **Output (zod):** `{ riskScore: 0-100, level, riskFactors: [{factor, evidence}], watchlist: string[] }`
@@ -47,7 +47,7 @@ Each agent documents: purpose, typed input, tools, typed output, evidence refere
 - **Failure:** per-step timeout → one retry → hybrid-splice recorded stream. `maxTurns` cap prevents demo-clock overrun.
 
 ### 3. TimeShift (curated deterministic counterfactual)
-- **Purpose:** answer "which intervention would have prevented this?" — the signature demo beat.
+- **Purpose:** answer "which intervention would have prevented this?" - the signature demo beat.
 - **Input:** causal timeline + the implemented curated premise (`cache_v2` remains disabled).
 - **Mechanism:** replays the committed validated TimeShift event sequence and paired metric series. Free-text and live model reasoning remain future work.
 - **Output:** `{ premise, removed_edges[], altered_timeline[], predicted_metrics_ref, verdict: prevented|reduced|unchanged, confidence, reasoning }`
@@ -74,9 +74,9 @@ Each agent documents: purpose, typed input, tools, typed output, evidence refere
 | Stage | Engine | Live in demo? |
 |---|---|---|
 | Risk prediction | Seeded structured scenario | Deterministic |
-| Investigation + timeline | GPT-5.6 + tools via Agents SDK | Yes — streamed |
+| Investigation + timeline | GPT-5.6 + tools via Agents SDK | Yes - streamed |
 | Counterfactual | Atlas deterministic TimeShift stage | Deterministic |
 | Source repair | **Codex** (`@openai/codex-sdk`) | Verified live; replay is public default |
-| Verification | Atlas immutable native Node test | Yes — real red-to-green result |
+| Verification | Atlas immutable native Node test | Yes - real red-to-green result |
 | Postmortem | Deterministic validated event artifact | Deterministic |
 | App itself | **Built with Codex** (build log + `/feedback` session ID) | Submission evidence |

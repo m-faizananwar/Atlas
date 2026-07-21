@@ -1,10 +1,10 @@
-# Atlas — Vision
+# Atlas - Vision
 
 > **The AI Operating System for Software Delivery.**
 
 ## Mission
 
-Reduce production incidents from hours to minutes through autonomous investigation, evidence-backed reasoning, and verified remediation — with an engineer supervising every consequential action.
+Reduce production incidents from hours to minutes through autonomous investigation, evidence-backed reasoning, and verified remediation - with an engineer supervising every consequential action.
 
 ## The problem
 
@@ -19,24 +19,24 @@ When a release goes wrong today, an engineer jumps between:
 - Feature flag dashboards (what was toggled?)
 - Slack (who knows anything?)
 
-…trying to manually reconstruct a causal chain that the machines already witnessed. Mean-time-to-resolution is dominated by *investigation*, not by writing the fix. Industry postmortems consistently show 70–80% of incident time is spent figuring out **what happened and why** — the fix itself is often a one-liner.
+…trying to manually reconstruct a causal chain that the machines already witnessed. Mean-time-to-resolution is dominated by *investigation*, not by writing the fix. Industry postmortems consistently show 70–80% of incident time is spent figuring out **what happened and why** - the fix itself is often a one-liner.
 
 ## The vision
 
 Deploy software. If something goes wrong:
 
-1. **Atlas investigates** — it replays the deployment's flight record and reconstructs the causal chain: deploy → migration → feature flag → cache miss → latency → checkout failures.
-2. **Atlas reasons with evidence** — every causal claim links back to a commit, log line, metric window, or flag change. Claims are labeled *observed*, *inferred*, or *uncertain*.
-3. **Atlas explores alternate timelines** — "What if we never enabled the feature flag?" (TimeShift, our counterfactual replay).
-4. **Atlas generates a verified fix** — Codex repairs narrowly scoped source against Atlas's immutable incident-specific regression test; the identical test must fail before and pass after (ProofPatch).
-5. **Atlas prepares recovery** — verified patch, blast-radius summary, and an approval-gated redeploy.
-6. **Atlas writes the postmortem** — before the incident channel has finished arguing.
+1. **Atlas investigates** - it replays the deployment's flight record and reconstructs the causal chain: deploy → migration → feature flag → cache miss → latency → checkout failures.
+2. **Atlas reasons with evidence** - every causal claim links back to a commit, log line, metric window, or flag change. Claims are labeled *observed*, *inferred*, or *uncertain*.
+3. **Atlas explores alternate timelines** - "What if we never enabled the feature flag?" (TimeShift, our counterfactual replay).
+4. **Atlas generates a verified fix** - Codex repairs narrowly scoped source against Atlas's immutable incident-specific regression test; the identical test must fail before and pass after (ProofPatch).
+5. **Atlas prepares recovery** - verified patch, blast-radius summary, and an approval-gated redeploy.
+6. **Atlas writes the postmortem** - before the incident channel has finished arguing.
 
 The engineer **supervises. Not debugs.**
 
 ## The five pillars (one story, five stages)
 
-These are not five features — they are the five stages of a single incident lifecycle:
+These are not five features - they are the five stages of a single incident lifecycle:
 
 | # | Pillar | Stage | What it does |
 |---|--------|-------|--------------|
@@ -69,6 +69,6 @@ Every task must trace back to one question: *does this make the deploy → incid
 
 ## Why now
 
-- Coding agents (Codex) can now generate *and verify* real patches autonomously — the remediation half of the loop was impossible to demo credibly a year ago.
+- Coding agents (Codex) can now generate *and verify* real patches autonomously - the remediation half of the loop was impossible to demo credibly a year ago.
 - GPT-5.6-class reasoning makes causal reconstruction from heterogeneous evidence (diffs + logs + metrics + flags) reliable enough to show live.
 - The "AI SRE" category is crowded (see [COMPETITIVE-LANDSCAPE.md](COMPETITIVE-LANDSCAPE.md)). In the products reviewed, we did not find Atlas's exact **supervised closed loop** from release risk through counterfactual analysis, verified fix, recovery, and postmortem as one continuous workflow.

@@ -1,8 +1,8 @@
 # Atlas
 
-> **The AI Operating System for Software Delivery.** Deploy. Break. Watch AI investigate, prove a fix, and recover — in minutes, with evidence.
+> **The AI Operating System for Software Delivery.** Deploy. Break. Watch AI investigate, prove a fix, and recover - in minutes, with evidence.
 
-*OpenAI Build Week 2026 — Developer Tools track. Built with Codex and GPT-5.6.*
+*OpenAI Build Week 2026 - Developer Tools track. Built with Codex and GPT-5.6.*
 
 ## What is Atlas?
 
@@ -12,8 +12,8 @@ The engineer supervises. Not debugs.
 
 ## See it live
 
-- **Sandbox (no account):** [147-224-166-107.nip.io/demo](https://147-224-166-107.nip.io/demo) — click *Deploy* and watch the whole loop with real GPT-5.6 and real Codex.
-- **Proof it repairs real code:** [Flowra PR #2](https://github.com/m-faizananwar/Flowra/pull/2) — ProofPatch cloned an actual production app, reproduced a real build failure, let Codex fix it, and opened this pull request **only after a genuine red-to-green proof**.
+- **Sandbox (no account):** [147-224-166-107.nip.io/demo](https://147-224-166-107.nip.io/demo) - click *Deploy* and watch the whole loop with real GPT-5.6 and real Codex.
+- **Proof it repairs real code:** [Flowra PR #2](https://github.com/m-faizananwar/Flowra/pull/2) - ProofPatch cloned an actual production app, reproduced a real build failure, let Codex fix it, and opened this pull request **only after a genuine red-to-green proof**.
 
 ### The closed loop
 
@@ -32,7 +32,7 @@ flowchart LR
 
 ### What makes it different: the proof gate
 
-Recovery is **structurally locked** until a fix is proven — the same command must fail before the patch and pass after, in an isolated container. Nothing else in this space gates the ship on a proof.
+Recovery is **structurally locked** until a fix is proven - the same command must fail before the patch and pass after, in an isolated container. Nothing else in this space gates the ship on a proof.
 
 ```mermaid
 sequenceDiagram
@@ -40,11 +40,11 @@ sequenceDiagram
     participant C as Container (isolated)
     participant X as Codex
     A->>C: clone repo, run test command
-    C-->>A: FAILS (red — reproduced)
+    C-->>A: FAILS (red - reproduced)
     A->>X: repair the source only
     X-->>A: patch (tests untouched)
     A->>C: re-run the same command
-    C-->>A: PASSES (green — proven)
+    C-->>A: PASSES (green - proven)
     A->>A: only now unlock recovery / open PR
 ```
 
@@ -53,14 +53,14 @@ sequenceDiagram
 | Stage | Pillar | What it does |
 |---|---|---|
 | Before deploy | **Release Commander** | Predicts deployment risk from the diff, migration surface, and flag changes |
-| During deploy | **Flight Recorder** | Reads real GitHub deployments, releases, tags, branches, pull requests, and CI (Actions) runs — plus the timeline of a supervised incident |
+| During deploy | **Flight Recorder** | Reads real GitHub deployments, releases, tags, branches, pull requests, and CI (Actions) runs - plus the timeline of a supervised incident |
 | Incident | **Production Investigator + TimeShift** | Reconstructs the causal timeline; simulates counterfactual timelines ("what if the flag was never enabled?") |
-| Remediation | **ProofPatch** | Codex generates a scoped patch against an immutable incident-specific regression test, verified red-to-green before human review — on real npm/pnpm/yarn repositories, opening a PR only after the proof |
+| Remediation | **ProofPatch** | Codex generates a scoped patch against an immutable incident-specific regression test, verified red-to-green before human review - on real npm/pnpm/yarn repositories, opening a PR only after the proof |
 | After | **Engineering Memory** | Preserves the evidence-linked incident record, and lets you *talk to* your repository's history (semantic chat + graph over commits, PRs, incidents, and repairs) |
 
 ## Why it's different
 
-Existing projects each close two or three arcs of this loop, and consistently miss the same two. The Argo Rollouts self-healing demos close deploy → detect → rollback → PR, but never gate on a proven fix and never predict risk. Aurora closes investigate → RCA → PR → postmortem, but never touches rollout state or verifies its patch. OpenAI's own Aardvark reproduces-then-patches — from a commit, never from production telemetry.
+Existing projects each close two or three arcs of this loop, and consistently miss the same two. The Argo Rollouts self-healing demos close deploy → detect → rollback → PR, but never gate on a proven fix and never predict risk. Aurora closes investigate → RCA → PR → postmortem, but never touches rollout state or verifies its patch. OpenAI's own Aardvark reproduces-then-patches - from a commit, never from production telemetry.
 
 Atlas demonstrates all six arcs with a **verification gate between the fix and the redeploy**, and adds a counterfactual branch we did not find composed into the same shipping workflow. Test-first repair is well established; our MVP does not claim dynamic test generation. Its defensible contribution is carrying one incident-specific behavioral oracle, evidence record, repair, and human recovery decision through one continuous interface. Full prior-art accounting: [competitive analysis §F](docs/COMPETITIVE-LANDSCAPE.md) · [project blueprint](PROJECT_IDEA.md).
 
@@ -82,14 +82,14 @@ Start with **[PROJECT_IDEA.md](PROJECT_IDEA.md)** for the consolidated idea, wor
 | 07 | [API Spec](docs/07_API_SPEC.md) | 15 | [Build Spec](docs/15_BUILD_SPEC.md) |
 | 16 | [System Persona](docs/16_SYSTEM_PERSONA.md) | 17 | [Hosted Demo & Testing](docs/17_HOSTED_DEMO_AND_TESTING.md) |
 | 18 | [Project Status Report](docs/18_PROJECT_STATUS_REPORT.md) | 19 | [Final Setup Plan](docs/19_FINAL_SETUP_PLAN.md) |
-| 20 | [Professional MVP & Auth](docs/20_PROFESSIONAL_MVP_AND_AUTH.md) | — | [Competitive Landscape](docs/COMPETITIVE-LANDSCAPE.md) |
+| 20 | [Professional MVP & Auth](docs/20_PROFESSIONAL_MVP_AND_AUTH.md) | - | [Competitive Landscape](docs/COMPETITIVE-LANDSCAPE.md) |
 | 21 | [GitHub App Setup](docs/21_GITHUB_APP_SETUP.md) | 22 | [ProofPatch Security](docs/22_PROOFPATCH_SECURITY.md) |
-| 23 | [Deployment Runbook](docs/23_DEPLOYMENT.md) | — | [Render Blueprint](render.yaml) |
-| — | [Decision Log](docs/DECISION-LOG.md) | — | [Build Log](docs/10_BUILD_LOG.md) |
+| 23 | [Deployment Runbook](docs/23_DEPLOYMENT.md) | - | [Render Blueprint](render.yaml) |
+| - | [Decision Log](docs/DECISION-LOG.md) | - | [Build Log](docs/10_BUILD_LOG.md) |
 
 ## Current build status
 
-Atlas has two deliberate security zones: a **private product workspace** at `/app` requiring a validated account, and a **public evaluation sandbox** at `/demo`. A persistent SQLite identity provider makes signup/sign-in work immediately during local MVP development; configured hosted environments use Supabase Auth and RLS. Both providers create real accounts and server-validated sessions—neither is a workspace bypass. New accounts begin with no workspace or fabricated operational data. After GitHub proves access, Atlas creates one isolated workspace per selected repository. The sandbox streams the deterministic scenario without an account but never grants workspace access.
+Atlas has two deliberate security zones: a **private product workspace** at `/app` requiring a validated account, and a **public evaluation sandbox** at `/demo`. A persistent SQLite identity provider makes signup/sign-in work immediately during local MVP development; configured hosted environments use Supabase Auth and RLS. Both providers create real accounts and server-validated sessions-neither is a workspace bypass. New accounts begin with no workspace or fabricated operational data. After GitHub proves access, Atlas creates one isolated workspace per selected repository. The sandbox streams the deterministic scenario without an account but never grants workspace access.
 
 The authenticated workspace is a complete product shell rather than a static dashboard. Overview, Deployments, Incidents, Repositories, Engineering Memory, Settings, and the control room are protected routes. Repository connections and workspace settings persist through the active data provider, incident and deployment records are inspectable, and every visible primary action leads to a working surface.
 
@@ -112,7 +112,7 @@ Atlas gives a software system an evidence-grounded operational persona: telemetr
 ## Live AI stack
 
 - **GPT-5.6** (OpenAI Agents SDK, TypeScript): the live Investigator uses five read-only evidence tools and a Zod-validated structured result. Its strict live path passed the full insurance run; deterministic TimeShift and postmortem stages remain on the shared event contract.
-- **Codex** (`@openai/codex-sdk`, sandboxed `workspace-write`): the implemented ProofPatch adapter repairs a fresh fixture Git workspace with networking disabled and a one-file allowlist. Atlas independently checks the failing test before and passing test after. Codex is also being used to build the app—see the [build log](docs/10_BUILD_LOG.md) and add the primary `/feedback` session ID before submission.
+- **Codex** (`@openai/codex-sdk`, sandboxed `workspace-write`): the implemented ProofPatch adapter repairs a fresh fixture Git workspace with networking disabled and a one-file allowlist. Atlas independently checks the failing test before and passing test after. Codex is also being used to build the app-see the [build log](docs/10_BUILD_LOG.md) and add the primary `/feedback` session ID before submission.
 - **Deterministic scenario engine**: virtual clock + seeded metrics + a real git fixture repo. In live/hybrid mode the Investigator/Codex path is live; in default replay mode the agent-facing artifacts are deterministic while the red-to-green test execution remains real. Synthetic telemetry is always labeled.
 
 ## Verifying before you record or submit
@@ -165,14 +165,14 @@ The service-role key is not required for browser authentication and must never b
 
 ### Running the demo
 
-1. **Deploy release** — v2.8.0 ships a cache migration and enables `cache_v2`.
+1. **Deploy release** - v2.8.0 ships a cache migration and enables `cache_v2`.
 2. Metrics degrade; Atlas opens an incident (deterministic threshold code, not AI).
-3. **Investigate incident** — streamed investigation steps, then the causal timeline.
-4. **Ask TimeShift** — the counterfactual branch: what if the flag had stayed off?
-5. **Generate ProofPatch** — the regression test runs for real in a temporary sandbox:
+3. **Investigate incident** - streamed investigation steps, then the causal timeline.
+4. **Ask TimeShift** - the counterfactual branch: what if the flag had stayed off?
+5. **Generate ProofPatch** - the regression test runs for real in a temporary sandbox:
    it **fails** on the unpatched fixture, then **passes** on the patched one.
-6. **Approve patched redeploy** — recovery, then the postmortem.
-7. **Reset demo** (top right) — returns to a clean, reproducible starting state.
+6. **Approve patched redeploy** - recovery, then the postmortem.
+7. **Reset demo** (top right) - returns to a clean, reproducible starting state.
 
 `npm run build && npm start` for a production build.
 
@@ -229,8 +229,8 @@ Synthetic telemetry is labelled as such in the interface. Live GPT-5.6 and Codex
 
 ## Honesty & attribution
 
-Synthetic telemetry is labeled synthetic. Codex is a build collaborator, not a substitute for product judgment — decisions are logged in [docs/DECISION-LOG.md](docs/DECISION-LOG.md) and the [build log](docs/10_BUILD_LOG.md). No secrets in the repo; `.env.local` is gitignored.
+Synthetic telemetry is labeled synthetic. Codex is a build collaborator, not a substitute for product judgment - decisions are logged in [docs/DECISION-LOG.md](docs/DECISION-LOG.md) and the [build log](docs/10_BUILD_LOG.md). No secrets in the repo; `.env.local` is gitignored.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT - see [LICENSE](LICENSE).

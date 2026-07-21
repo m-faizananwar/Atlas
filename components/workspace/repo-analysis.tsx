@@ -240,7 +240,7 @@ export function RepoAnalysis({
 
       <p className="text-muted-foreground mt-3 text-[13px] leading-relaxed">
         ProofPatch waits for something to break. This reads the codebase and reports
-        where it is likely to break first — with the code quoted, the failure
+        where it is likely to break first - with the code quoted, the failure
         mechanism, and what you would actually see on the alert. Nothing is cloned
         or executed.
       </p>
@@ -388,7 +388,7 @@ export function RepoAnalysis({
               <div className="mt-2 space-y-1.5">
                 {analysis.ruledOut.map((item, i) => (
                   <p key={i} className="text-muted-foreground text-xs leading-relaxed">
-                    <span className="line-through">{item.observation}</span> — {item.why}
+                    <span className="line-through">{item.observation}</span> - {item.why}
                   </p>
                 ))}
               </div>
@@ -460,11 +460,11 @@ function ProvePanel({
       {result?.status === "draft-pr" && (
         <div className="border-ok/30 bg-ok/[0.06] mt-2 rounded-lg border p-3">
           <p className="text-ok flex items-center gap-2 text-[13px] font-medium">
-            <CircleCheck className="size-4" /> Proven red → green — draft PR opened
+            <CircleCheck className="size-4" /> Proven red → green - draft PR opened
           </p>
           {state?.review && (
             <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
-              Reviewer: {state.review.verdict} ({state.review.confidence}%) — {state.review.summary}
+              Reviewer: {state.review.verdict} ({state.review.confidence}%) - {state.review.summary}
             </p>
           )}
           {result.pullRequestUrl && (
@@ -483,7 +483,7 @@ function ProvePanel({
       {result?.status === "unproven" && (
         <div className="border-border bg-background/60 mt-2 rounded-lg border p-3">
           <p className="flex items-center gap-2 text-[13px] font-medium">
-            <ShieldQuestion className="text-warn size-4" /> Unproven — needs a human
+            <ShieldQuestion className="text-warn size-4" /> Unproven - needs a human
           </p>
           <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
             Atlas could not reproduce this as a failing test, so it will not open a pull request.
@@ -495,7 +495,7 @@ function ProvePanel({
       {result?.status === "rejected-by-reviewer" && (
         <div className="border-warn/30 bg-warn/[0.06] mt-2 rounded-lg border p-3">
           <p className="text-warn flex items-center gap-2 text-[13px] font-medium">
-            <ShieldQuestion className="size-4" /> Reviewer blocked it — needs a human
+            <ShieldQuestion className="size-4" /> Reviewer blocked it - needs a human
           </p>
           {state?.review && (
             <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{state.review.summary}</p>

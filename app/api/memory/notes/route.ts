@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     content = extract.text;
     if (!content) {
       return Response.json(
-        { ok: false, error: "No readable chat text was found in the archive — it may contain only media." },
+        { ok: false, error: "No readable chat text was found in the archive - it may contain only media." },
         { status: 400 },
       );
     }
@@ -81,7 +81,7 @@ export async function POST(request: Request) {
       content = content.slice(0, MAX_ZIP_CONTENT) + "\n\n[Transcript truncated for length.]";
     }
     if (extract.media > 0) {
-      content += `\n\n[Archive also included ${extract.media} media file(s) — images/audio/video, not ingested.]`;
+      content += `\n\n[Archive also included ${extract.media} media file(s) - images/audio/video, not ingested.]`;
     }
   } else {
     const body = (await request.json().catch(() => null)) as {
@@ -95,7 +95,7 @@ export async function POST(request: Request) {
     }
     if (content.length > MAX_CONTENT) {
       return Response.json(
-        { ok: false, error: "That's too long — split it into smaller uploads." },
+        { ok: false, error: "That's too long - split it into smaller uploads." },
         { status: 400 },
       );
     }

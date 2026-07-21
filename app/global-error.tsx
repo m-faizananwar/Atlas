@@ -38,7 +38,7 @@ export default function GlobalError({
             Atlas hit an unexpected error.
           </h1>
           <p style={{ marginTop: 12, color: "rgba(255,255,255,0.45)", fontSize: 14 }}>
-            Reload the page — this is almost always transient.
+            Reload the page - this is almost always transient.
           </p>
           <button
             onClick={reset}

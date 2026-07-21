@@ -119,7 +119,7 @@ export function MemoryNotes() {
           </div>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-white/40">
-          Paste a Slack thread, a meeting note, or a design decision — or drop a
+          Paste a Slack thread, a meeting note, or a design decision - or drop a
           WhatsApp <em>Export chat</em> .zip and Atlas pulls out the transcript.
           It joins the same search the agent runs, so it can answer <em>why</em>,
           not just what the code shows.

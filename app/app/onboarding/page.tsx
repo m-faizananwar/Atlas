@@ -39,7 +39,7 @@ export default async function OnboardingPage() {
               Give Atlas a system to understand.
             </h1>
             <p className="mt-6 max-w-xl text-sm leading-7 text-white/42 sm:text-base">
-              Your account starts empty by design. Authorize a GitHub repository and Atlas will create a private workspace for that repository—no sample incidents, invented metrics, or demo data mixed into your product.
+              Your account starts empty by design. Authorize a GitHub repository and Atlas will create a private workspace for that repository-no sample incidents, invented metrics, or demo data mixed into your product.
             </p>
             <div className="mt-8 flex flex-wrap gap-3 font-mono text-[9px] uppercase tracking-[0.12em] text-white/30">
               <span className="rounded-full border border-white/8 px-3 py-1.5">1 repo = 1 workspace</span>
