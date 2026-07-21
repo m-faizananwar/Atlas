@@ -467,7 +467,13 @@ ${tail(before.output, 40)}`,
 
     // ── 4. guardrail: tests must not have been touched ──────────────────────
     await git(sandbox, ["add", "-N", "."], 60_000, gitEnv);
-    const { stdout: nameOutput } = await git(sandbox, ["diff", "--name-only"], 60_000, gitEnv);
+    // Compare against HEAD, not the index. `git diff` alone shows only unstaged
+    // changes, so when Codex deletes a file by staging the removal — which is a
+    // perfectly valid repair, and what it did for the missing-import bug — the
+    // change was invisible and the run reported "no changes" despite a real
+    // fix. `git diff HEAD` sees staged and unstaged changes alike: modified,
+    // newly added (via the intent-to-add above), and deleted.
+    const { stdout: nameOutput } = await git(sandbox, ["diff", "HEAD", "--name-only"], 60_000, gitEnv);
     const files = [...new Set(nameOutput.split("\n").map((file) => file.trim()).filter(Boolean))];
     if (files.length === 0) throw new Error("Codex produced no changes");
     if (files.length > MAX_CHANGED_FILES) throw new Error(`Refusing an oversized patch touching ${files.length} files.`);
@@ -493,7 +499,9 @@ ${tail(before.output, 40)}`,
       throw new Error(`Patch rejected because \`${testCommand}\` still fails:\n${tail(after.output)}`);
     }
 
-    const { stdout: diff } = await git(sandbox, ["diff", "--", ...files], 60_000, gitEnv);
+    // HEAD again, for the same reason: the patch content must include staged
+    // deletions, not only unstaged edits.
+    const { stdout: diff } = await git(sandbox, ["diff", "HEAD", "--", ...files], 60_000, gitEnv);
 
     // The proof is complete here. Emit it now rather than after the optional
     // pull-request step: pushing a branch and calling the GitHub API can take
