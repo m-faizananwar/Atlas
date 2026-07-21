@@ -8,8 +8,13 @@ import {
   getRepositoryFile,
   listRepositoryTree,
 } from "@/lib/github/app";
-import { listRecentCommits, listPullRequests } from "@/lib/github/repo-context";
+import {
+  listRecentCommits,
+  listPullRequests,
+  listCommitsAcrossBranches,
+} from "@/lib/github/repo-context";
 import { readWorkspaceActivity } from "@/lib/workspace-records";
+import { buildIndex, search, type Embedded } from "@/lib/agents/embeddings";
 
 setTracingDisabled(process.env.OPENAI_AGENTS_ENABLE_TRACING !== "1");
 
@@ -138,12 +143,72 @@ export async function chatWithMemory(input: {
       },
     });
 
+    // Embedding index over the whole engineering corpus — commits across ALL
+    // branches, pull requests in ALL states (including closed/dropped ones),
+    // and the workspace's incidents and repairs. Built once on first search and
+    // reused, so repeated searches in one conversation do not re-embed. This is
+    // the semantic layer: the model asks in natural language and gets the
+    // closest passages, not an exact-string match and not the whole corpus.
+    type Doc = { kind: string; ref: string; text: string };
+    let indexPromise: Promise<Embedded<Doc>[]> | null = null;
+    const buildCorpus = async (): Promise<Embedded<Doc>[]> => {
+      const [commits, pulls, activity] = await Promise.all([
+        listCommitsAcrossBranches({ token: activeToken, fullName: input.fullName }),
+        listPullRequests({ token: activeToken, fullName: input.fullName, limit: 40 }),
+        readWorkspaceActivity(input.provider, input.workspaceId),
+      ]);
+      const docs: Doc[] = [
+        ...commits.map((c) => ({
+          kind: "commit",
+          ref: `commit ${c.sha}`,
+          text: `Commit ${c.sha} on ${c.branches.join(", ")} by ${c.author ?? "unknown"}: ${c.message}`,
+        })),
+        ...pulls.map((p) => ({
+          kind: "pull",
+          ref: `PR #${p.number}`,
+          text: `Pull request #${p.number} [${p.merged ? "merged" : p.state}] ${p.headRef}→${p.baseRef} by ${p.author ?? "unknown"}: ${p.title}`,
+        })),
+        ...activity.incidents.map((inc) => ({
+          kind: "incident",
+          ref: inc.title,
+          text: `Incident (${inc.severity}, ${inc.status}): ${inc.title}. Cause: ${inc.rootCause}`,
+        })),
+        ...activity.memories.map((m) => ({
+          kind: "repair",
+          ref: m.title,
+          text: `Verified repair: ${m.title}. ${m.summary}`,
+        })),
+      ];
+      return buildIndex(docs, (d) => d.text);
+    };
+
+    const semanticSearch = tool({
+      name: "search_engineering_context",
+      description:
+        "Semantically search the repository's whole engineering history — commits across all branches, pull requests in every state including closed and dropped ones, and recorded incidents and repairs. Use this first for any 'why', 'how', 'when did we', or 'have we' question; it finds relevant history even when the wording does not match.",
+      parameters: z.object({ query: z.string(), limit: z.number().nullable() }),
+      execute: async ({ query, limit }) => {
+        if (!indexPromise) indexPromise = buildCorpus();
+        const index = await indexPromise;
+        if (index.length === 0) return "The repository has no indexed history yet.";
+        const hits = await search(index, query, Math.min(limit ?? 12, 20));
+        hits.forEach((h) => citations.add(h.item.ref));
+        return JSON.stringify(
+          hits.map((h) => ({ relevance: Number(h.score.toFixed(3)), ...h.item })),
+        );
+      },
+    });
+
     const agent = new Agent({
       name: "Engineering Memory",
       model: process.env.OPENAI_MODEL_REASONING || "gpt-5.6",
       instructions: [
         `You are Atlas's Engineering Memory for the repository ${input.fullName}.`,
         "You answer questions about this repository's history and code, grounded strictly in what your tools return.",
+        "",
+        "Approach:",
+        "- For any question about why/how/when something happened, call search_engineering_context first — it searches all branches and all pull-request states semantically and is the fastest way to the relevant history.",
+        "- Use list_recent_commits, list_pull_requests, list_files, and read_file to confirm or expand on a specific detail the search surfaced.",
         "",
         "Rules:",
         "- Only state things a tool actually returned. Never invent a commit, PR, file, incident, or fix.",
@@ -152,7 +217,7 @@ export async function chatWithMemory(input: {
         "- Prefer specific, short answers. The engineer is scanning, not reading an essay.",
         "- When asked how something was fixed, connect the incident to the repair and the PR that closed it if the evidence supports it.",
       ].join("\n"),
-      tools: [recallMemories, commits, pulls, tree, readFile],
+      tools: [semanticSearch, recallMemories, commits, pulls, tree, readFile],
     });
 
     const result = await run(agent, input.question);

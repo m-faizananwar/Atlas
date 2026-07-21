@@ -1,6 +1,6 @@
 import "server-only";
 import { createInstallationToken, revokeInstallationToken } from "@/lib/github/app";
-import { listRecentCommits, listPullRequests } from "@/lib/github/repo-context";
+import { listCommitsAcrossBranches, listPullRequests } from "@/lib/github/repo-context";
 import { readWorkspaceActivity } from "@/lib/workspace-records";
 
 /**
@@ -59,8 +59,11 @@ export async function buildEngineeringGraph(input: {
   try {
     token = await createInstallationToken(input.installationId);
     const [commits, pulls, activity] = await Promise.all([
-      listRecentCommits({ token, fullName: input.fullName, branch: input.defaultBranch, limit: 12 }),
-      listPullRequests({ token, fullName: input.fullName, limit: 8 }),
+      // All branches, not just the default — otherwise a feature branch's
+      // commit (the one a failed deployment was cut from) is not a node, and
+      // the incident that references it has nothing to connect to.
+      listCommitsAcrossBranches({ token, fullName: input.fullName, branchLimit: 10, perBranch: 8 }),
+      listPullRequests({ token, fullName: input.fullName, limit: 10 }),
       readWorkspaceActivity(input.provider, input.workspaceId),
     ]);
 
@@ -68,7 +71,8 @@ export async function buildEngineeringGraph(input: {
     const edges: GraphEdge[] = [];
     const commitBySha = new Map<string, string>();
 
-    commits.forEach((commit, index) => {
+    // Cap the commit nodes so the graph stays legible; keep the newest.
+    commits.slice(0, 16).forEach((commit, index, kept) => {
       const id = `commit:${commit.sha}`;
       commitBySha.set(commit.sha, id);
       nodes.push({
@@ -79,8 +83,8 @@ export async function buildEngineeringGraph(input: {
         tone: "neutral",
         url: null,
       });
-      // Chain to the previous (newer) commit — real ancestry on this branch.
-      if (index > 0) edges.push({ from: `commit:${commits[index - 1].sha}`, to: id, kind: "parent" });
+      // Chain to the previous (newer) commit — approximate ancestry by recency.
+      if (index > 0) edges.push({ from: `commit:${kept[index - 1].sha}`, to: id, kind: "parent" });
     });
 
     const pullByNumber = new Map<number, string>();
