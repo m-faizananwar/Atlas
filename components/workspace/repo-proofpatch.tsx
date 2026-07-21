@@ -220,6 +220,27 @@ export function RepoProofPatch({
         <Badge tone="signal">Not a simulation</Badge>
       </div>
 
+      {/* One-click verified target. The reliable way to see a real red→green
+          proof is a branch with a genuine, self-contained, secrets-free
+          failure and the command that catches it. Typing that from memory is
+          where runs went wrong; this fills it. Shown only for the repository
+          the demo branch exists on. */}
+      {repo === "m-faizananwar/Flowra" && (
+        <button
+          type="button"
+          disabled={running}
+          onClick={() => {
+            setBranch("atlas-demo/failing-engine");
+            setTestCommand("pnpm --filter @flowra/engine build");
+            setAgenticSetup(false);
+            setOpenPr(true);
+          }}
+          className="border-primary/25 bg-primary/[0.07] text-primary mt-4 inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors hover:bg-primary/[0.12]"
+        >
+          <Play className="size-3.5" /> Load the verified demo target
+        </button>
+      )}
+
       <p className="text-muted-foreground mt-3 text-[13px] leading-relaxed">
         Atlas clones the repository into a disposable container for its language, runs your test
         command, and requires it to <span className="text-fail">fail</span> first.
@@ -331,18 +352,25 @@ export function RepoProofPatch({
         ) : (
           <label className="block">
             <Eyebrow className="mb-1.5">Test command</Eyebrow>
-            <select
+            {/* Free text with suggestions, not a locked dropdown. A detected
+                stack still only knows a handful of conventional commands; the
+                command that actually reproduces a given failure — `pnpm build`,
+                a workspace-filtered build, a specific script — is often none of
+                them, and a dropdown made those impossible to enter. */}
+            <input
               value={testCommand}
               onChange={(e) => setTestCommand(e.target.value)}
               disabled={running}
+              list="proofpatch-command-suggestions"
+              spellCheck={false}
+              placeholder="e.g. pnpm build"
               className="border-border bg-background h-9 w-full rounded-md border px-2 font-mono text-[12px]"
-            >
+            />
+            <datalist id="proofpatch-command-suggestions">
               {(inspection?.availableCommands?.length ? inspection.availableCommands : FALLBACK_COMMANDS).map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
+                <option key={c} value={c} />
               ))}
-            </select>
+            </datalist>
           </label>
         )}
       </div>
