@@ -52,6 +52,9 @@ const exec = promisify(execFile);
 const CLONE_TIMEOUT_MS = 120_000;
 const TEST_TIMEOUT_MS = 180_000;
 const CODEX_TIMEOUT_MS = 240_000;
+// Codex sometimes returns without editing. Retry the repair a few times before
+// giving up, so that non-determinism does not surface as a user-facing failure.
+const MAX_REPAIR_ATTEMPTS = 3;
 const MAX_CHANGED_FILES = 24;
 const MAX_DIFF_BYTES = 256 * 1024;
 /** Every command any supported stack may run. See lib/stacks.ts. */
@@ -445,24 +448,40 @@ export async function proofPatchRepository(input: {
     emit(runId, "verify.output", { line: `× \`${testCommand}\` fails on ${input.fullName} (reproduced)` });
 
     // ── 3. Codex repairs the real working tree, offline ─────────────────────
-    emit(runId, "codex.progress", { text: "Codex is repairing the working tree" });
+    // Codex is a language model and occasionally returns without editing
+    // anything — a real, observed failure mode that has nothing to do with the
+    // bug being unfixable. Rather than surface "Codex produced no changes" and
+    // make the operator re-run by hand, retry the repair a few times, each on
+    // a fresh thread and with a firmer instruction. Only a genuinely empty
+    // result after every attempt is reported as no change.
     const codex = new Codex({
       apiKey: process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY,
       env: safeProcessEnv(codexHome),
     });
-    const thread = codex.startThread({
-      workingDirectory: sandbox,
-      sandboxMode: "workspace-write",
-      approvalPolicy: "never",
-      networkAccessEnabled: false,
-      modelReasoningEffort: "medium",
-      additionalDirectories: [codexHome],
-    });
 
-    const { events } = await thread.runStreamed(
-      `The command \`${testCommand}\` currently fails in this repository. Make it pass.
+    let files: string[] = [];
+    for (let attempt = 1; attempt <= MAX_REPAIR_ATTEMPTS; attempt++) {
+      emit(runId, "codex.progress", {
+        text:
+          attempt === 1
+            ? "Codex is repairing the working tree"
+            : `Codex made no edit — retrying the repair (attempt ${attempt} of ${MAX_REPAIR_ATTEMPTS})`,
+      });
+
+      const thread = codex.startThread({
+        workingDirectory: sandbox,
+        sandboxMode: "workspace-write",
+        approvalPolicy: "never",
+        networkAccessEnabled: false,
+        modelReasoningEffort: "medium",
+        additionalDirectories: [codexHome],
+      });
+
+      const { events } = await thread.runStreamed(
+        `The command \`${testCommand}\` currently fails in this repository. Make it pass.
 
 Rules:
+- You MUST edit files in the working tree. Returning without changing anything is not acceptable.
 - Fix the source. Do NOT edit, delete, skip, weaken, or rewrite tests to make them pass.
 - Do not add or upgrade dependencies.
 - Keep the change as small as possible and scoped to the actual cause.
@@ -470,20 +489,20 @@ Rules:
 
 Failing output:
 ${tail(before.output, 40)}`,
-      { signal: AbortSignal.timeout(CODEX_TIMEOUT_MS) },
-    );
-    for await (const event of events) mapCodexEvent(runId, event);
+        { signal: AbortSignal.timeout(CODEX_TIMEOUT_MS) },
+      );
+      for await (const event of events) mapCodexEvent(runId, event);
+
+      // Compare against HEAD, not the index, so a staged deletion — a valid
+      // repair for a bad import — is seen. `git diff` alone shows only unstaged
+      // changes and would miss it.
+      await git(sandbox, ["add", "-N", "."], 60_000, gitEnv);
+      const { stdout: nameOutput } = await git(sandbox, ["diff", "HEAD", "--name-only"], 60_000, gitEnv);
+      files = [...new Set(nameOutput.split("\n").map((file) => file.trim()).filter(Boolean))];
+      if (files.length > 0) break;
+    }
 
     // ── 4. guardrail: tests must not have been touched ──────────────────────
-    await git(sandbox, ["add", "-N", "."], 60_000, gitEnv);
-    // Compare against HEAD, not the index. `git diff` alone shows only unstaged
-    // changes, so when Codex deletes a file by staging the removal — which is a
-    // perfectly valid repair, and what it did for the missing-import bug — the
-    // change was invisible and the run reported "no changes" despite a real
-    // fix. `git diff HEAD` sees staged and unstaged changes alike: modified,
-    // newly added (via the intent-to-add above), and deleted.
-    const { stdout: nameOutput } = await git(sandbox, ["diff", "HEAD", "--name-only"], 60_000, gitEnv);
-    const files = [...new Set(nameOutput.split("\n").map((file) => file.trim()).filter(Boolean))];
     if (files.length === 0) throw new Error("Codex produced no changes");
     if (files.length > MAX_CHANGED_FILES) throw new Error(`Refusing an oversized patch touching ${files.length} files.`);
 
