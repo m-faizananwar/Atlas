@@ -112,14 +112,31 @@ export async function chatWithMemory(input: {
         limit: z.number().nullable(),
       }),
       execute: async ({ branch, limit }) => {
-        const rows = await listRecentCommits({
-          token: activeToken,
-          fullName: input.fullName,
-          branch: branch || input.defaultBranch,
-          limit: limit ?? 20,
-        });
-        rows.forEach((commit) => citations.add(`commit ${commit.sha}`));
-        return JSON.stringify(rows);
+        const count = limit ?? 20;
+        const fetchCommits = (ref?: string) =>
+          listRecentCommits({ token: activeToken, fullName: input.fullName, branch: ref, limit: count });
+        const requested = branch || input.defaultBranch;
+        try {
+          let rows = await fetchCommits(requested);
+          // A stale or wrong stored default branch makes `?sha=<branch>` return
+          // nothing (or 404). Fall back to the repository's real default branch
+          // — GitHub picks it when no sha is given — so authorship questions
+          // still resolve instead of failing.
+          if (rows.length === 0 && requested) rows = await fetchCommits(undefined);
+          rows.forEach((commit) => citations.add(`commit ${commit.sha}`));
+          return JSON.stringify(rows);
+        } catch {
+          try {
+            const rows = await fetchCommits(undefined);
+            rows.forEach((commit) => citations.add(`commit ${commit.sha}`));
+            return JSON.stringify(rows);
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            // Give the model the real error and clear instructions, so it does
+            // not paraphrase a 404 as an "authentication error".
+            return `Could not list commits for ${input.fullName} (${message}). Answer from pull requests and search_engineering_context, and note that commit-level authorship was unavailable — do not call it an authentication problem unless the error text says so.`;
+          }
+        }
       },
     });
 
