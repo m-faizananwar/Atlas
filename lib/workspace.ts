@@ -125,8 +125,6 @@ export async function requireWorkspaceData(nextPath = "/app"): Promise<Workspace
   if (account.workspaces.length === 0) redirect("/app/onboarding");
   const cookieStore = await cookies();
   const requestedWorkspaceId = cookieStore.get(ACTIVE_WORKSPACE_COOKIE)?.value;
-  const activeWorkspace = account.workspaces.find((workspace) => workspace.id === requestedWorkspaceId)
-    ?? account.workspaces[0];
 
   if (account.provider === "local") {
     const context = await getLocalWorkspaceContext();
@@ -143,6 +141,28 @@ export async function requireWorkspaceData(nextPath = "/app"): Promise<Workspace
   }
 
   const supabase = await createClient();
+
+  // Choose the active workspace. A valid cookie always wins. Otherwise —
+  // typically a fresh login on a new device, where the cookie is absent —
+  // prefer a workspace that actually has a connected repository over an empty
+  // one, instead of an arbitrary "first". A user with a repo workspace and a
+  // bare starter workspace would otherwise land on the empty one and think
+  // their data was lost; it is simply on the other workspace.
+  let activeWorkspace =
+    account.workspaces.find((workspace) => workspace.id === requestedWorkspaceId) ?? null;
+  if (!activeWorkspace && account.workspaces.length > 1) {
+    const { data: reposByWorkspace } = await supabase
+      .from("github_repositories")
+      .select("workspace_id")
+      .in(
+        "workspace_id",
+        account.workspaces.map((workspace) => workspace.id),
+      )
+      .eq("sync_status", "active");
+    const withRepo = new Set((reposByWorkspace || []).map((row) => String(row.workspace_id)));
+    activeWorkspace = account.workspaces.find((workspace) => withRepo.has(workspace.id)) ?? null;
+  }
+  activeWorkspace = activeWorkspace ?? account.workspaces[0];
   const user = account.user;
   const { data: membership, error: membershipError } = await supabase
     .from("workspace_members")
