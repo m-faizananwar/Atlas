@@ -178,7 +178,7 @@ export function MemoryGraph({ repo }: { repo: string }) {
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#101414]">
+    <div className="app-glass-panel rounded-2xl border border-white/10">
       <div className="flex items-center gap-2.5 border-b border-white/8 px-5 py-4">
         <span className="bg-primary/10 text-primary grid size-8 place-items-center rounded-lg">
           <Network className="size-4" />

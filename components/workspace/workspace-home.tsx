@@ -31,7 +31,7 @@ export function WorkspaceHome({ data }: { data: WorkspaceData }) {
       {!connected && <FirstRun hasRepositories={connected} />}
 
       <section className="mt-8 grid gap-4 xl:grid-cols-[1.45fr_0.55fr]">
-        <div className="grain relative overflow-hidden rounded-2xl border border-white/10 bg-[#101414] p-6 sm:p-7">
+        <div className="app-glass-panel grain relative overflow-hidden rounded-2xl border border-white/10 p-6 sm:p-7">
           <div aria-hidden className="absolute -top-44 -right-36 size-96 rounded-full bg-[radial-gradient(circle,rgba(138,233,208,0.18),transparent_67%)] blur-2xl" />
           <div className="relative">
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -73,7 +73,7 @@ export function WorkspaceHome({ data }: { data: WorkspaceData }) {
             It now reports configuration state the page can actually verify.
             Less dramatic, but every row is checkable, and a capability that is
             off says so rather than glowing green. */}
-        <div className="rounded-2xl border border-white/10 bg-[#101414] p-6">
+        <div className="app-glass-panel rounded-2xl border border-white/10 p-6">
           <div className="flex items-center justify-between">
             <p className="font-mono text-[9px] tracking-[0.15em] text-white/30 uppercase">
               This workspace
@@ -107,7 +107,7 @@ export function WorkspaceHome({ data }: { data: WorkspaceData }) {
       </section>
 
       <section className="mt-5 grid gap-4 lg:grid-cols-[1fr_0.8fr]">
-        <div className="rounded-2xl border border-white/10 bg-[#101414] p-6">
+        <div className="app-glass-panel rounded-2xl border border-white/10 p-6">
           <div className="flex items-center justify-between"><div><p className="font-mono text-[9px] tracking-[0.15em] text-white/30 uppercase">Recent activity</p><h3 className="font-display mt-2 text-lg font-semibold">Release flight recorder</h3></div><Clock3 className="size-4 text-white/25" /></div>
           <div className="mt-6 space-y-0">
             {data.deployments.length === 0 ? (
@@ -133,7 +133,7 @@ export function WorkspaceHome({ data }: { data: WorkspaceData }) {
             )}
           </div>
         </div>
-        <Link href="/app/memory" className="group rounded-2xl border border-white/10 bg-[#101414] p-6 transition-colors hover:border-primary/20 hover:bg-primary/[0.025]">
+        <Link href="/app/memory" className="app-glass-panel group rounded-2xl border border-white/10 p-6 transition-colors hover:border-primary/20 hover:bg-primary/[0.04]">
           <p className="font-mono text-[9px] tracking-[0.15em] text-white/30 uppercase">Engineering memory</p>
           <h3 className="font-display mt-2 text-lg font-semibold">{data.memories[0]?.title || "Learning starts after recovery."}</h3>
           <p className="mt-3 text-xs leading-5 text-white/38">{data.memories[0]?.summary || "Completed incidents become evidence-linked memories Atlas can retrieve during the next similar release."}</p>

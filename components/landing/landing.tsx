@@ -1,429 +1,229 @@
 import Link from "next/link";
 import {
-  ArrowUpRight,
-  ArrowRight,
+  Activity,
   ArrowDown,
-  Play,
-  Sparkles,
+  ArrowRight,
+  ArrowUpRight,
   Check,
+  CircleDot,
+  FileText,
+  GitFork,
+  Play,
   Radio,
   ScanSearch,
-  GitFork,
   ShieldCheck,
-  RotateCcw,
-  FileText,
-  GitBranch,
+  Sparkles,
+  Terminal,
 } from "lucide-react";
 
+import { ProductShowcase } from "@/components/landing/product-showcase";
 import { SiteNav } from "@/components/landing/site-nav";
 import { SmoothScroll } from "@/components/landing/smooth-scroll";
 
 export function Landing() {
   return (
-    <div
-      id="top"
-      className="dark text-foreground relative min-h-svh overflow-x-clip bg-[#08080a]"
-    >
-      {/* hero-matched ambient: glows distributed down the whole page so every
-          section below the hero gets the same gradient bloom */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-      >
-        <div className="absolute top-[30%] right-[2%] h-[44rem] w-[44rem] rounded-full bg-[radial-gradient(circle,rgba(214,247,224,0.16),transparent_62%)] blur-3xl" />
-        <div className="absolute top-[46%] -left-[8%] h-[40rem] w-[40rem] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.07),transparent_64%)] blur-3xl" />
-        <div className="absolute top-[64%] right-[6%] h-[42rem] w-[42rem] rounded-full bg-[radial-gradient(circle,rgba(214,247,224,0.14),transparent_62%)] blur-3xl" />
-        <div className="absolute top-[82%] -left-[4%] h-[40rem] w-[40rem] rounded-full bg-[radial-gradient(circle,rgba(214,247,224,0.11),transparent_64%)] blur-3xl" />
-        <div
-          className="absolute inset-0 opacity-[0.3]"
-          style={{
-            backgroundImage:
-              "radial-gradient(rgba(255,255,255,0.5) 0.5px, transparent 0.6px)",
-            backgroundSize: "48px 48px",
-          }}
-        />
-      </div>
-
+    <div id="top" className="landing-root dark relative min-h-svh overflow-x-clip bg-[#050607] text-foreground">
+      <AmbientField />
       <SiteNav />
       <SmoothScroll />
-
-      <Hero />
-      <Thesis />
-      <LoopSection />
-      <ProofSection />
-      <CTA />
+      <main>
+        <Hero />
+        <TrustRail />
+        <ProductStory />
+        <DeliveryLoop />
+        <ProofGate />
+        <Principles />
+        <FinalCTA />
+      </main>
       <Footer />
     </div>
   );
 }
 
-/* ------------------------------ HERO ------------------------------ */
-
-const heroNodes = [
-  {
-    icon: Radio,
-    name: "Record",
-    phase: "01",
-    pos: "top-[16%] left-[5%] sm:left-[7%]",
-    align: "left" as const,
-  },
-  {
-    icon: ScanSearch,
-    name: "Investigate",
-    phase: "02",
-    pos: "top-[22%] right-[5%] sm:right-[7%]",
-    align: "right" as const,
-  },
-  {
-    icon: GitFork,
-    name: "TimeShift",
-    phase: "03",
-    pos: "bottom-[24%] left-[5%] sm:left-[8%]",
-    align: "left" as const,
-  },
-  {
-    icon: ShieldCheck,
-    name: "Prove",
-    phase: "04",
-    pos: "bottom-[20%] right-[5%] sm:right-[7%]",
-    align: "right" as const,
-  },
-];
+function AmbientField() {
+  return (
+    <div aria-hidden className="landing-ambient pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      <div className="aurora aurora-one" />
+      <div className="aurora aurora-two" />
+      <div className="aurora aurora-three" />
+      <div className="landing-grid" />
+      <div className="landing-vignette" />
+    </div>
+  );
+}
 
 function Hero() {
   return (
-    <section className="px-3 pt-20 sm:px-4 sm:pt-24">
-      <div className="grain relative mx-auto flex min-h-[42rem] flex-col overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#080809] sm:min-h-[46rem]">
-        {/* radial light source bleeding in from the upper-right */}
-        <div aria-hidden className="pointer-events-none absolute inset-0">
-          <div className="absolute -top-[10%] right-[2%] h-[42rem] w-[42rem] rounded-full bg-[radial-gradient(circle,rgba(214,247,224,0.55),rgba(180,200,190,0.15)_45%,transparent_70%)] opacity-70 blur-2xl" />
-          <div className="absolute top-[30%] right-[18%] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.35),transparent_65%)] opacity-50 blur-3xl" />
-          <div className="absolute inset-0 bg-[radial-gradient(120%_120%_at_50%_30%,transparent_40%,rgba(0,0,0,0.7))]" />
-          <div
-            className="absolute inset-0 opacity-[0.5]"
-            style={{
-              backgroundImage:
-                "radial-gradient(rgba(255,255,255,0.6) 0.5px, transparent 0.6px)",
-              backgroundSize: "46px 46px",
-              maskImage: "radial-gradient(80% 80% at 50% 60%, black, transparent)",
-            }}
-          />
+    <section className="relative px-3 pt-20 sm:px-5 sm:pt-24">
+      <div className="hero-glass grain relative mx-auto flex min-h-[calc(100svh-6rem)] max-w-[1500px] overflow-hidden rounded-[2rem] border border-white/10">
+        <div aria-hidden className="hero-atmosphere">
+          <div className="hero-glow" />
+          <div className="hero-orbit orbit-one" />
+          <div className="hero-orbit orbit-two" />
+          <div className="hero-orbit orbit-three" />
         </div>
 
-        {/* faint connector rails between the orbital nodes */}
-        <svg
-          aria-hidden
-          className="hero-connectors pointer-events-none absolute inset-0 h-full w-full"
-          viewBox="0 0 1000 600"
-          preserveAspectRatio="none"
-        >
-          <g fill="none" stroke="rgba(255,255,255,0.10)" strokeWidth="1">
-            <path d="M150 150 C 320 150, 360 250, 500 250" />
-            <path d="M850 190 C 700 190, 660 280, 500 280" />
-            <path d="M150 470 C 330 470, 380 360, 500 320" />
-            <path d="M850 440 C 690 440, 640 350, 500 320" />
-          </g>
-        </svg>
+        <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center justify-center px-5 py-24 text-center sm:px-10">
+          <div className="animate-rise hero-eyebrow">
+            <span><i /> Atlas is online</span>
+            <span className="hero-eyebrow-divider" />
+            <span>Supervised AI delivery</span>
+          </div>
 
-        {/* orbital nodes — the four stages of the loop */}
-        {heroNodes.map((n) => {
-          const Icon = n.icon;
-          return (
-            <div
-              key={n.name}
-              className={`hero-node absolute z-10 hidden items-center gap-3 md:flex ${n.pos} ${
-                n.align === "right" ? "flex-row-reverse text-right" : ""
-              }`}
-            >
-              <span className="flex size-11 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-white/90 backdrop-blur-sm">
-                <Icon className="size-4.5" strokeWidth={1.75} />
-              </span>
-              <div>
-                <p className="flex items-center gap-1.5 text-[15px] font-medium text-white">
-                  <span className="size-1.5 rounded-full bg-white/60" />
-                  {n.name}
-                </p>
-                <p className="font-mono text-xs text-white/45">Phase {n.phase}</p>
-              </div>
-            </div>
-          );
-        })}
-
-        {/* center stack */}
-        <div className="relative z-20 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 py-24 text-center">
-          <Link
-            href="/demo"
-            className="animate-rise flex size-12 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-white backdrop-blur-sm transition-colors hover:bg-white/15"
-            aria-label="Run the demo"
-          >
-            <Play className="size-4 fill-current" />
-          </Link>
-
-          <a
-            href="#proof"
-            className="animate-rise mt-7 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3.5 py-1.5 font-mono text-[11px] tracking-wide text-white/80 backdrop-blur-sm transition-colors [animation-delay:40ms] hover:bg-white/10"
-          >
-            <Sparkles className="size-3.5" />
-            See how the proof gate works
-            <ArrowRight className="size-3.5" />
-          </a>
-
-          <h1 className="animate-rise font-display mt-7 text-5xl leading-[1.02] font-semibold tracking-tight text-balance text-white [animation-delay:60ms] sm:text-6xl lg:text-[5rem]">
-            Stop shipping fixes{" "}
-            <span className="bg-gradient-to-r from-white via-white/75 to-white/25 bg-clip-text text-transparent">
-              unproven.
-            </span>
+          <h1 className="animate-rise font-display mt-7 w-full max-w-5xl text-[clamp(3.5rem,8vw,7.7rem)] leading-[0.88] font-semibold tracking-[-0.065em] text-balance text-white [animation-delay:60ms]">
+            Stop shipping fixes <span className="hero-shimmer">unproven.</span>
           </h1>
 
-          <p className="animate-rise mt-6 max-w-xl text-lg leading-relaxed text-balance text-white/65 [animation-delay:120ms]">
-            Most incident tools stop at a theory. Atlas reconstructs the causal chain
-            from linked evidence, replays the timeline you didn&apos;t take, and refuses
-            to call a patch ready until a test that failed now passes.
+          <p className="animate-rise mt-8 w-full max-w-2xl text-base leading-relaxed text-balance text-white/60 [animation-delay:120ms] sm:text-lg">
+            Atlas investigates production incidents from linked evidence, explores the
+            timeline you did not take, and lets Codex repair code only behind an
+            immutable red-to-green proof gate.
           </p>
 
-          <div className="animate-rise mt-9 flex flex-wrap items-center justify-center gap-3 [animation-delay:180ms]">
-            <Link
-              href="/signup"
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-5 text-[15px] font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/12"
-            >
-              Create workspace
-              <ArrowUpRight className="size-4" />
+          <div className="animate-rise mt-9 flex flex-col items-center gap-3 [animation-delay:180ms] sm:flex-row">
+            <Link href="/demo" className="liquid-button liquid-button-primary group">
+              <Play className="size-4 fill-current" />
+              Run the demo
+              <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
-            <Link
-              href="/demo"
-              className="inline-flex h-11 items-center rounded-full bg-white px-6 text-[15px] font-semibold text-black transition-colors hover:bg-white/90"
-            >
-              Try guest demo
+            <Link href="/signup" className="liquid-button liquid-button-secondary">
+              Create workspace <ArrowRight className="size-4" />
             </Link>
+          </div>
+
+          <div className="animate-rise mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 font-mono text-[10px] tracking-wide text-white/38 [animation-delay:240ms] sm:text-[11px]">
+            <span>NO ACCOUNT REQUIRED</span>
+            <span>SEEDED TELEMETRY, CLEARLY LABELLED</span>
+            <span>REAL SANDBOX TEST</span>
           </div>
         </div>
 
-        {/* bottom-left scroll cue */}
-        <a
-          href="#thesis"
-          className="absolute bottom-6 left-6 z-20 flex items-center gap-3 text-white/60 transition-colors hover:text-white"
-        >
-          <span className="flex size-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] backdrop-blur-sm">
-            <ArrowDown className="size-4" />
-          </span>
-          <span className="font-mono text-xs tracking-wide">01 / 04 · Scroll down</span>
+        <div className="hero-float hero-float-left glass-surface" aria-hidden>
+          <span><Radio size={14} /> Flight Recorder</span>
+          <strong>Every event. One timeline.</strong>
+          <div className="mini-wave"><i /><i /><i /><i /><i /><i /><i /><i /></div>
+        </div>
+        <div className="hero-float hero-float-right glass-surface" aria-hidden>
+          <span><ShieldCheck size={14} /> Proof gate</span>
+          <strong><i className="fail-dot" /> Red <ArrowRight size={13} /> <i className="ok-dot" /> Green</strong>
+          <small>Identical regression test</small>
+        </div>
+
+        <a href="#product" className="hero-scroll">
+          <span><ArrowDown size={15} /></span>
+          Explore the loop
         </a>
+      </div>
+    </section>
+  );
+}
 
-        {/* bottom-right stage pager */}
-        <div className="absolute right-6 bottom-7 z-20 hidden text-right sm:block">
-          <p className="text-sm text-white/70">Incident stages</p>
-          <div className="mt-2 flex items-center justify-end gap-1.5">
-            <span className="h-1 w-8 rounded-full bg-white/70" />
-            <span className="h-1 w-5 rounded-full bg-white/25" />
-            <span className="h-1 w-5 rounded-full bg-white/25" />
-            <span className="h-1 w-5 rounded-full bg-white/25" />
-          </div>
+function TrustRail() {
+  return (
+    <section aria-label="Atlas implementation highlights" className="px-5 py-10">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-4 text-xs text-white/48 sm:justify-between">
+        <span className="trust-mark"><Sparkles size={14} /> GPT-5.6 Investigator</span>
+        <i className="trust-divider" />
+        <span className="trust-mark"><Terminal size={14} /> Codex repair</span>
+        <i className="trust-divider" />
+        <span className="trust-mark"><CircleDot size={14} /> Evidence-linked claims</span>
+        <i className="trust-divider" />
+        <span className="trust-mark"><ShieldCheck size={14} /> Human approval</span>
+      </div>
+    </section>
+  );
+}
+
+function ProductStory() {
+  return (
+    <section id="product" className="scroll-mt-24 px-4 py-20 sm:px-6 sm:py-28">
+      <div className="mx-auto max-w-[1400px]">
+        <div className="grid gap-8 lg:grid-cols-[0.78fr_1.22fr] lg:items-end">
+          <SectionHead
+            kicker="One incident. One system."
+            title="From broken release to proven recovery."
+            desc="Atlas turns the fragments your machines already witnessed into one supervised flow. Explore the same seeded checkout incident across four decisive moments."
+          />
+          <p data-animate className="max-w-xl text-sm leading-relaxed text-white/43 lg:ml-auto lg:text-right">
+            Product preview · synthetic scenario data. The public demo replays the full
+            event stream without credentials while its regression test executes for real.
+          </p>
+        </div>
+        <div className="mt-12" data-animate-card>
+          <ProductShowcase />
         </div>
       </div>
-
-      {/* trust strip beneath the panel */}
-      <div className="text-muted-foreground mx-auto mt-8 flex max-w-5xl flex-wrap items-center justify-center gap-x-8 gap-y-3 font-mono text-xs">
-        <span className="flex items-center gap-1.5">
-          <Check className="text-primary size-3.5" /> Red → green gate before ship
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Check className="text-primary size-3.5" /> Human-in-the-loop approval
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Check className="text-primary size-3.5" /> Evidence-linked causal claims
-        </span>
-      </div>
     </section>
   );
 }
 
-/* ----------------------------- THESIS ----------------------------- */
-
-function Thesis() {
-  return (
-    <section id="thesis" className="scroll-mt-24 px-4 py-12 sm:py-14">
-      <div className="mx-auto max-w-6xl text-center" data-animate>
-        <p className="text-primary font-mono text-xs tracking-[0.18em] uppercase">
-          Why the loop matters
-        </p>
-        <p className="font-display mt-5 text-3xl leading-tight font-medium tracking-tight text-balance sm:text-4xl lg:text-5xl">
-          Most tools stop at{" "}
-          <span className="text-muted-foreground decoration-fail/60 line-through">
-            root cause
-          </span>
-          . Atlas proves the fix{" "}
-          <span className="text-primary">before you ship it</span> and shows you{" "}
-          <span className="text-primary">the timeline you avoided</span>.
-        </p>
-        <p className="text-muted-foreground mx-auto mt-6 max-w-2xl">
-          The evidence gathered during investigation is the exact material a reviewer
-          needs to trust the patch. It is one connected workflow, from &ldquo;what
-          broke?&rdquo; to &ldquo;here is a test that proves it is fixed.&rdquo;
-        </p>
-      </div>
-    </section>
-  );
-}
-
-/* ------------------------------ LOOP ------------------------------ */
-
-const loopNodes = [
-  {
-    icon: Radio,
-    tag: "Source",
-    title: "Deploy events + telemetry",
-    body: "Every deploy, migration, flag toggle, and metric snapshot appended to one ordered evidence log.",
-  },
-  {
-    icon: ScanSearch,
-    tag: "Reason",
-    title: "Causal chain, classified",
-    body: "Each edge is labelled observed, inferred, or uncertain — and links back to the commit, log, or metric window behind it.",
-  },
-  {
-    icon: ShieldCheck,
-    tag: "Destination",
-    title: "A patch with executable proof",
-    body: "A regression test derived from the incident runs in a sandbox. Fails before, passes after — or the fix never reaches you.",
-  },
+const loopStages = [
+  { index: "01", icon: Activity, title: "Release Commander", when: "Before", text: "Reads the diff, migration surface, and flag changes before the release moves." },
+  { index: "02", icon: Radio, title: "Flight Recorder", when: "During", text: "Preserves deploy events, actors, signals, and evidence in one ordered record." },
+  { index: "03", icon: ScanSearch, title: "Investigator + TimeShift", when: "Incident", text: "Builds an evidence-linked causal chain, then branches the timeline at the intervention." },
+  { index: "04", icon: ShieldCheck, title: "ProofPatch", when: "Repair", text: "Lets Codex change scoped source only, then independently enforces red-to-green proof." },
+  { index: "05", icon: FileText, title: "Engineering Memory", when: "After", text: "Carries the causal record, recovery, and prevention insight into the postmortem." },
 ];
 
-const stages = [
-  { icon: GitBranch, name: "Release Commander", when: "Before deploy" },
-  { icon: Radio, name: "Flight Recorder", when: "During deploy" },
-  { icon: ScanSearch, name: "Investigator", when: "Incident" },
-  { icon: GitFork, name: "TimeShift", when: "Counterfactual" },
-  { icon: ShieldCheck, name: "ProofPatch", when: "Remediation" },
-  { icon: RotateCcw, name: "Recovery", when: "Resolution" },
-  { icon: FileText, name: "Engineering Memory", when: "After" },
-];
-
-function LoopSection() {
+function DeliveryLoop() {
   return (
-    <section id="loop" className="scroll-mt-24 px-6 py-24 sm:px-10 lg:px-16">
-      <div className="mx-auto max-w-none">
+    <section id="workflow" className="scroll-mt-24 px-4 py-20 sm:px-6 sm:py-28">
+      <div className="mx-auto max-w-[1400px]">
         <SectionHead
-          kicker="The delivery loop"
-          title="Every incident produces its own proof."
-          desc="A closed loop wired source → reasoning → destination. Deploy evidence feeds a causal graph that becomes the regression test gating the fix — and the postmortem writes itself from the same artifacts."
+          kicker="The supervised delivery loop"
+          title="One continuous line of evidence."
+          desc="Each stage inherits the facts produced by the one before it. Nothing consequential happens until an engineer approves it."
         />
-        <div className="mt-12 grid items-stretch gap-4 md:grid-cols-3">
-          {loopNodes.map((n, i) => {
-            const Icon = n.icon;
+        <div className="loop-stack mt-14">
+          {loopStages.map((stage) => {
+            const Icon = stage.icon;
             return (
-              <div key={n.tag} data-animate-card className="relative">
-                <div className="grain relative h-full overflow-hidden rounded-3xl border border-white/10 bg-[#080809] p-6">
-                  <div aria-hidden className="pointer-events-none absolute inset-0">
-                    <div className="absolute -top-[30%] right-0 h-[22rem] w-[22rem] rounded-full bg-[radial-gradient(circle,rgba(214,247,224,0.50),rgba(180,200,190,0.12)_45%,transparent_70%)] opacity-65 blur-2xl" />
-                    <div className="absolute top-[25%] right-[15%] h-[14rem] w-[14rem] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.28),transparent_65%)] opacity-45 blur-3xl" />
-                    <div className="absolute inset-0 bg-[radial-gradient(120%_120%_at_50%_20%,transparent_40%,rgba(0,0,0,0.55))]" />
-                  </div>
-                  <span className="relative z-10 font-mono text-[10px] tracking-[0.16em] text-white/50 uppercase">
-                    {n.tag}
-                  </span>
-                  <div className="relative z-10 mt-4 flex size-11 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.06] text-white/90 backdrop-blur-sm">
-                    <Icon className="size-5" strokeWidth={1.75} />
-                  </div>
-                  <h3 className="font-display relative z-10 mt-4 text-lg font-medium text-white">
-                    {n.title}
-                  </h3>
-                  <p className="relative z-10 mt-2 text-sm leading-relaxed text-white/55">
-                    {n.body}
-                  </p>
-                </div>
-                {i < loopNodes.length - 1 && (
-                  <span className="absolute top-1/2 -right-3.5 z-10 hidden -translate-y-1/2 text-white/40 md:block">
-                    →
-                  </span>
-                )}
-              </div>
+              <article key={stage.title} data-animate-card className="loop-card glass-surface">
+                <div className="loop-number">{stage.index}</div>
+                <div className="loop-icon"><Icon size={20} strokeWidth={1.6} /></div>
+                <div className="loop-copy"><span>{stage.when}</span><h3>{stage.title}</h3><p>{stage.text}</p></div>
+                <ArrowUpRight className="loop-arrow" size={18} />
+              </article>
             );
           })}
         </div>
-
-        {/* seven stages strip */}
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {stages.map((s) => (
-            <div
-              key={s.name}
-              data-animate-card
-              className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 backdrop-blur-sm"
-            >
-              <s.icon className="size-4 shrink-0 text-white/70" strokeWidth={1.75} />
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-white">{s.name}</p>
-                <p className="font-mono text-[10px] tracking-wide text-white/40">
-                  {s.when}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
     </section>
   );
 }
 
-/* ------------------------------ PROOF ----------------------------- */
-
-function ProofSection() {
+function ProofGate() {
   return (
-    <section id="proof" className="scroll-mt-24 px-4 py-24">
-      <div className="mx-auto max-w-none">
-        <div className="grain relative overflow-hidden rounded-[2rem] border border-white/10 bg-[#080809] p-8 sm:p-12">
-          <div aria-hidden className="pointer-events-none absolute inset-0">
-            <div className="absolute -top-[20%] right-[2%] h-[36rem] w-[36rem] rounded-full bg-[radial-gradient(circle,rgba(214,247,224,0.50),rgba(180,200,190,0.12)_45%,transparent_70%)] opacity-65 blur-2xl" />
-            <div className="absolute top-[30%] right-[18%] h-[22rem] w-[22rem] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.28),transparent_65%)] opacity-45 blur-3xl" />
-            <div className="absolute inset-0 bg-[radial-gradient(120%_120%_at_50%_20%,transparent_40%,rgba(0,0,0,0.55))]" />
-          </div>
-          <div
-            data-animate
-            className="relative z-10 grid items-center gap-10 lg:grid-cols-[1fr_auto]"
-          >
-            <div>
-              <div className="flex items-center gap-3">
-                <span className="rounded-full border border-white/15 px-2.5 py-1 font-mono text-[10px] tracking-wide text-white/60">
-                  THE GATE
-                </span>
-                <span className="font-mono text-xs text-white/45">Phase 04 · Prove</span>
-              </div>
-              <h2 className="font-display mt-5 max-w-2xl text-3xl leading-tight font-semibold tracking-tight text-balance text-white sm:text-4xl">
-                A fix is not ready because the AI says so. It is ready because a test
-                that failed now passes.
-              </h2>
-              <p className="mt-4 max-w-xl text-white/55">
-                Test-first repair is well established — from a written issue, a commit,
-                or a security scan. Atlas derives the failing test from the production
-                signal itself, runs it in an isolated sandbox, and structurally cannot
-                mark the patch ready unless it failed before and passes after.
-              </p>
-              <div className="mt-6 flex flex-wrap gap-2 font-mono text-[11px] text-white/40">
-                {[
-                  "Incident-derived test",
-                  "Isolated sandbox run",
-                  "Red → green enforced",
-                  "Human approves",
-                ].map((t) => (
-                  <span
-                    key={t}
-                    className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 backdrop-blur-sm"
-                  >
-                    {t}
-                  </span>
-                ))}
-              </div>
+    <section id="proof" className="scroll-mt-24 px-4 py-20 sm:px-6 sm:py-28">
+      <div className="proof-feature grain relative mx-auto max-w-[1400px] overflow-hidden rounded-[2.25rem] border border-white/10">
+        <div className="proof-feature-glow" aria-hidden />
+        <div className="relative z-10 grid gap-14 px-6 py-14 sm:px-12 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+          <div data-animate>
+            <p className="section-kicker"><ShieldCheck size={14} /> The immutable gate</p>
+            <h2 className="font-display mt-5 max-w-xl text-4xl leading-[1.02] font-semibold tracking-[-0.04em] text-balance sm:text-5xl">
+              AI proposes. Executable proof decides.
+            </h2>
+            <p className="mt-6 max-w-xl leading-relaxed text-white/55">
+              Atlas creates the incident-specific regression oracle before Codex starts.
+              The repair stays locked unless the identical test fails before the change
+              and passes after it.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-2">
+              {["Test locked first", "One-file allowlist", "Network disabled", "Human approves"].map((item) => (
+                <span key={item} className="proof-chip"><Check size={12} /> {item}</span>
+              ))}
             </div>
+          </div>
 
-            <div className="flex shrink-0 justify-center">
-              <div className="w-full max-w-xs rounded-2xl border border-white/12 bg-black/50 p-4 font-mono text-[11px] leading-relaxed backdrop-blur-sm">
-                <p className="text-white/40">$ node --test</p>
-                <p className="text-fail mt-2">× cache namespace fallback is absent</p>
-                <p className="text-white/30">— applying patch —</p>
-                <p className="text-ok mt-2">✓ fallback protects a cold v2 cache</p>
-                <p className="mt-3 border-t border-white/10 pt-3 text-white/60">
-                  verify.result <span className="text-ok">{"{ passed: true }"}</span>
-                </p>
-              </div>
+          <div data-animate-card className="proof-console glass-surface">
+            <div className="proof-console-head"><span><i /><i /><i /></span><p>atlas sandbox / proof-gate</p><em>immutable test</em></div>
+            <div className="proof-console-body">
+              <p className="console-muted">$ node --test incident-2481.test.ts</p>
+              <div className="console-result console-red"><span>×</span><p><strong>cache namespace fallback is absent</strong><small>before patch · exit 1</small></p></div>
+              <div className="console-process"><i /><span>Codex edits cache-client.ts</span><i /></div>
+              <p className="console-muted">$ node --test incident-2481.test.ts</p>
+              <div className="console-result console-green"><span>✓</span><p><strong>fallback protects a cold v2 cache</strong><small>after patch · exit 0</small></p></div>
+              <div className="console-approved"><ShieldCheck size={15} /> Verification passed · ready for review</div>
             </div>
           </div>
         </div>
@@ -432,104 +232,58 @@ function ProofSection() {
   );
 }
 
-/* ------------------------------ CTA ------------------------------- */
+const principles = [
+  { icon: CircleDot, title: "Evidence before confidence", text: "Every causal claim links to a commit, log line, metric window, or flag event." },
+  { icon: GitFork, title: "Uncertainty stays visible", text: "Observed, inferred, and uncertain relationships are classified instead of flattened." },
+  { icon: ShieldCheck, title: "Approval before consequence", text: "Atlas proposes patches and recovery. The operator remains the release authority." },
+];
 
-function CTA() {
+function Principles() {
   return (
-    <section id="access" className="scroll-mt-24 px-4 pb-28">
-      <div className="grain relative mx-auto max-w-none overflow-hidden rounded-[2.5rem] border border-white/10 bg-[#080809] px-6 py-16 text-center sm:py-20">
-        <div aria-hidden className="pointer-events-none absolute inset-0">
-          <div className="absolute -top-[20%] right-[8%] h-[40rem] w-[40rem] rounded-full bg-[radial-gradient(circle,rgba(214,247,224,0.50),rgba(180,200,190,0.12)_45%,transparent_70%)] opacity-65 blur-2xl" />
-          <div className="absolute top-[20%] right-[22%] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.28),transparent_65%)] opacity-45 blur-3xl" />
-          <div className="absolute inset-0 bg-[radial-gradient(120%_120%_at_50%_10%,transparent_40%,rgba(0,0,0,0.65))]" />
-          <div
-            className="absolute inset-0 opacity-[0.06] [mask-image:radial-gradient(70%_70%_at_50%_0%,black,transparent)]"
-            style={{
-              backgroundImage:
-                "radial-gradient(rgba(255,255,255,0.8) 0.5px, transparent 0.6px)",
-              backgroundSize: "46px 46px",
-            }}
-          />
+    <section className="px-4 py-20 sm:px-6 sm:py-28">
+      <div className="mx-auto max-w-[1400px]">
+        <div className="mx-auto max-w-3xl text-center" data-animate>
+          <p className="section-kicker justify-center">Trust is a product feature</p>
+          <h2 className="font-display mt-5 text-4xl leading-tight font-semibold tracking-[-0.04em] text-balance sm:text-5xl">Built to earn the next permission.</h2>
         </div>
-        <p
-          data-animate
-          className="relative z-10 font-mono text-xs tracking-[0.18em] text-white/50 uppercase"
-        >
-          Built at OpenAI Build Week · in active development
-        </p>
-        <h2
-          data-animate
-          className="font-display relative z-10 mx-auto mt-5 max-w-2xl text-4xl leading-tight font-semibold tracking-tight text-balance text-white sm:text-5xl"
-        >
-          Watch a release break, then recover.
-        </h2>
-        <p data-animate className="relative z-10 mx-auto mt-5 max-w-xl text-white/55">
-          Create a persistent workspace for your team, or run the complete judge-safe
-          sandbox without an account. Synthetic telemetry, real test execution.
-        </p>
-        <div data-animate className="relative z-10 mt-8 flex flex-wrap justify-center gap-3">
-          <Link
-            href="/signup"
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-black transition-colors hover:bg-white/90"
-          >
-            Create your workspace
-            <ArrowUpRight className="size-4" />
-          </Link>
-          <Link
-            href="/demo"
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-5 text-[15px] font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/12"
-          >
-            Open guest sandbox
-          </Link>
+        <div className="mt-12 grid gap-4 md:grid-cols-3">
+          {principles.map((item) => <article key={item.title} data-animate-card className="principle-card glass-surface"><item.icon size={21} strokeWidth={1.6} /><h3>{item.title}</h3><p>{item.text}</p></article>)}
         </div>
       </div>
     </section>
   );
 }
 
-/* ----------------------------- FOOTER ----------------------------- */
+function FinalCTA() {
+  return (
+    <section id="access" className="px-4 pt-16 pb-28 sm:px-6">
+      <div className="final-cta grain relative mx-auto max-w-[1400px] overflow-hidden rounded-[2.5rem] border border-white/10 px-6 py-20 text-center sm:py-28">
+        <div className="final-cta-orb" aria-hidden />
+        <div className="relative z-10" data-animate>
+          <p className="section-kicker justify-center"><Sparkles size={14} /> The full loop is ready</p>
+          <h2 className="font-display mx-auto mt-6 max-w-4xl text-5xl leading-[0.98] font-semibold tracking-[-0.055em] text-balance sm:text-7xl">Watch a release break.<br /><span>Watch Atlas prove the way back.</span></h2>
+          <p className="mx-auto mt-6 max-w-xl text-white/52">No login, API key, database, or GitHub connection required. Synthetic telemetry is labelled; sandbox verification is real.</p>
+          <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link href="/demo" className="liquid-button liquid-button-primary group"><Play className="size-4 fill-current" /> Run the demo <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></Link>
+            <Link href="/signup" className="liquid-button liquid-button-secondary">Create workspace <ArrowRight className="size-4" /></Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function Footer() {
   return (
-    <footer className="border-border/60 border-t px-4 py-12">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 sm:flex-row">
-        <div className="flex items-center gap-2.5">
-          <span className="relative flex size-2.5">
-            <span className="bg-primary relative inline-flex size-2.5 rounded-full" />
-          </span>
-          <span className="font-display text-base font-semibold">atlas</span>
-          <span className="text-muted-foreground ml-2 text-sm">
-            Record. Investigate. Prove. Recover.
-          </span>
-        </div>
-        <p className="text-muted-foreground font-mono text-xs">
-          Evidence-first · reversible · reviewable
-        </p>
+    <footer className="border-t border-white/8 px-5 py-10">
+      <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-5 sm:flex-row">
+        <div className="flex items-center gap-3"><span className="atlas-mark">✦</span><span className="font-display text-lg font-semibold">atlas</span><span className="hidden text-sm text-white/35 md:inline">The AI operating system for software delivery.</span></div>
+        <p className="font-mono text-[10px] tracking-wide text-white/32">EVIDENCE-FIRST · SUPERVISED · PROVEN</p>
       </div>
     </footer>
   );
 }
 
-/* --------------------------- PRIMITIVES --------------------------- */
-
-function SectionHead({
-  kicker,
-  title,
-  desc,
-}: {
-  kicker: string;
-  title: string;
-  desc: string;
-}) {
-  return (
-    <div className="max-w-3xl" data-animate>
-      <p className="text-primary font-mono text-xs tracking-[0.18em] uppercase">
-        {kicker}
-      </p>
-      <h2 className="font-display mt-4 text-3xl leading-[1.08] font-semibold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">
-        {title}
-      </h2>
-      <p className="text-muted-foreground mt-4 text-lg leading-relaxed">{desc}</p>
-    </div>
-  );
+function SectionHead({ kicker, title, desc }: { kicker: string; title: string; desc: string }) {
+  return <div className="max-w-3xl" data-animate><p className="section-kicker">{kicker}</p><h2 className="font-display mt-5 text-4xl leading-[1.02] font-semibold tracking-[-0.04em] text-balance sm:text-5xl lg:text-6xl">{title}</h2><p className="mt-5 max-w-2xl text-base leading-relaxed text-white/50 sm:text-lg">{desc}</p></div>;
 }

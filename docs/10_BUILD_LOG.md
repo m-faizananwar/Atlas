@@ -209,6 +209,30 @@ Format per day: **Built** (what shipped) · **Codex** (what Codex generated/refa
 - ESLint and source-only TypeScript validation pass after the concurrent UI reconciliation.
 - Remote acceptance remains pending application of migration `202607200006_repository_first_workspaces.sql` and the updated Supabase schema/auth verifiers.
 
+### Flagship liquid-glass landing page
+
+**Built with Codex**
+- Reframed the public landing page around the proof-first promise and the no-login judge demo rather than the authenticated workspace funnel.
+- Added a responsive, keyboard-accessible product showcase for Investigation, TimeShift, ProofPatch, and Recovery using the seeded checkout incident; no marketing screenshot or third-party asset is required.
+- Added a dark-aurora liquid-glass system with progressive backdrop-filter, coarse-pointer, no-JavaScript, and reduced-motion fallbacks.
+- Added landing-route and CTA assertions to the existing end-to-end smoke runner.
+
+**Human decisions**
+- Keep “Run the demo” as the dominant conversion and workspace signup as the secondary action.
+- Use truthful code-rendered seeded scenario content and label it as a preview instead of presenting it as live telemetry.
+- Keep the visual treatment dark, restrained, and control-room credible rather than expanding into unrelated product features.
+
+### Product-wide visual reconciliation
+
+**Built with Codex**
+- Extended the landing page's dark-aurora liquid-glass system into the public control room, authentication and password flows, repository onboarding, workspace navigation, loading skeletons, and every authenticated tool page.
+- Reworked shared cards, buttons, status surfaces, sidebars, headers, workspace switcher, and empty states so dense operational pages retain hierarchy without becoming decorative marketing screens.
+- Preserved route behavior, evidence semantics, replay honesty labels, approval gates, and the `/demo` versus `/app/*` access boundary.
+
+**Verified**
+- Full 36-event replay journey passes from landing through postmortem.
+- All 33 unit and security tests, TypeScript validation, and the production Next.js build pass.
+
 ## Submission day — Tue Jul 21 PT
 
 - `/feedback` session ID: _(paste here AND in Devpost form)_

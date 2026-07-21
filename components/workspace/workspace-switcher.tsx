@@ -41,7 +41,7 @@ export function WorkspaceSwitcher({
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        className="flex w-full items-center gap-3 rounded-xl border border-white/8 bg-white/[0.035] px-3 py-2.5 text-left transition-colors hover:border-primary/20 hover:bg-white/[0.06]"
+        className="flex w-full items-center gap-3 rounded-xl border border-white/9 bg-white/[0.045] px-3 py-2.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.05)] transition-colors hover:border-primary/25 hover:bg-white/[0.075]"
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
           <FolderGit2 className="size-4" />
@@ -56,7 +56,7 @@ export function WorkspaceSwitcher({
       </button>
 
       {open && (
-        <div role="listbox" className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-xl border border-white/10 bg-[#111616] p-1.5 shadow-2xl shadow-black/50">
+        <div role="listbox" className="app-glass-panel absolute right-0 left-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-xl border border-white/10 p-1.5 shadow-2xl shadow-black/50">
           <p className="px-2.5 py-2 font-mono text-[8px] uppercase tracking-[0.15em] text-white/25">
             Switch repository
           </p>

@@ -141,3 +141,9 @@
 **Reason:** An empty account must not look as though it owns a checkout service, incident, latency metric, or learned memory. Repository-scoped workspaces make isolation and provenance understandable: every operational claim belongs to a system the user explicitly authorized.
 
 **Lifecycle:** Repository removal or App uninstall marks synchronization inactive but preserves historical evidence. An exact-match migration deletes untouched legacy starter workspaces only; any workspace with a real repository or non-starter project is preserved.
+
+## 2026-07-21 — The public landing page is demo-first and proof-first
+
+**Decision:** The public landing page leads with Atlas's immutable red-to-green proof promise and makes `/demo` its dominant action. Its product visuals are responsive code-rendered views of the labelled seeded incident, not customer screenshots or implied live telemetry. Workspace signup remains available as a secondary path.
+
+**Reason:** Hackathon judges need to understand Atlas's differentiator and enter the complete no-credential journey immediately. The proof gate, TimeShift branch, and supervised recovery communicate the actual product more credibly than generic feature cards, while keeping `/app/*` authentication boundaries unchanged.

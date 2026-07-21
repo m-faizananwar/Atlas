@@ -93,6 +93,13 @@ const started = Date.now();
 try {
   console.log(`\nAtlas smoke test → ${BASE}  (run ${RUN})\n`);
 
+  const landing = await fetch(BASE);
+  const landingHtml = await landing.text();
+  assert(landing.ok, "landing page responds successfully");
+  assert(landingHtml.includes("Stop shipping fixes"), "landing page presents the proof-first promise");
+  assert(landingHtml.includes('href="/demo"'), "landing page exposes the no-login demo path");
+  assert(landingHtml.includes('href="/signup"'), "landing page exposes workspace signup");
+
   const runtime = await fetch(`${BASE}/api/runtime`).then((r) => r.json());
   console.log(`  mode=${runtime.mode} openai=${runtime.openAIConfigured} codex=${runtime.codexConfigured}\n`);
 

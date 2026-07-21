@@ -43,10 +43,10 @@ export function WorkspaceShell({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-svh bg-[#0a0d0d] text-white">
+    <div className="workspace-canvas min-h-svh bg-[#070909] text-white">
       <div aria-hidden className="pointer-events-none fixed inset-0 opacity-[0.12] [background-image:radial-gradient(rgba(255,255,255,0.42)_0.5px,transparent_0.7px)] [background-size:42px_42px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]" />
       <div className="relative mx-auto flex min-h-svh max-w-[1600px]">
-        <aside className="sticky top-0 hidden h-svh w-[244px] shrink-0 flex-col border-r border-white/8 bg-[#090c0c]/90 backdrop-blur-xl lg:flex">
+        <aside className="app-sidebar sticky top-0 hidden h-svh w-[252px] shrink-0 flex-col border-r border-white/8 backdrop-blur-2xl lg:flex">
           <div className="flex h-16 items-center border-b border-white/8 px-5">
             <Link href="/" className="flex items-center gap-2.5">
               <span className="font-display grid size-7 place-items-center rounded-lg bg-white text-sm font-bold text-black">✦</span>
@@ -134,14 +134,14 @@ export function WorkspaceShell({
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 px-5 py-6 sm:px-8 lg:px-10 lg:py-8 xl:px-14 stagger-children">
+        <main className="app-main stagger-children min-w-0 flex-1 px-5 py-6 sm:px-8 lg:px-10 lg:py-8 xl:px-14">
           <div className="mb-4 lg:hidden">
             <WorkspaceSwitcher currentId={data.workspace.id} workspaces={data.workspaces} />
           </div>
           <div className="mb-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
             {nav.map((item) => <Link key={item.id} href={item.href} prefetch className={cn("shrink-0 rounded-full border px-3 py-1.5 text-[10px]", active === item.id ? "border-primary/35 bg-primary/10 text-primary" : "border-white/10 text-white/40")}>{item.name}</Link>)}
           </div>
-          <header className="flex flex-wrap items-start justify-between gap-4 border-b border-white/8 pb-6">
+          <header className="workspace-header flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-white/9 px-5 py-5">
             <div>
               <p className="font-mono text-[9px] tracking-[0.16em] text-white/30 uppercase">{data.workspace.name} / {eyebrow}</p>
               <h1 className="font-display mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>

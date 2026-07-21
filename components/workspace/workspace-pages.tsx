@@ -160,7 +160,7 @@ export function DeploymentsPage({
         )}
       </section>
 
-      <section className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-[#101414]">
+      <section className="app-glass-panel mt-5 overflow-hidden rounded-2xl border border-white/10">
         <div className="grid grid-cols-[1fr_auto] items-center border-b border-white/8 px-5 py-4">
           <div>
             <p className="font-mono text-[9px] tracking-wider text-white/30 uppercase">
@@ -288,7 +288,7 @@ export function DeploymentsPage({
           the same way as deployments. Not seeded; each row is an actual
           workflow execution the operator can open on GitHub. */}
       {ciRuns.length > 0 && (
-        <section className="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-[#101414]">
+        <section className="app-glass-panel mt-8 overflow-hidden rounded-2xl border border-white/10">
           <div className="grid grid-cols-[1fr_auto] items-center border-b border-white/8 px-5 py-4">
             <div>
               <p className="font-mono text-[9px] tracking-wider text-white/30 uppercase">
@@ -365,7 +365,7 @@ export function IncidentsPage({ data }: { data: WorkspaceData }) {
           </div>
         )}
         {data.incidents.map((incident) => (
-          <article key={incident.id} className="overflow-hidden rounded-2xl border border-fail/15 bg-[#101414]">
+          <article key={incident.id} className="app-glass-panel overflow-hidden rounded-2xl border border-fail/15">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/8 bg-fail/[0.025] px-6 py-5">
               <div><div className="flex items-center gap-2"><TriangleAlert className="size-4 text-fail" /><span className="font-mono text-[9px] tracking-wider text-fail/80">{incident.severity} · {incident.id.split(":").pop()}</span></div><h2 className="font-display mt-3 text-xl font-semibold">{incident.title}</h2><p className="mt-2 text-xs text-white/35">Opened {formatRelative(incident.createdAt)}</p></div>
               <span className="rounded-full border border-warn/20 bg-warn/5 px-3 py-1 font-mono text-[9px] capitalize text-warn/80">{incident.status}</span>
@@ -461,7 +461,7 @@ export function RepositoriesPage({
       <section className="mt-8 grid gap-4 xl:grid-cols-[1fr_0.72fr]">
         <div className="space-y-3">
           {activeRepositories.map((repository) => (
-            <article key={repository.id} className="group rounded-2xl border border-primary/12 bg-[#101414] p-5 transition-colors hover:border-primary/25">
+            <article key={repository.id} className="app-glass-panel group rounded-2xl border border-primary/12 p-5 transition-colors hover:border-primary/25">
               <div className="flex flex-wrap items-start justify-between gap-4"><div className="flex gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><GitFork className="size-4" /></span><div><h2 className="text-sm font-semibold text-white/80">{repository.fullName}</h2><p className="mt-1 text-xs text-white/30">Installation #{repository.installationId} · synchronized {formatRelative(repository.lastSyncedAt)}</p></div></div><a href={repository.htmlUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-ok/15 bg-ok/5 px-2.5 py-1 font-mono text-[8px] text-ok/75">AUTHORIZED <ExternalLink className="size-2.5" /></a></div>
               <div className="mt-5 grid gap-3 sm:grid-cols-3"><MiniStatus icon={CheckCircle2} label="Access" value={repository.private ? "Private grant" : "Public grant"} /><MiniStatus icon={Code2} label="Default branch" value={repository.defaultBranch} /><MiniStatus icon={ShieldCheck} label="Patch scope" value="Approval-locked" /></div>
             </article>
@@ -473,7 +473,7 @@ export function RepositoriesPage({
           </div>
         </div>
         <div className="space-y-4">
-          <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#101414] p-6">
+          <div className="app-glass-panel relative overflow-hidden rounded-2xl border border-white/10 p-6">
             <div className="absolute -right-10 -top-10 size-32 rounded-full bg-primary/7 blur-3xl" />
             <div className="relative"><span className="grid size-10 place-items-center rounded-xl border border-white/8 bg-white/[0.035] text-primary"><GitFork className="size-5" /></span><h2 className="font-display mt-5 text-lg font-semibold">Authorize GitHub</h2><p className="mt-2 text-xs leading-5 text-white/35">Atlas verifies your GitHub identity, opens the official installation screen, and synchronizes only the repositories you select.</p>
               <div className="mt-5 space-y-3"><Policy label="Authorization" value="OAuth + PKCE" /><Policy label="Repository access" value="Installation token" /><Policy label="Uninstall behavior" value="Automatic unsync" /></div>
@@ -527,7 +527,7 @@ export function MemoryPage({ data }: { data: WorkspaceData }) {
             </div>
           )}
           {data.memories.map((memory) => (
-            <article key={memory.id} className="rounded-2xl border border-primary/12 bg-[#101414] p-6">
+            <article key={memory.id} className="app-glass-panel rounded-2xl border border-primary/12 p-6">
               <div className="flex items-start justify-between gap-4"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><BrainCircuit className="size-5" /></span><span className="font-mono text-[9px] text-white/25">{formatRelative(memory.createdAt)}</span></div>
               <h2 className="font-display mt-5 text-xl font-semibold">{memory.title}</h2><p className="mt-3 max-w-3xl text-sm leading-6 text-white/48">{memory.summary}</p>
               <div className="mt-6 flex flex-wrap gap-3"><span className="rounded-lg border border-white/8 px-3 py-2 text-xs text-white/45"><b className="text-white/75">{memory.confidence}%</b> confidence</span><span className="rounded-lg border border-white/8 px-3 py-2 text-xs text-white/45"><b className="text-white/75">{memory.evidenceCount}</b> evidence refs</span></div>

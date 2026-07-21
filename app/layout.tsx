@@ -15,9 +15,9 @@ const fontMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Atlas · Supervised control plane for software delivery",
+  title: "Atlas · The AI operating system for software delivery",
   description:
-    "Deploy. Break. Watch AI investigate with linked evidence, replay the timeline you didn't take, and prove a fix with a regression test that failed before it passed.",
+    "Investigate production incidents from linked evidence, explore the timeline you didn't take, and prove every AI-generated fix red-to-green before recovery.",
 };
 
 export default function RootLayout({
