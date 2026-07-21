@@ -49,7 +49,13 @@ const MAX_FILES = 10;
  * network, no backend. It parses and type-checks the configuration, which is
  * all we want — anything that needs real state needs the operator's account.
  */
-async function validateTerraform(hcl: string): Promise<{ ok: boolean; output: string }> {
+type Validation =
+  // Ran and the HCL passed / failed.
+  | { status: "passed" | "failed"; output: string }
+  // Could not run — no container runtime on this host. Not a verdict on the HCL.
+  | { status: "unavailable"; output: string };
+
+async function validateTerraform(hcl: string): Promise<Validation> {
   const dir = await mkdtemp(path.join(tmpdir(), "atlas-tf-"));
   try {
     await writeFile(path.join(dir, "main.tf"), hcl, "utf8");
@@ -67,13 +73,27 @@ async function validateTerraform(hcl: string): Promise<{ ok: boolean; output: st
       ],
       { timeout: VALIDATE_TIMEOUT_MS, maxBuffer: 4 * 1024 * 1024 },
     );
-    return { ok: true, output: `${stdout}${stderr}`.trim() };
+    return { status: "passed", output: `${stdout}${stderr}`.trim() };
   } catch (error) {
-    const failure = error as { stdout?: string; stderr?: string; message?: string };
-    return {
-      ok: false,
-      output: `${failure.stdout ?? ""}${failure.stderr ?? ""}`.trim() || (failure.message ?? "validate failed"),
-    };
+    const failure = error as { stdout?: string; stderr?: string; message?: string; code?: string };
+    // Distinguish "the validator could not run" from "the HCL is invalid".
+    // Docker missing (ENOENT) or the daemon unreachable means no verdict was
+    // reached — reporting that as "failed" falsely implies the generated
+    // Terraform is broken. The public judge host has no Docker by design, so
+    // this is the normal path there, not an error.
+    const combined = `${failure.stdout ?? ""}${failure.stderr ?? ""}`.trim();
+    const runtimeMissing =
+      failure.code === "ENOENT" ||
+      /command not found|not found|cannot connect to the docker daemon|docker: not found/i.test(
+        `${combined} ${failure.message ?? ""}`,
+      );
+    if (runtimeMissing) {
+      return {
+        status: "unavailable",
+        output: "No container runtime on this host, so Terraform was not validated here. The configuration is generated but unverified — run `terraform validate` where you apply it.",
+      };
+    }
+    return { status: "failed", output: combined || (failure.message ?? "validate failed") };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -173,7 +193,9 @@ State your assumptions rather than guessing silently.`,
     const policy = checkInfraPolicy(proposal.terraform);
 
     // Same discipline as ProofPatch: not offered as ready unless it survived.
-    const ready = validation.ok && policy.blocking === 0;
+    // "unavailable" is not "ready" — an unverified plan should not claim to be —
+    // but it is not a validation failure either, and the UI distinguishes them.
+    const ready = validation.status === "passed" && policy.blocking === 0;
 
     emit(runId, "infra.ready", {
       repository: input.fullName,
