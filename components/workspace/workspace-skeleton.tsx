@@ -24,13 +24,13 @@ import { cn } from "@/lib/utils";
  */
 export function WorkspaceSkeleton({ active }: { active: WorkspaceSection }) {
   return (
-    <div className="min-h-svh bg-[#0a0d0d] text-white">
+    <div className="workspace-canvas min-h-svh bg-[#070909] text-white">
       <div
         aria-hidden
         className="pointer-events-none fixed inset-0 opacity-[0.12] [background-image:radial-gradient(rgba(255,255,255,0.42)_0.5px,transparent_0.7px)] [background-size:42px_42px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]"
       />
       <div className="relative mx-auto flex min-h-svh max-w-[1600px]">
-        <aside className="sticky top-0 hidden h-svh w-[244px] shrink-0 flex-col border-r border-white/8 bg-[#090c0c]/90 backdrop-blur-xl lg:flex">
+        <aside className="app-sidebar sticky top-0 hidden h-svh w-[252px] shrink-0 flex-col border-r border-white/8 backdrop-blur-2xl lg:flex">
           <div className="flex h-16 items-center border-b border-white/8 px-5">
             <span className="font-display text-sm font-semibold tracking-tight">Atlas</span>
           </div>

@@ -26,7 +26,7 @@ const fieldClass = "h-11 w-full rounded-lg border border-white/10 bg-black/20 px
 export function WorkspaceSettingsForm({ fullName, workspaceName }: { fullName: string; workspaceName: string }) {
   const [state, action] = useActionState(updateWorkspaceSettings, initialState);
   return (
-    <form action={action} className="rounded-2xl border border-white/10 bg-[#101414] p-6">
+    <form action={action} className="app-glass-panel rounded-2xl border border-white/10 p-6">
       <h2 className="font-display text-lg font-semibold">Identity and workspace</h2>
       <p className="mt-2 text-xs leading-5 text-white/35">These names appear throughout the control plane and audit views.</p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">

@@ -37,7 +37,7 @@ export function FirstRun({ hasRepositories }: { hasRepositories: boolean }) {
   ];
 
   return (
-    <section className="animate-rise mt-8 rounded-2xl border border-white/10 bg-[#101414] p-6 sm:p-7">
+    <section className="app-glass-panel animate-rise mt-8 rounded-2xl border border-white/10 p-6 sm:p-7">
       <p className="font-mono text-[9px] tracking-[0.15em] text-white/30 uppercase">
         Getting started
       </p>

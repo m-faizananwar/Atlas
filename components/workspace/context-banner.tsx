@@ -18,7 +18,7 @@ export function ContextBanner({
 }) {
   if (surface === "sandbox") {
     return (
-      <div className="border-signal/25 bg-signal/[0.06] mb-4 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-2.5">
+      <div className="app-card border-signal/25 bg-signal/[0.06] mb-4 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
         <FlaskConical className="text-signal size-4 shrink-0" />
         <p className="text-[13px]">
           <span className="font-semibold">Evaluation sandbox.</span>{" "}
@@ -38,7 +38,7 @@ export function ContextBanner({
   }
 
   return (
-    <div className="border-border bg-card/60 mb-4 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-2.5">
+    <div className="app-card border-border bg-card/60 mb-4 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
       <Building2 className="text-muted-foreground size-4 shrink-0" />
       <p className="text-[13px]">
         <span className="font-semibold">Workspace control room.</span>{" "}

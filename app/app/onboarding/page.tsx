@@ -12,7 +12,7 @@ export default async function OnboardingPage() {
   if (account.workspaces.length > 0) redirect("/app");
 
   return (
-    <main className="relative min-h-svh overflow-hidden bg-[#090c0c] px-5 py-8 text-white sm:px-8">
+    <main className="auth-canvas relative min-h-svh overflow-hidden bg-[#070909] px-5 py-8 text-white sm:px-8">
       <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.16] [background-image:radial-gradient(rgba(255,255,255,0.38)_0.5px,transparent_0.7px)] [background-size:42px_42px] [mask-image:linear-gradient(to_bottom,black,transparent_78%)]" />
       <div aria-hidden className="absolute left-1/2 top-0 h-[380px] w-[680px] -translate-x-1/2 rounded-full bg-primary/[0.08] blur-[120px]" />
 
@@ -48,7 +48,7 @@ export default async function OnboardingPage() {
             </div>
           </div>
 
-          <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#111515]/95 p-7 shadow-2xl shadow-black/40 sm:p-8">
+          <div className="app-glass-panel relative overflow-hidden rounded-3xl border border-white/10 p-7 sm:p-8">
             <div className="absolute right-0 top-0 size-40 translate-x-10 -translate-y-10 rounded-full bg-primary/10 blur-3xl" />
             <div className="relative">
               <span className="grid size-12 place-items-center rounded-2xl border border-primary/15 bg-primary/[0.07] text-primary"><FolderGit2 className="size-5" /></span>

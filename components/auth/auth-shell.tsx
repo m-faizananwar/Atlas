@@ -20,7 +20,7 @@ export function AuthShell({
   children: React.ReactNode;
 }) {
   return (
-    <main className="grain relative min-h-svh overflow-hidden bg-[#080a0a]">
+    <main className="auth-canvas grain relative min-h-svh overflow-hidden bg-[#050707]">
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className="absolute -top-52 -right-40 size-[38rem] rounded-full bg-[radial-gradient(circle,rgba(159,238,214,0.18),transparent_66%)] blur-3xl" />
         <div className="absolute -bottom-72 -left-48 size-[42rem] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.06),transparent_68%)] blur-3xl" />
@@ -28,7 +28,7 @@ export function AuthShell({
       </div>
 
       <div className="relative mx-auto grid min-h-svh max-w-[1500px] lg:grid-cols-[1.05fr_0.95fr]">
-        <section className="relative hidden min-h-svh flex-col justify-between border-r border-white/8 p-10 lg:flex xl:p-14">
+        <section className="auth-story relative hidden min-h-svh flex-col justify-between border-r border-white/8 p-10 lg:flex xl:p-14">
           <Link href="/" className="flex items-center gap-3 self-start">
             <span className="font-display grid size-9 place-items-center rounded-[0.7rem] bg-white text-lg font-bold text-black">✦</span>
             <span className="font-display text-xl font-semibold tracking-tight">atlas</span>
@@ -65,7 +65,7 @@ export function AuthShell({
         </section>
 
         <section className="flex min-h-svh items-center justify-center px-5 py-10 sm:px-10 lg:px-14">
-          <div className="w-full max-w-[440px] animate-rise">
+          <div className="auth-form-glass w-full max-w-[480px] animate-rise rounded-[1.75rem] border border-white/10 p-6 sm:p-9">
             <Link href="/" className="mb-12 flex items-center gap-2.5 lg:hidden">
               <span className="font-display grid size-8 place-items-center rounded-lg bg-white font-bold text-black">✦</span>
               <span className="font-display text-lg font-semibold">atlas</span>

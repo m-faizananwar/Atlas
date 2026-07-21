@@ -286,9 +286,9 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
     health === "DEGRADED" ? "fail" : health === "RECOVERED" ? "ok" : "signal";
 
   return (
-    <div className="flex min-h-screen">
+    <div className="demo-canvas flex min-h-screen">
       {/* Sidebar */}
-      <aside className="border-border/60 bg-card/40 hidden w-[220px] shrink-0 flex-col border-r backdrop-blur-sm lg:flex">
+      <aside className="app-sidebar border-border/60 hidden w-[228px] shrink-0 flex-col border-r backdrop-blur-xl lg:flex">
         <div className="border-border/60 flex h-14 items-center border-b px-4">
           <Link href={workspaceMode ? "/app" : "/"} className="flex items-baseline gap-1.5 tracking-tight">
             <span className="text-signal text-lg leading-none">✦</span>
@@ -351,7 +351,7 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
       </aside>
 
       {/* Main */}
-      <main className="grain mx-auto w-full max-w-[1400px] flex-1 px-5 py-6 sm:px-8">
+      <main className="grain relative mx-auto w-full max-w-[1440px] flex-1 px-5 py-6 sm:px-8">
         <JourneyStrip
           current={
             postmortem ? 6
@@ -379,7 +379,7 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
           surface={workspaceMode ? "workspace" : "sandbox"}
           identityLabel={workspaceMode ? identityLabel : undefined}
         />
-        <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <header className="workspace-header mb-5 flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-white/9 px-5 py-4">
           <div>
             <Eyebrow>Project / checkout-service</Eyebrow>
             <h1 className="font-display mt-1.5 text-2xl font-semibold tracking-tight">
@@ -905,7 +905,7 @@ function JourneyStrip({ current }: { current: number }) {
     { label: "Postmortem", hint: "Written from the evidence" },
   ];
   return (
-    <div className="border-border bg-card/40 mb-4 overflow-x-auto rounded-lg border px-4 py-3">
+    <div className="app-card border-border bg-card/40 mb-4 overflow-x-auto rounded-xl border px-4 py-3">
       <div className="flex min-w-max items-center gap-1">
         {stages.map((stage, i) => {
           const done = i < current;

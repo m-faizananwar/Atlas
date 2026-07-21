@@ -87,7 +87,7 @@ export function MemoryChat({ repositories }: { repositories: Repo[] }) {
   }
 
   return (
-    <div className="flex min-h-[26rem] flex-col rounded-2xl border border-white/10 bg-[#101414]">
+    <div className="app-glass-panel flex min-h-[26rem] flex-col rounded-2xl border border-white/10">
       <div className="flex items-center justify-between border-b border-white/8 px-5 py-4">
         <div className="flex items-center gap-2.5">
           <span className="bg-primary/10 text-primary grid size-8 place-items-center rounded-lg">

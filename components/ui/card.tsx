@@ -5,7 +5,7 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "bg-card/80 text-card-foreground rounded-xl border backdrop-blur-sm",
+        "app-card text-card-foreground rounded-2xl border backdrop-blur-xl",
         className
       )}
       {...props}
