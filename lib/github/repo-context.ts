@@ -37,6 +37,56 @@ export type RepoCommit = {
   date: string | null;
 };
 
+export type WorkflowRun = {
+  id: number;
+  name: string;
+  status: string;
+  conclusion: string | null;
+  branch: string;
+  commitSha: string;
+  event: string;
+  createdAt: string;
+  url: string;
+};
+
+/**
+ * CI runs from GitHub Actions — the build/test signal, ingested the same way
+ * as deployments and PRs. Real data: each run is an actual workflow execution
+ * with its status, conclusion, the commit it ran on, and a link to the logs.
+ */
+export async function listWorkflowRuns(input: {
+  token: string;
+  fullName: string;
+  limit?: number;
+}): Promise<WorkflowRun[]> {
+  const limit = Math.min(input.limit ?? 20, 50);
+  const data = await gh<{
+    workflow_runs: Array<{
+      id: number;
+      name: string | null;
+      status: string;
+      conclusion: string | null;
+      head_branch: string | null;
+      head_sha: string;
+      event: string;
+      created_at: string;
+      html_url: string;
+    }>;
+  }>(`${API}/repos/${input.fullName}/actions/runs?per_page=${limit}`, input.token);
+
+  return (data.workflow_runs || []).map((run) => ({
+    id: run.id,
+    name: run.name || "workflow",
+    status: run.status,
+    conclusion: run.conclusion,
+    branch: run.head_branch || "",
+    commitSha: run.head_sha.slice(0, 7),
+    event: run.event,
+    createdAt: run.created_at,
+    url: run.html_url,
+  }));
+}
+
 export type RepoBranch = { name: string; commitSha: string };
 
 /** Branch names, so history can be gathered across all of them, not just one. */

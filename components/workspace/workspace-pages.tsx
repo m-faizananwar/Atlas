@@ -27,6 +27,33 @@ import { MemoryWorkbench } from "@/components/workspace/memory-workbench";
 /** A release plus the repository it came from, since the page spans several. */
 type WorkspaceRelease = RepoRelease & { fullName: string };
 
+/** A GitHub Actions run — the CI signal Flight Recorder ingests. */
+type CiRun = {
+  id: number;
+  name: string;
+  status: string;
+  conclusion: string | null;
+  branch: string;
+  commitSha: string;
+  event: string;
+  createdAt: string;
+  url: string;
+  fullName: string;
+};
+
+const CI_STATE: Record<string, { label: string; dot: string; text: string }> = {
+  success: { label: "Passed", dot: "bg-ok", text: "text-ok" },
+  failure: { label: "Failed", dot: "bg-fail", text: "text-fail" },
+  cancelled: { label: "Cancelled", dot: "bg-white/30", text: "text-white/45" },
+  in_progress: { label: "Running", dot: "bg-primary", text: "text-primary" },
+  queued: { label: "Queued", dot: "bg-warn", text: "text-warn" },
+};
+
+function ciStateOf(run: CiRun) {
+  if (run.status !== "completed") return CI_STATE[run.status] ?? CI_STATE.in_progress;
+  return CI_STATE[run.conclusion ?? ""] ?? { label: run.conclusion ?? "—", dot: "bg-white/25", text: "text-white/40" };
+}
+
 function formatRelative(timestamp: number) {
   const minutes = Math.max(1, Math.round((Date.now() - timestamp) / 60_000));
   if (minutes < 60) return `${minutes}m ago`;
@@ -70,11 +97,13 @@ export function DeploymentsPage({
   releases,
   unreachable,
   hasRepositories,
+  ciRuns = [],
 }: {
   data: WorkspaceData;
   releases: WorkspaceRelease[];
   unreachable: boolean;
   hasRepositories: boolean;
+  ciRuns?: Array<CiRun>;
 }) {
   const repositoryCount = data.githubRepositories?.length ?? 0;
   // Which question this page is answering depends entirely on what the
@@ -253,6 +282,57 @@ export function DeploymentsPage({
             ? "Status and environment are reported by whatever performed the deploy — Actions, Vercel, or your own tooling. Atlas reads them; it does not deploy or verify that the service is healthy afterwards."
             : "These repositories record no GitHub deployments, so this is release history. A tag records that a version was cut, not that it reached production — Atlas does not infer deployment state it cannot observe."}
         </p>
+      )}
+
+      {/* CI ingestion — real GitHub Actions runs, the build/test signal, read
+          the same way as deployments. Not seeded; each row is an actual
+          workflow execution the operator can open on GitHub. */}
+      {ciRuns.length > 0 && (
+        <section className="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-[#101414]">
+          <div className="grid grid-cols-[1fr_auto] items-center border-b border-white/8 px-5 py-4">
+            <div>
+              <p className="font-mono text-[9px] tracking-wider text-white/30 uppercase">
+                GitHub Actions
+              </p>
+              <h2 className="font-display mt-1 text-lg font-semibold">CI runs</h2>
+            </div>
+            <RefreshCw className="text-primary size-4" />
+          </div>
+          {ciRuns.map((run) => {
+            const state = ciStateOf(run);
+            return (
+              <div
+                key={run.id}
+                className="grid gap-4 border-b border-white/7 px-5 py-4 last:border-0 md:grid-cols-[1fr_120px_120px] md:items-center"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className={cn("size-1.5 shrink-0 rounded-full", state.dot)} />
+                    <p className="truncate text-sm font-medium text-white/80">{run.name}</p>
+                    <span className="shrink-0 rounded-full border border-white/8 px-2 py-0.5 font-mono text-[9px] text-white/35">
+                      {run.event}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 truncate font-mono text-[9px] text-white/28">
+                    {run.branch} · {run.commitSha} · {formatRelative(Date.parse(run.createdAt))}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-mono text-[8px] text-white/25 uppercase">Result</p>
+                  <p className={cn("mt-1 text-xs font-semibold", state.text)}>{state.label}</p>
+                </div>
+                <a
+                  href={run.url}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-xs text-white/60 transition-colors hover:bg-white/[0.07] hover:text-white"
+                >
+                  Logs <ExternalLink className="size-3.5" />
+                </a>
+              </div>
+            );
+          })}
+        </section>
       )}
     </WorkspaceShell>
   );
