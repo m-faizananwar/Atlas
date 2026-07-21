@@ -18,6 +18,88 @@ const SUGGESTIONS = [
   "Summarize the open pull requests.",
 ];
 
+/** Inline markdown — **bold** and `code` — into safe JSX (no HTML injection). */
+function renderInline(text: string): React.ReactNode[] {
+  const parts: React.ReactNode[] = [];
+  const pattern = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  let last = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+  while ((match = pattern.exec(text))) {
+    if (match.index > last) parts.push(text.slice(last, match.index));
+    const token = match[0];
+    if (token.startsWith("**")) {
+      parts.push(
+        <strong key={key++} className="font-semibold text-white/90">
+          {token.slice(2, -2)}
+        </strong>,
+      );
+    } else {
+      parts.push(
+        <code
+          key={key++}
+          className="text-primary/90 rounded bg-white/[0.06] px-1 py-0.5 font-mono text-[11px]"
+        >
+          {token.slice(1, -1)}
+        </code>,
+      );
+    }
+    last = match.index + token.length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
+}
+
+/**
+ * A small, dependency-free markdown renderer for the agent's answers.
+ *
+ * The Memory agent replies in markdown — headers, bullet lists, bold entities,
+ * inline `code`. Rendered as plain text it read as a wall of literal asterisks
+ * and backticks; this turns it into the organized, scannable answer the agent
+ * intended. It handles only what the agent produces (headers, bullet and
+ * numbered lists, bold, inline code, paragraphs) and never injects HTML.
+ */
+function RichText({ text }: { text: string }) {
+  const blocks: React.ReactNode[] = [];
+  let list: string[] = [];
+  const flushList = (key: string) => {
+    if (!list.length) return;
+    const items = list;
+    list = [];
+    blocks.push(
+      <ul key={`ul-${key}`} className="list-disc space-y-1 pl-4">
+        {items.map((item, i) => (
+          <li key={i}>{renderInline(item)}</li>
+        ))}
+      </ul>,
+    );
+  };
+
+  text.split("\n").forEach((raw, i) => {
+    const line = raw.trim();
+    const bullet = /^[-*]\s+(.*)/.exec(line) ?? /^\d+\.\s+(.*)/.exec(line);
+    if (bullet) {
+      list.push(bullet[1]);
+      return;
+    }
+    flushList(String(i));
+    if (line === "") return;
+    const header = /^#{1,4}\s+(.*)/.exec(line);
+    if (header) {
+      blocks.push(
+        <p key={i} className="font-display font-semibold text-white/90">
+          {renderInline(header[1])}
+        </p>,
+      );
+      return;
+    }
+    blocks.push(<p key={i}>{renderInline(line)}</p>);
+  });
+  flushList("end");
+
+  return <div className="space-y-2 leading-relaxed">{blocks}</div>;
+}
+
 /**
  * Chat with Engineering Memory.
  *
@@ -177,7 +259,11 @@ export function MemoryChat({ repositories }: { repositories: Repo[] }) {
                   </span>
                 ) : (
                   <>
-                    <p className="whitespace-pre-wrap">{turn.text}</p>
+                    {turn.role === "atlas" ? (
+                      <RichText text={turn.text} />
+                    ) : (
+                      <p className="whitespace-pre-wrap">{turn.text}</p>
+                    )}
                     {turn.citations && turn.citations.length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-1.5 border-t border-white/8 pt-2.5">
                         {turn.citations.slice(0, 10).map((c) => (
