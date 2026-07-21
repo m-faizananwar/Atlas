@@ -543,7 +543,12 @@ ${tail(before.output, 40)}`,
     if (after.ok && input.openPullRequest) {
       emit(runId, "codex.progress", { text: "Opening a pull request" });
       await git(sandbox, ["checkout", "-b", branch], 60_000, gitEnv);
-      await git(sandbox, ["add", "--", ...files], 60_000, gitEnv);
+      // -A so a deletion is staged too. Plain `git add -- <path>` treats a
+      // removed file as a pathspec that matches nothing and aborts with
+      // "did not match any files" — which is exactly how a delete-only repair,
+      // the correct fix for a bad import, failed to reach a pull request after
+      // its proof had already passed.
+      await git(sandbox, ["add", "-A", "--", ...files], 60_000, gitEnv);
       await git(sandbox, ["-c", "user.name=Atlas", "-c", "user.email=atlas@users.noreply.github.com", "commit", "-m", `Atlas ProofPatch: make \`${testCommand}\` pass`], 60_000, gitEnv);
       await git(sandbox, ["push", "origin", branch], CLONE_TIMEOUT_MS, gitEnv);
 
