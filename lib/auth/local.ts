@@ -132,6 +132,15 @@ function openDatabase(): Database.Database {
       confidence integer not null,
       created_at integer not null
     );
+    create table if not exists local_engineering_notes (
+      id text primary key,
+      workspace_id text not null references local_workspaces(id) on delete cascade,
+      title text not null,
+      source text not null,
+      content text not null,
+      created_at integer not null
+    );
+    create index if not exists local_notes_ws_idx on local_engineering_notes(workspace_id, created_at desc);
     create table if not exists local_github_installations (
       github_installation_id text primary key,
       workspace_id text not null references local_workspaces(id) on delete cascade,
@@ -407,6 +416,42 @@ export async function getLocalOperationalData(workspaceId: string): Promise<Loca
   }));
   // handle is shared for the process lifetime; see openDatabase
   return { deployments, incidents, memories, githubInstallations, githubRepositories };
+}
+
+/** Uploaded engineering notes (team chats, discussions) for a workspace. */
+export function readLocalNotes(workspaceId: string) {
+  const db = openDatabase();
+  return db
+    .prepare(
+      "select id, title, source, content, created_at as createdAt from local_engineering_notes where workspace_id = ? order by created_at desc limit 100",
+    )
+    .all(workspaceId) as Array<{
+    id: string;
+    title: string;
+    source: string;
+    content: string;
+    createdAt: number;
+  }>;
+}
+
+/** Store one uploaded engineering note. */
+export function addLocalNote(input: {
+  id: string;
+  workspaceId: string;
+  title: string;
+  source: string;
+  content: string;
+  createdAt: number;
+}): boolean {
+  const db = openDatabase();
+  try {
+    db.prepare(
+      "insert into local_engineering_notes (id, workspace_id, title, source, content, created_at) values (?, ?, ?, ?, ?, ?)",
+    ).run(input.id, input.workspaceId, input.title, input.source, input.content, input.createdAt);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Incidents and memories for a workspace, newest first. */

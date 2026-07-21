@@ -14,9 +14,26 @@ import {
   listCommitsAcrossBranches,
 } from "@/lib/github/repo-context";
 import { readWorkspaceActivity } from "@/lib/workspace-records";
+import { listWorkspaceNotes } from "@/lib/workspace-notes";
 import { buildIndex, search, type Embedded } from "@/lib/agents/embeddings";
 
 setTracingDisabled(process.env.OPENAI_AGENTS_ENABLE_TRACING !== "1");
+
+/** Split long text on paragraph boundaries so each chunk embeds meaningfully. */
+function chunk(text: string, size: number): string[] {
+  if (text.length <= size) return [text];
+  const out: string[] = [];
+  let buf = "";
+  for (const para of text.split(/\n{2,}/)) {
+    if (buf && buf.length + para.length > size) {
+      out.push(buf.trim());
+      buf = "";
+    }
+    buf += (buf ? "\n\n" : "") + para;
+  }
+  if (buf.trim()) out.push(buf.trim());
+  return out.length ? out : [text.slice(0, size)];
+}
 
 /**
  * Engineering Memory as something you talk to.
@@ -152,12 +169,23 @@ export async function chatWithMemory(input: {
     type Doc = { kind: string; ref: string; text: string };
     let indexPromise: Promise<Embedded<Doc>[]> | null = null;
     const buildCorpus = async (): Promise<Embedded<Doc>[]> => {
-      const [commits, pulls, activity] = await Promise.all([
+      const [commits, pulls, activity, notes] = await Promise.all([
         listCommitsAcrossBranches({ token: activeToken, fullName: input.fullName }),
         listPullRequests({ token: activeToken, fullName: input.fullName, limit: 40 }),
         readWorkspaceActivity(input.provider, input.workspaceId),
+        listWorkspaceNotes(input.provider, input.workspaceId),
       ]);
       const docs: Doc[] = [
+        // Uploaded team chats/discussions are chunked so a long thread does not
+        // become one giant low-signal vector; each chunk is retrievable on its
+        // own and cites its note title.
+        ...notes.flatMap((note) =>
+          chunk(note.content, 1200).map((part, i) => ({
+            kind: "note" as const,
+            ref: `note: ${note.title}`,
+            text: `Team note (${note.source}) "${note.title}"${i > 0 ? ` [part ${i + 1}]` : ""}: ${part}`,
+          })),
+        ),
         ...commits.map((c) => ({
           kind: "commit",
           ref: `commit ${c.sha}`,
@@ -185,7 +213,7 @@ export async function chatWithMemory(input: {
     const semanticSearch = tool({
       name: "search_engineering_context",
       description:
-        "Semantically search the repository's whole engineering history — commits across all branches, pull requests in every state including closed and dropped ones, and recorded incidents and repairs. Use this first for any 'why', 'how', 'when did we', or 'have we' question; it finds relevant history even when the wording does not match.",
+        "Semantically search the repository's whole engineering history — commits across all branches, pull requests in every state including closed and dropped ones, recorded incidents and repairs, and any team chats/notes the workspace has uploaded (the discussions and decisions behind the code). Use this first for any 'why', 'how', 'when did we', 'what did the team decide', or 'have we' question; it finds relevant context even when the wording does not match.",
       parameters: z.object({ query: z.string(), limit: z.number().nullable() }),
       execute: async ({ query, limit }) => {
         if (!indexPromise) indexPromise = buildCorpus();

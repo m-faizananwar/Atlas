@@ -1,20 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { MessageSquare, Network } from "lucide-react";
+import { MessageSquare, MessagesSquare, Network } from "lucide-react";
 import { MemoryChat } from "@/components/workspace/memory-chat";
 import { MemoryGraph } from "@/components/workspace/memory-graph";
+import { MemoryNotes } from "@/components/workspace/memory-notes";
 import { cn } from "@/lib/utils";
 
 type Repo = { fullName: string };
 
 /**
- * The two views of Engineering Memory over one repository selection: ask it
- * (chat) and see it (graph). Both read the same real commits, pull requests,
- * incidents, and repairs — a tab switch, not two disconnected features.
+ * The three views of Engineering Memory over one repository selection: ask it
+ * (chat), see it (graph), and feed it (notes — uploaded team chats). All read
+ * and write the same corpus, so an uploaded discussion is immediately
+ * searchable by the agent.
  */
 export function MemoryWorkbench({ repositories }: { repositories: Repo[] }) {
-  const [view, setView] = useState<"chat" | "graph">("chat");
+  const [view, setView] = useState<"chat" | "graph" | "notes">("chat");
   const [repo, setRepo] = useState(repositories[0]?.fullName ?? "");
 
   if (repositories.length === 0) {
@@ -27,6 +29,7 @@ export function MemoryWorkbench({ repositories }: { repositories: Repo[] }) {
         <div className="inline-flex rounded-lg border border-white/10 bg-white/[0.02] p-0.5">
           <Tab active={view === "chat"} onClick={() => setView("chat")} icon={MessageSquare} label="Ask" />
           <Tab active={view === "graph"} onClick={() => setView("graph")} icon={Network} label="Graph" />
+          <Tab active={view === "notes"} onClick={() => setView("notes")} icon={MessagesSquare} label="Team chats" />
         </div>
         {repositories.length > 1 && (
           <select
@@ -45,8 +48,10 @@ export function MemoryWorkbench({ repositories }: { repositories: Repo[] }) {
 
       {view === "chat" ? (
         <MemoryChat repositories={repositories} />
-      ) : (
+      ) : view === "graph" ? (
         <MemoryGraph repo={repo} />
+      ) : (
+        <MemoryNotes />
       )}
     </div>
   );
