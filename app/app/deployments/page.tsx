@@ -2,6 +2,8 @@ import { DeploymentsPage } from "@/components/workspace/workspace-pages";
 import { requireWorkspaceData } from "@/lib/workspace";
 import { listWorkspaceReleases } from "@/lib/github/releases";
 import { syncDeploymentIncidents } from "@/lib/github/deployment-incidents";
+import { listWorkflowRuns, type WorkflowRun } from "@/lib/github/repo-context";
+import { createInstallationToken, revokeInstallationToken } from "@/lib/github/app";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Deployments · Atlas" };
@@ -62,12 +64,30 @@ export default async function Page() {
     }
   }
 
+  // CI ingestion — real GitHub Actions runs for the first connected repository.
+  // Best-effort: a failure here must not take the deployment list down.
+  let ciRuns: Array<WorkflowRun & { fullName: string }> = [];
+  const ciRepo = repositories.find((r) => r.syncStatus === "active");
+  if (ciRepo) {
+    let token: string | null = null;
+    try {
+      token = await createInstallationToken(ciRepo.installationId);
+      const runs = await listWorkflowRuns({ token, fullName: ciRepo.fullName, limit: 12 });
+      ciRuns = runs.map((run) => ({ ...run, fullName: ciRepo.fullName }));
+    } catch {
+      // No CI, no access, or rate limited — leave empty.
+    } finally {
+      if (token) await revokeInstallationToken(token).catch(() => {});
+    }
+  }
+
   return (
     <DeploymentsPage
       data={data}
       releases={releases}
       unreachable={unreachable}
       hasRepositories={repositories.length > 0}
+      ciRuns={ciRuns}
     />
   );
 }
