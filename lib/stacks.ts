@@ -237,7 +237,24 @@ export function stackById(id: string): Stack | undefined {
 
 /** Which stack owns a command. Undefined means it must run as a custom stack. */
 export function stackForCommand(command: string): Stack | undefined {
-  return STACKS.find((s) => s.testCommands.includes(command));
+  const exact = STACKS.find((s) => s.testCommands.includes(command));
+  if (exact) return exact;
+
+  // Recognise a JavaScript command by its launcher, not an exact string. The
+  // curated testCommands list can never enumerate every script a project might
+  // run — `pnpm build`, `yarn test:ci`, `npm run e2e` — and a JS command that
+  // is not matched here falls through to the generic buildpack-deps image,
+  // which has no Node, so pnpm/yarn are simply absent. Matching the launcher
+  // routes all of them to the Node runner where corepack can provide the
+  // package manager.
+  const first = command.trim().split(/\s+/)[0];
+  if (["pnpm", "yarn", "npm", "npx", "node"].includes(first)) {
+    return STACKS.find((s) => s.id === "node");
+  }
+  if (first === "bun" || first === "bunx") {
+    return STACKS.find((s) => s.id === "bun");
+  }
+  return undefined;
 }
 
 /**
