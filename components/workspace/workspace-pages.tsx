@@ -216,7 +216,7 @@ export function DeploymentsPage({
                       </span>
                     )}
                   </div>
-                  <p className="mt-2 truncate font-mono text-[9px] text-white/28">
+                  <p className="mt-2 truncate font-mono text-[9px] text-white/45">
                     {release.fullName}
                     {release.commitSha && ` · ${release.commitSha}`}
                     {release.publishedAt && ` · ${formatRelative(release.publishedAt)}`}
@@ -313,7 +313,7 @@ export function DeploymentsPage({
                       {run.event}
                     </span>
                   </div>
-                  <p className="mt-1.5 truncate font-mono text-[9px] text-white/28">
+                  <p className="mt-1.5 truncate font-mono text-[9px] text-white/45">
                     {run.branch} · {run.commitSha} · {formatRelative(Date.parse(run.createdAt))}
                   </p>
                 </div>
@@ -367,7 +367,7 @@ export function IncidentsPage({ data }: { data: WorkspaceData }) {
         {data.incidents.map((incident) => (
           <article key={incident.id} className="overflow-hidden rounded-2xl border border-fail/15 bg-[#101414]">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/8 bg-fail/[0.025] px-6 py-5">
-              <div><div className="flex items-center gap-2"><TriangleAlert className="size-4 text-fail" /><span className="font-mono text-[9px] tracking-wider text-fail/80">{incident.severity} · {incident.id.split(":").pop()}</span></div><h2 className="font-display mt-3 text-xl font-semibold">{incident.title}</h2><p className="mt-2 text-xs text-white/35">Opened {formatRelative(incident.createdAt)}</p></div>
+              <div><div className="flex items-center gap-2"><TriangleAlert className="size-4 text-fail" /><span className="font-mono text-[9px] tracking-wider text-fail/80">{incident.severity.replace(/-/g, " ")} · {incident.id.split(":").pop()}</span></div><h2 className="font-display mt-3 text-xl font-semibold">{incident.title}</h2><p className="mt-2 text-xs text-white/35">Opened {formatRelative(incident.createdAt)}</p></div>
               <span className="rounded-full border border-warn/20 bg-warn/5 px-3 py-1 font-mono text-[9px] capitalize text-warn/80">{incident.status}</span>
             </div>
             <div className="grid gap-6 p-6 lg:grid-cols-[1fr_0.55fr]">
@@ -466,10 +466,10 @@ export function RepositoriesPage({
               <div className="mt-5 grid gap-3 sm:grid-cols-3"><MiniStatus icon={CheckCircle2} label="Access" value={repository.private ? "Private grant" : "Public grant"} /><MiniStatus icon={Code2} label="Default branch" value={repository.defaultBranch} /><MiniStatus icon={ShieldCheck} label="Patch scope" value="Approval-locked" /></div>
             </article>
           ))}
-          {activeRepositories.length === 0 && <div className="rounded-2xl border border-dashed border-white/10 bg-[#0e1111] p-10 text-center"><LockKeyhole className="mx-auto size-5 text-white/20" /><p className="mt-3 text-sm text-white/50">No GitHub repositories authorized</p><p className="mx-auto mt-2 max-w-md text-xs leading-5 text-white/28">Install the Atlas GitHub App and select the repositories it may observe. Atlas does not accept repository URLs as proof of access.</p></div>}
+          {activeRepositories.length === 0 && <div className="rounded-2xl border border-dashed border-white/10 bg-[#0e1111] p-10 text-center"><LockKeyhole className="mx-auto size-5 text-white/20" /><p className="mt-3 text-sm text-white/50">No GitHub repositories authorized</p><p className="mx-auto mt-2 max-w-md text-xs leading-5 text-white/45">Install the Atlas GitHub App and select the repositories it may observe. Atlas does not accept repository URLs as proof of access.</p></div>}
 
           <div className="rounded-2xl border border-white/8 bg-black/15 p-5">
-            <div className="flex items-start gap-3"><span className="grid size-9 place-items-center rounded-xl bg-warn/8 text-warn"><GitBranch className="size-4" /></span><div><p className="font-mono text-[8px] tracking-wider text-warn/60 uppercase">Built-in synthetic fixture</p><h3 className="mt-1 text-sm font-medium text-white/65">checkout-service</h3><p className="mt-1 text-xs text-white/28">Used only for the deterministic judge replay. This is not presented as an authorized GitHub connection.</p></div></div>
+            <div className="flex items-start gap-3"><span className="grid size-9 place-items-center rounded-xl bg-warn/8 text-warn"><GitBranch className="size-4" /></span><div><p className="font-mono text-[8px] tracking-wider text-warn/60 uppercase">Built-in synthetic fixture</p><h3 className="mt-1 text-sm font-medium text-white/65">checkout-service</h3><p className="mt-1 text-xs text-white/45">Used only for the deterministic judge replay. This is not presented as an authorized GitHub connection.</p></div></div>
           </div>
         </div>
         <div className="space-y-4">
@@ -530,7 +530,7 @@ export function MemoryPage({ data }: { data: WorkspaceData }) {
             <article key={memory.id} className="rounded-2xl border border-primary/12 bg-[#101414] p-6">
               <div className="flex items-start justify-between gap-4"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><BrainCircuit className="size-5" /></span><span className="font-mono text-[9px] text-white/25">{formatRelative(memory.createdAt)}</span></div>
               <h2 className="font-display mt-5 text-xl font-semibold">{memory.title}</h2><p className="mt-3 max-w-3xl text-sm leading-6 text-white/48">{memory.summary}</p>
-              <div className="mt-6 flex flex-wrap gap-3"><span className="rounded-lg border border-white/8 px-3 py-2 text-xs text-white/45"><b className="text-white/75">{memory.confidence}%</b> confidence</span><span className="rounded-lg border border-white/8 px-3 py-2 text-xs text-white/45"><b className="text-white/75">{memory.evidenceCount}</b> evidence refs</span></div>
+              <div className="mt-6 flex flex-wrap gap-3"><span className="rounded-lg border border-white/8 px-3 py-2 text-xs text-white/45"><b className="text-white/75">{memory.confidence}%</b> confidence</span><span className="rounded-lg border border-white/8 px-3 py-2 text-xs text-white/45"><b className="text-white/75">{memory.evidenceCount}</b> evidence ref{memory.evidenceCount === 1 ? "" : "s"}</span></div>
             </article>
           ))}
         </div>

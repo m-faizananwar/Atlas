@@ -161,7 +161,8 @@ export function MemoryGraph({ repo }: { repo: string }) {
                   strokeWidth={1}
                 />
                 <text x={11} y={20} style={{ fontSize: 11, fontFamily: "monospace", fill: tone.text }}>
-                  {n.label}
+                  {n.label.slice(0, 24)}
+                  {n.label.length > 24 ? "…" : ""}
                 </text>
                 <text x={11} y={37} style={{ fontSize: 10, fill: "rgba(255,255,255,0.4)" }}>
                   {(n.sub ?? "").slice(0, 26)}

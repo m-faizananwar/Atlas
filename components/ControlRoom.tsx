@@ -344,7 +344,7 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
             </div>
             <div className="leading-tight">
               <p className="max-w-[125px] truncate text-[12px] font-medium">{identityLabel}</p>
-              <p className="text-muted-foreground font-mono text-[9px]">{runId ? runId.slice(0, 8) : "connecting"}</p>
+              <p className="text-muted-foreground font-mono text-[9px]">{runId ? runId.slice(0, 8) : "········"}</p>
             </div>
           </div>
         </div>
@@ -497,8 +497,8 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
         <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Signal
             label="Deployment"
-            value={health === "READY" ? "Ready" : "11:42"}
-            unit={health === "READY" ? "" : "UTC"}
+            value={health === "READY" ? "Ready" : health === "RECOVERED" ? "Recovered" : "Degraded"}
+            unit=""
             note={
               health === "READY"
                 ? "awaiting operator"
@@ -513,8 +513,8 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
           ))}
           <Signal
             label="Atlas confidence"
-            value={rootCause ? String(rootCause.confidence) : "—"}
-            unit={rootCause ? "%" : ""}
+            value={rootCause?.confidence ? String(rootCause.confidence) : "—"}
+            unit={rootCause?.confidence ? "%" : ""}
             note={rootCause ? "evidence linked" : "awaiting investigation"}
             tone="signal"
           />
@@ -552,7 +552,7 @@ export function ControlRoom({ workspaceMode = false, identityLabel = "Guest oper
           <Panel
             eyebrow="Production investigator"
             title={rootCause ? "Atlas has a theory" : "Awaiting evidence"}
-            badge={rootCause ? `${rootCause.confidence}% confidence` : undefined}
+            badge={rootCause?.confidence ? `${rootCause.confidence}% confidence` : undefined}
           >
             {!rootCause ? (
               <>

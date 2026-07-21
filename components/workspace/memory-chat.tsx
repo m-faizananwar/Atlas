@@ -15,7 +15,7 @@ type Turn = {
 const SUGGESTIONS = [
   "What changed recently, and who changed it?",
   "Have we had a deployment fail before, and how was it fixed?",
-  "Summarise the open pull requests.",
+  "Summarize the open pull requests.",
 ];
 
 /**
@@ -157,7 +157,7 @@ export function MemoryChat({ repositories }: { repositories: Repo[] }) {
                         {turn.citations.slice(0, 10).map((c) => (
                           <span
                             key={c}
-                            className="rounded border border-white/8 bg-white/[0.03] px-1.5 py-0.5 font-mono text-[9px] text-white/40"
+                            className="max-w-full truncate rounded border border-white/8 bg-white/[0.03] px-1.5 py-0.5 font-mono text-[9px] text-white/40"
                           >
                             {c}
                           </span>
