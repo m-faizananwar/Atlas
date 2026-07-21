@@ -105,6 +105,15 @@ function resolveRun(command: string, imageId?: string): { command: string; stack
 }
 
 function safeProcessEnv(home: string) {
+  // Codex authenticates to the model API with this key. On a developer machine
+  // it can fall back to a `codex login` session in ~/.codex, which is why the
+  // key being absent here went unnoticed — but a fresh server has no such
+  // session, and without the key Codex gets 401 Unauthorized and edits nothing,
+  // surfacing as "Codex produced no changes". This env is for the Codex process
+  // on the host, not the untrusted repository code, which runs in a separate
+  // container with no Atlas environment at all — so passing Codex its own key
+  // does not expose it to the repository.
+  const apiKey = process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY;
   return {
     PATH: process.env.PATH || "/usr/local/bin:/usr/bin:/bin",
     HOME: home,
@@ -114,7 +123,13 @@ function safeProcessEnv(home: string) {
     LANG: "C.UTF-8",
     LC_ALL: "C.UTF-8",
     npm_config_cache: path.join(home, ".npm"),
+    ...(apiKey ? { OPENAI_API_KEY: apiKey, CODEX_API_KEY: apiKey } : {}),
   };
+}
+
+function codexSandboxMode(): "workspace-write" | "danger-full-access" | "read-only" {
+  const value = process.env.ATLAS_CODEX_SANDBOX?.trim();
+  return value === "danger-full-access" || value === "read-only" ? value : "workspace-write";
 }
 
 function runnerName(runId: string) {
@@ -470,7 +485,17 @@ export async function proofPatchRepository(input: {
 
       const thread = codex.startThread({
         workingDirectory: sandbox,
-        sandboxMode: "workspace-write",
+        // Codex's workspace-write sandbox uses bubblewrap, which needs an
+        // unprivileged user namespace to set up its network isolation. Many
+        // Linux servers restrict those (Ubuntu ships
+        // kernel.apparmor_restrict_unprivileged_userns=1), and bwrap then fails
+        // with "loopback: Failed RTM_NEWADDR" and Codex edits nothing. Where
+        // that is the case, ATLAS_CODEX_SANDBOX=danger-full-access runs Codex
+        // without the OS sandbox. It is acceptable there because the real proof
+        // executes in the isolated Docker container regardless, Codex only edits
+        // a disposable clone, and real-repository ProofPatch is already scoped
+        // to a trusted host. The default stays workspace-write.
+        sandboxMode: codexSandboxMode(),
         approvalPolicy: "never",
         networkAccessEnabled: false,
         modelReasoningEffort: "medium",
