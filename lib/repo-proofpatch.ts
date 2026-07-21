@@ -372,6 +372,15 @@ export async function proofPatchRepository(input: {
     let effectiveCommand = testCommand;
     let frozen: FrozenEnvironment;
 
+    // Detected once here and reused. pnpm and yarn are provisioned by
+    // `corepack enable`, which downloads the pinned manager on first use — so
+    // the before/after proof runs need network, not just the install step.
+    // With it off, corepack cannot fetch pnpm and BOTH runs fail for that
+    // reason rather than the code under test, making every pnpm/yarn proof a
+    // false negative. npm is built into the image and stays fully offline.
+    const jsEnvGlobal = await jsRunEnvironment(sandbox);
+    const proofNetwork = jsEnvGlobal !== null && jsEnvGlobal.prefix !== "";
+
     if (input.agenticSetup) {
       // Codex PLANS the setup — read-only and offline. It never executes on
       // the host; the commands it returns are run in the same container as
@@ -426,7 +435,7 @@ export async function proofPatchRepository(input: {
 
     // ── 2. reproduce: the test must genuinely fail ──────────────────────────
     emit(runId, "codex.progress", { text: `Reproducing with \`${testCommand}\`` });
-    const before = await runInContainer({ command: effectiveCommand, cwd: sandbox, name: `${containerName}-before`, dependencyVolume, network: false, timeout: TEST_TIMEOUT_MS, stack });
+    const before = await runInContainer({ command: effectiveCommand, cwd: sandbox, name: `${containerName}-before`, dependencyVolume, network: proofNetwork, timeout: TEST_TIMEOUT_MS, stack });
     if (before.ok) {
       throw new Error(
         "Nothing to prove: the test command already passes on this repository. " +
@@ -489,7 +498,7 @@ ${tail(before.output, 40)}`,
 
     // ── 5. prove: the same command must now pass ────────────────────────────
     emit(runId, "codex.progress", { text: `Re-running \`${testCommand}\`` });
-    const after = await runInContainer({ command: effectiveCommand, cwd: sandbox, name: `${containerName}-after`, dependencyVolume, network: false, timeout: TEST_TIMEOUT_MS, stack });
+    const after = await runInContainer({ command: effectiveCommand, cwd: sandbox, name: `${containerName}-after`, dependencyVolume, network: proofNetwork, timeout: TEST_TIMEOUT_MS, stack });
     emit(runId, "verify.output", {
       line: after.ok
         ? `✓ \`${testCommand}\` passes after the patch (proved on ${input.fullName})`
