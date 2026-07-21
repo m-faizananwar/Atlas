@@ -145,19 +145,42 @@ async function runInContainer(input: {
   stack: Stack;
 }) {
   await removeRunner(input.name);
+  // Run as the uid that owns the cloned sandbox. With --cap-drop ALL the
+  // container root has no CAP_DAC_OVERRIDE, so it cannot write to files owned
+  // by the host user — which broke any tool (pnpm, yarn) that writes to the
+  // project root rather than only into node_modules. Matching the owner's uid
+  // restores those writes without granting a capability back.
+  //
+  // When running as that uid, the root-owned named dependency volume is not
+  // writable either, so it is dropped and dependencies install into the
+  // bind-mounted workspace. The volume is only a cache; correctness first.
+  const uid = typeof process.getuid === "function" ? process.getuid() : null;
+  const gid = typeof process.getgid === "function" ? process.getgid() : null;
+  const asOwner = uid != null && gid != null;
+
   const dockerArgs = [
     "run", "--rm", "--name", input.name,
-    "--cpus", "1", "--memory", "1024m", "--pids-limit", "256",
+    "--cpus", "2", "--memory", "3072m", "--pids-limit", "512",
     "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
     "--network", input.network ? "bridge" : "none",
-    "--tmpfs", "/tmp:rw,noexec,nosuid,size=256m",
+    "--tmpfs", "/tmp:rw,noexec,nosuid,size=512m",
     "-e", "CI=1", "-e", "NO_COLOR=1", "-e", "HOME=/tmp/atlas-home",
+    "-e", "COREPACK_ENABLE_DOWNLOAD_PROMPT=0", "-e", "npm_config_cache=/tmp/.npm",
+    "-e", "XDG_CACHE_HOME=/tmp/.cache", "-e", "PNPM_HOME=/tmp/.pnpm",
+    ...(asOwner ? ["--user", `${uid}:${gid}`] : []),
     "-v", `${input.cwd}:/workspace`, "-w", "/workspace",
-    "--mount", `type=volume,source=${input.dependencyVolume},target=${
-      input.stack.dependencyPath.startsWith("/")
-        ? input.stack.dependencyPath
-        : `/workspace/${input.stack.dependencyPath}`
-    }`,
+    // Only cache dependencies in a named volume when running as container root;
+    // under --user the root-owned volume is unwritable, so skip it.
+    ...(asOwner
+      ? []
+      : [
+          "--mount",
+          `type=volume,source=${input.dependencyVolume},target=${
+            input.stack.dependencyPath.startsWith("/")
+              ? input.stack.dependencyPath
+              : `/workspace/${input.stack.dependencyPath}`
+          }`,
+        ]),
     input.stack.image,
     "sh", "-lc", input.command,
   ];
@@ -213,10 +236,61 @@ async function assertStackPresent(cwd: string, stack: Stack) {
   );
 }
 
+/**
+ * The install command a repository's lockfile actually implies.
+ *
+ * The lockfile is unambiguous where a planner guesses: pnpm-lock.yaml means
+ * pnpm, yarn.lock means yarn, bun.lockb means bun, package-lock.json means npm.
+ * Codex's environment plan returned `npm ci` for a pnpm monorepo, which fails
+ * immediately because there is no package-lock.json — so the lockfile overrides
+ * the guess.
+ *
+ * pnpm and yarn are not in the base node image; `corepack enable` activates the
+ * shims the Node distribution already ships, and the install step is the one
+ * phase allowed network access, so it can fetch the pinned manager. Returns null
+ * when no JS lockfile is present, so non-JS stacks are unaffected.
+ */
+// corepack ships with Node but `corepack enable` symlinks into /usr/local/bin,
+// which the non-root container user cannot write. Enabling into a tmpfs dir and
+// prepending it to PATH makes pnpm/yarn available to every command — install
+// and test alike — without root. Verified installing a real pnpm monorepo in
+// ~20s this way.
+const COREPACK_PREFIX =
+  "mkdir -p /tmp/bin && corepack enable --install-directory /tmp/bin >/dev/null 2>&1 && export PATH=/tmp/bin:$PATH";
+
+/**
+ * The JS package manager a repository's lockfile implies, and the shell prefix
+ * that makes it runnable in the hardened container.
+ *
+ * The lockfile is ground truth where a planner guesses: Codex returned `npm ci`
+ * for a pnpm monorepo, which cannot succeed because there is no
+ * package-lock.json. `prefix` is prepended to BOTH the install and the test
+ * command so the same manager runs in both phases; it is empty for npm (already
+ * present) and null overall when no JS lockfile exists, leaving non-JS stacks
+ * untouched.
+ */
+async function jsRunEnvironment(
+  cwd: string,
+): Promise<{ install: string; prefix: string } | null> {
+  if (await exists(path.join(cwd, "pnpm-lock.yaml"))) {
+    return { install: `${COREPACK_PREFIX} && pnpm install --frozen-lockfile`, prefix: `${COREPACK_PREFIX} && ` };
+  }
+  if (await exists(path.join(cwd, "yarn.lock"))) {
+    return { install: `${COREPACK_PREFIX} && yarn install --frozen-lockfile`, prefix: `${COREPACK_PREFIX} && ` };
+  }
+  if (await exists(path.join(cwd, "package-lock.json"))) {
+    return { install: "npm ci", prefix: "" };
+  }
+  return null;
+}
+
 async function installDependencies(cwd: string, name: string, dependencyVolume: string, stack: Stack) {
   await assertStackPresent(cwd, stack);
+  // A JS lockfile decides the install command regardless of the stack default,
+  // so a pnpm or yarn repo is not force-fed `npm ci`.
+  const jsEnv = await jsRunEnvironment(cwd);
   const hasLock = stack.lockFile ? await exists(path.join(cwd, stack.lockFile)) : false;
-  const command = stack.install(hasLock);
+  const command = jsEnv?.install ?? stack.install(hasLock);
   // Some stacks (Maven, Gradle) resolve dependencies during the test run.
   if (!command) return { ok: true, output: `${stack.label}: dependencies resolve during the test run` };
   return runInContainer({ command, cwd, name, dependencyVolume, network: true, timeout: TEST_TIMEOUT_MS, stack });
@@ -308,12 +382,22 @@ export async function proofPatchRepository(input: {
         codexHome,
         hintedCommand: testCommand || undefined,
       });
-      effectiveCommand = plan.testCommand;
+      // The lockfile overrides the plan's install command and supplies the
+      // prefix that makes the right package manager runnable. Codex plans from
+      // reading the repo and can return `npm ci` for a pnpm project, which
+      // cannot succeed. Fall back to the plan only when no JS lockfile is
+      // present (a non-JS project, or one that installs during the test run).
+      const jsEnv = await jsRunEnvironment(sandbox);
+      // Wrap the test command so pnpm/yarn is on PATH when it runs too.
+      effectiveCommand = jsEnv ? `${jsEnv.prefix}${plan.testCommand}` : plan.testCommand;
 
-      if (plan.installCommand) {
-        emit(runId, "codex.progress", { text: `Installing in container: ${plan.installCommand}` });
+      const installCommand = jsEnv?.install ?? plan.installCommand;
+      if (installCommand) {
+        emit(runId, "codex.progress", {
+          text: `Installing in container: ${jsEnv ? jsEnv.install.split("&& ").pop() : installCommand}${jsEnv && jsEnv.install !== plan.installCommand ? " (from lockfile)" : ""}`,
+        });
         const installed = await runInContainer({
-          command: plan.installCommand,
+          command: installCommand,
           cwd: sandbox,
           name: `${containerName}-install`,
           dependencyVolume,
@@ -334,6 +418,9 @@ export async function proofPatchRepository(input: {
     } else {
       const installed = await installDependencies(sandbox, `${containerName}-install`, dependencyVolume, stack);
       if (!installed.ok) throw new Error(`Dependency install failed:\n${tail(redact(installed.output, token))}`);
+      // Make pnpm/yarn available to the test command in this path too.
+      const jsEnv = await jsRunEnvironment(sandbox);
+      if (jsEnv) effectiveCommand = `${jsEnv.prefix}${effectiveCommand}`;
       frozen = await freezeEnvironment(sandbox, effectiveCommand);
     }
 
