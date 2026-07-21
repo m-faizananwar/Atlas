@@ -224,6 +224,8 @@ export function RepoInfra({ repositories }: { repositories: { fullName: string; 
             </div>
           )}
 
+          <InfraDiagram result={result} />
+
           <div>
             <Eyebrow>Resources ({result.proposal.resources.length})</Eyebrow>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -272,5 +274,110 @@ export function RepoInfra({ repositories }: { repositories: { fullName: string; 
         </div>
       )}
     </Card>
+  );
+}
+
+type Res = Result["proposal"]["resources"][number];
+
+/** Which architecture tier a resource's kind belongs to. */
+function tierOf(kind: string): "network" | "compute" | "data" | "security" | "observability" {
+  const k = kind.toLowerCase();
+  if (/(network|networking|edge|ingress|dns|cdn|load)/.test(k)) return "network";
+  if (/(storage|database|data|cache|queue|bucket)/.test(k)) return "data";
+  if (/(identity|security|iam|secret|kms|encrypt|auth)/.test(k)) return "security";
+  if (/(observ|logging|monitor|metric|trace)/.test(k)) return "observability";
+  return "compute";
+}
+
+/** "aws_ecs_service.engine" → "ecs service" — a label a human can scan. */
+function shortLabel(address: string): string {
+  const type = address.split(".")[0].replace(/^(aws|google|googlecloud|azurerm|azure)_/i, "");
+  return type.replace(/_/g, " ");
+}
+
+/**
+ * A plain-language picture of the proposed architecture, drawn from the real
+ * resources. The request path reads left to right — Internet → edge → compute →
+ * data — with security and observability shown as the supporting plane they are.
+ * Everything here is derived from the generated plan; nothing is invented.
+ */
+function InfraDiagram({ result }: { result: Result }) {
+  const rs = result.proposal.resources;
+  const of = (t: string) => rs.filter((r: Res) => tierOf(r.kind) === t);
+  const network = of("network");
+  const compute = of("compute");
+  const data = of("data");
+  const security = of("security");
+  const observability = of("observability");
+  const externalDb = result.proposal.applicationModel.needsDatabase && data.length === 0;
+
+  const flow: { label: string; items: string[]; muted?: boolean }[] = [
+    { label: "Internet", items: ["users · HTTPS"], muted: true },
+  ];
+  if (network.length) flow.push({ label: "Edge", items: network.map((r: Res) => shortLabel(r.address)) });
+  if (compute.length) flow.push({ label: "Compute", items: compute.map((r: Res) => shortLabel(r.address)) });
+  if (data.length) flow.push({ label: "Data", items: data.map((r: Res) => shortLabel(r.address)) });
+  else if (externalDb) flow.push({ label: "Data · external", items: ["managed database"], muted: true });
+
+  return (
+    <div>
+      <Eyebrow>Architecture</Eyebrow>
+      <div className="border-border mt-2 overflow-x-auto rounded-lg border p-4">
+        <div className="flex min-w-max items-stretch gap-2">
+          {flow.map((node, i) => (
+            <div key={node.label} className="flex items-stretch gap-2">
+              <div
+                className={cn(
+                  "min-w-[128px] rounded-lg border p-3",
+                  node.muted ? "border-border bg-background/40" : "border-signal/30 bg-signal/[0.04]",
+                )}
+              >
+                <p className="text-muted-foreground font-mono text-[9px] tracking-wider uppercase">
+                  {node.label}
+                </p>
+                <div className="mt-1.5 space-y-1">
+                  {node.items.map((it) => (
+                    <p key={it} className="text-foreground/85 font-mono text-[11px] leading-tight">
+                      {it}
+                    </p>
+                  ))}
+                </div>
+              </div>
+              {i < flow.length - 1 && (
+                <div className="text-muted-foreground flex items-center px-0.5 text-sm">→</div>
+              )}
+            </div>
+          ))}
+        </div>
+        {(security.length > 0 || observability.length > 0) && (
+          <div className="border-border mt-3 flex flex-wrap gap-x-8 gap-y-3 border-t pt-3">
+            {security.length > 0 && (
+              <div>
+                <p className="text-muted-foreground font-mono text-[9px] tracking-wider uppercase">
+                  Security &amp; identity
+                </p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {security.map((r: Res) => (
+                    <Badge key={r.address} tone="neutral">{shortLabel(r.address)}</Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+            {observability.length > 0 && (
+              <div>
+                <p className="text-muted-foreground font-mono text-[9px] tracking-wider uppercase">
+                  Observability
+                </p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {observability.map((r: Res) => (
+                    <Badge key={r.address} tone="neutral">{shortLabel(r.address)}</Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

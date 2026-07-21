@@ -42,7 +42,7 @@ setTracingDisabled(process.env.OPENAI_AGENTS_ENABLE_TRACING !== "1");
 
 const TERRAFORM_IMAGE = process.env.ATLAS_TERRAFORM_IMAGE || "hashicorp/terraform:1.9";
 const GENERATE_TIMEOUT_MS = 150_000;
-const VALIDATE_TIMEOUT_MS = 90_000;
+const VALIDATE_TIMEOUT_MS = 180_000;
 const MAX_FILES = 10;
 
 /**
@@ -64,13 +64,24 @@ async function validateTerraform(hcl: string): Promise<Validation> {
       "docker",
       [
         "run", "--rm",
-        "--network", "none",
+        // Run as the host user that owns the temp dir. With --cap-drop ALL the
+        // container root loses DAC_OVERRIDE and cannot even read a 0700 mkdtemp
+        // dir, so validate failed on every Docker host. Matching the owner fixes
+        // it without granting the container any privilege.
+        "--user", `${process.getuid ? process.getuid() : 0}:${process.getgid ? process.getgid() : 0}`,
+        // Network stays on: `terraform init` must fetch the provider plugin from
+        // the registry before validate can parse the config. No credentials are
+        // mounted and validate never applies or runs provisioners, so egress is
+        // safe here.
         "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-        "--memory", "512m", "--pids-limit", "128",
+        "--memory", "512m", "--pids-limit", "256",
+        "-e", "HOME=/tf",
         "-v", `${dir}:/tf`, "-w", "/tf",
+        // hashicorp/terraform's entrypoint is `terraform`; override it so the
+        // shell can chain init and validate.
+        "--entrypoint", "sh",
         TERRAFORM_IMAGE,
-        // -backend=false keeps init offline; validate does the real work.
-        "sh", "-lc", "terraform init -backend=false -input=false >/dev/null && terraform validate -no-color",
+        "-lc", "terraform init -backend=false -input=false >/dev/null && terraform validate -no-color",
       ],
       { timeout: VALIDATE_TIMEOUT_MS, maxBuffer: 4 * 1024 * 1024 },
     );
