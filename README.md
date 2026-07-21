@@ -10,15 +10,53 @@ Atlas connects release risk, deployment evidence, incident investigation, counte
 
 The engineer supervises. Not debugs.
 
+## See it live
+
+- **Sandbox (no account):** [147-224-166-107.nip.io/demo](https://147-224-166-107.nip.io/demo) — click *Deploy* and watch the whole loop with real GPT-5.6 and real Codex.
+- **Proof it repairs real code:** [Flowra PR #2](https://github.com/m-faizananwar/Flowra/pull/2) — ProofPatch cloned an actual production app, reproduced a real build failure, let Codex fix it, and opened this pull request **only after a genuine red-to-green proof**.
+
+### The closed loop
+
+```mermaid
+flowchart LR
+    D[Deploy] --> I[Incident detected]
+    I --> V[Investigate<br/>live GPT-5.6, evidence-grounded]
+    V --> T[TimeShift<br/>counterfactual]
+    T --> P[ProofPatch<br/>Codex repair]
+    P --> G{Red to green<br/>proof?}
+    G -- no --> P
+    G -- yes --> R[Recover<br/>human approval]
+    R --> M[Engineering Memory<br/>chat + graph]
+    M -.->|informs next| D
+```
+
+### What makes it different: the proof gate
+
+Recovery is **structurally locked** until a fix is proven — the same command must fail before the patch and pass after, in an isolated container. Nothing else in this space gates the ship on a proof.
+
+```mermaid
+sequenceDiagram
+    participant A as Atlas
+    participant C as Container (isolated)
+    participant X as Codex
+    A->>C: clone repo, run test command
+    C-->>A: FAILS (red — reproduced)
+    A->>X: repair the source only
+    X-->>A: patch (tests untouched)
+    A->>C: re-run the same command
+    C-->>A: PASSES (green — proven)
+    A->>A: only now unlock recovery / open PR
+```
+
 ## The five pillars (one story, five stages)
 
 | Stage | Pillar | What it does |
 |---|---|---|
 | Before deploy | **Release Commander** | Predicts deployment risk from the diff, migration surface, and flag changes |
-| During deploy | **Flight Recorder** | Records every deployment event with timestamps and evidence |
+| During deploy | **Flight Recorder** | Reads real GitHub deployments, releases, tags, branches, pull requests, and CI (Actions) runs — plus the timeline of a supervised incident |
 | Incident | **Production Investigator + TimeShift** | Reconstructs the causal timeline; simulates counterfactual timelines ("what if the flag was never enabled?") |
-| Remediation | **ProofPatch** | Codex generates a scoped patch against an immutable incident-specific regression test, verified red-to-green before human review |
-| After | **Engineering Memory** | Preserves the evidence-linked incident record and surfaces a postmortem-ready artifact |
+| Remediation | **ProofPatch** | Codex generates a scoped patch against an immutable incident-specific regression test, verified red-to-green before human review — on real npm/pnpm/yarn repositories, opening a PR only after the proof |
+| After | **Engineering Memory** | Preserves the evidence-linked incident record, and lets you *talk to* your repository's history (semantic chat + graph over commits, PRs, incidents, and repairs) |
 
 ## Why it's different
 
