@@ -3,7 +3,7 @@ import "server-only";
 import { Agent, run, setTracingDisabled, tool } from "@openai/agents";
 import { z } from "zod";
 import {
-  createInstallationToken,
+  createInstallationTokenForRepo,
   revokeInstallationToken,
   getRepositoryFile,
   listRepositoryTree,
@@ -73,7 +73,7 @@ export async function chatWithMemory(input: {
   const citations = new Set<string>();
 
   try {
-    token = await createInstallationToken(input.installationId);
+    token = await createInstallationTokenForRepo(input.installationId, input.fullName);
     // Re-mintable token. A long agent run can outlive an installation token,
     // and an app restart (a deploy) mid-request can invalidate it — either
     // surfaces as a GitHub 401 "Bad credentials". On a 401 we mint a fresh
@@ -87,7 +87,7 @@ export async function chatWithMemory(input: {
         return await fn(activeToken);
       } catch (error) {
         if (!is401(error)) throw error;
-        activeToken = token = await createInstallationToken(input.installationId);
+        activeToken = token = await createInstallationTokenForRepo(input.installationId, input.fullName);
         return await fn(activeToken);
       }
     };
@@ -180,7 +180,7 @@ export async function chatWithMemory(input: {
         // looks identical to an empty repository. Re-mint once and retry so a
         // credential blip is not reported to the user as "no files".
         if (paths.length === 0) {
-          activeToken = token = await createInstallationToken(input.installationId);
+          activeToken = token = await createInstallationTokenForRepo(input.installationId, input.fullName);
           paths = await listRepositoryTree(activeToken, input.fullName, input.defaultBranch);
         }
         return JSON.stringify(paths.slice(0, 400));

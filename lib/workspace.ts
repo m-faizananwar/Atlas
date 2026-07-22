@@ -227,8 +227,10 @@ export async function requireWorkspaceData(nextPath = "/app"): Promise<Workspace
     githubRepositories: (repositoryResult.data || []).map((repository) => ({
       id: String(repository.github_repository_id),
       // Resolve the UUID FK to the numeric GitHub installation ID. Fall back to
-      // the raw value only if the join is somehow missing, so a lookup miss
-      // degrades rather than crashes.
+      // the raw value only if the join is somehow missing; a stale or missing
+      // value is then re-resolved against GitHub when a token is minted (see
+      // createInstallationTokenForRepo), which is the only authority on which
+      // installation is currently live.
       installationId:
         installationNumericId.get(String(repository.installation_id)) ??
         String(repository.installation_id),

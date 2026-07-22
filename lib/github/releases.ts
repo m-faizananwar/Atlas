@@ -1,5 +1,5 @@
 import "server-only";
-import { createInstallationToken, revokeInstallationToken } from "@/lib/github/app";
+import { createInstallationTokenForRepo, revokeInstallationToken } from "@/lib/github/app";
 
 /**
  * Release history, read from the repositories the operator authorised.
@@ -227,7 +227,7 @@ export async function listRepositoryReleases(input: {
   const limit = input.limit ?? 20;
   let token: string | null = null;
   try {
-    token = await createInstallationToken(input.installationId);
+    token = await createInstallationTokenForRepo(input.installationId, input.fullName);
 
     // Deployments first — the only source that reports whether something
     // actually shipped. Most repositories have none, which is why the release

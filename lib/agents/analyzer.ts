@@ -6,7 +6,7 @@ import { emit } from "@/lib/bus";
 import { CodebaseAnalysis } from "@/lib/agents/schemas-analysis";
 import { withReasoningFallback } from "@/lib/agents/model-provider";
 import {
-  createInstallationToken,
+  createInstallationTokenForRepo,
   getRepositoryFile,
   listRepositoryTree,
   revokeInstallationToken,
@@ -50,7 +50,7 @@ export async function analyzeRepository(input: {
   const readFiles = new Map<string, string>();
 
   try {
-    token = await createInstallationToken(input.installationId);
+    token = await createInstallationTokenForRepo(input.installationId, input.fullName);
     emit(runId, "analysis.progress", { text: `Reading ${input.fullName}` });
 
     const tree = await listRepositoryTree(token, input.fullName, input.defaultBranch);

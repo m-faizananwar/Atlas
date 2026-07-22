@@ -12,7 +12,7 @@ import { InfraProposal } from "@/lib/agents/schemas-infra";
 import { checkInfraPolicy } from "@/lib/infra-policy";
 import { withReasoningFallback } from "@/lib/agents/model-provider";
 import {
-  createInstallationToken,
+  createInstallationTokenForRepo,
   getRepositoryFile,
   listRepositoryTree,
   revokeInstallationToken,
@@ -124,7 +124,7 @@ export async function proposeInfrastructure(input: {
   const readFiles = new Map<string, string>();
 
   try {
-    token = await createInstallationToken(input.installationId);
+    token = await createInstallationTokenForRepo(input.installationId, input.fullName);
     emit(runId, "infra.progress", { text: `Reading ${input.fullName} to infer what it needs` });
 
     const tree = await listRepositoryTree(token, input.fullName, input.defaultBranch);

@@ -28,7 +28,7 @@ import {
   stackForCommand,
   type Stack,
 } from "@/lib/stacks";
-import { createInstallationToken, createPullRequest, revokeInstallationToken } from "@/lib/github/app";
+import { createInstallationTokenForRepo, createPullRequest, revokeInstallationToken } from "@/lib/github/app";
 import {
   GIT_ASKPASS_SCRIPT,
   gitCredentialEnvironment,
@@ -357,7 +357,7 @@ async function authenticateAndClone(input: {
 }): Promise<{ token: string; gitEnv: NodeJS.ProcessEnv }> {
   const { runId } = input;
   emit(runId, "codex.progress", { text: `Cloning ${input.fullName}` });
-  const token = await createInstallationToken(input.installationId);
+  const token = await createInstallationTokenForRepo(input.installationId, input.fullName);
   const repositoryUrl = githubRepositoryUrl(input.fullName);
   await writeFile(input.askPassPath, GIT_ASKPASS_SCRIPT, { encoding: "utf8", mode: 0o700 });
   await chmod(input.askPassPath, 0o700);

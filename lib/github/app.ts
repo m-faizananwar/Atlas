@@ -79,6 +79,54 @@ export async function createInstallationToken(installationId: string): Promise<s
   return result.token;
 }
 
+/**
+ * The installation currently granting the app access to a repository, resolved
+ * from GitHub itself. Authoritative even when the database holds stale rows from
+ * earlier reinstalls. Returns null if the repo has no installation or the JWT
+ * is rejected.
+ */
+export async function installationIdForRepo(fullName: string): Promise<string | null> {
+  const owner = fullName.split("/")[0]?.toLowerCase();
+  if (!owner) return null;
+  try {
+    // The app has one installation per account, so match the repository's owner
+    // against the app's live installation list. This is more reliable than
+    // GET /repos/{owner}/{repo}/installation, which was observed to 404 for a
+    // repo the installation can still access.
+    const installations = await githubFetch<Array<{ id: number; account: { login: string } | null }>>(
+      `https://api.github.com/app/installations?per_page=100`,
+      appJwt(),
+    );
+    const match = installations.find(
+      (installation) => installation.account?.login?.toLowerCase() === owner,
+    );
+    return match ? String(match.id) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Mint an installation token for a repository, self-healing a stale stored
+ * installation id. Reinstalling a GitHub App changes the numeric installation
+ * id; the database can keep older rows, so the stored id may 404. When it does,
+ * we ask GitHub which installation actually serves this repository and retry, so
+ * a reinstall does not silently break every GitHub-backed feature.
+ */
+export async function createInstallationTokenForRepo(
+  installationId: string,
+  fullName: string,
+): Promise<string> {
+  try {
+    return await createInstallationToken(installationId);
+  } catch (error) {
+    if (!(error instanceof Error) || !error.message.includes("404")) throw error;
+    const resolved = await installationIdForRepo(fullName);
+    if (!resolved || resolved === installationId) throw error;
+    return await createInstallationToken(resolved);
+  }
+}
+
 /** Revoke a short-lived installation token as soon as a ProofPatch run ends. */
 export async function revokeInstallationToken(token: string): Promise<void> {
   const response = await fetch("https://api.github.com/installation/token", {

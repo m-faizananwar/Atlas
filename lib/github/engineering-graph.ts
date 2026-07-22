@@ -1,5 +1,5 @@
 import "server-only";
-import { createInstallationToken, revokeInstallationToken } from "@/lib/github/app";
+import { createInstallationTokenForRepo, revokeInstallationToken } from "@/lib/github/app";
 import { listCommitsAcrossBranches, listPullRequests } from "@/lib/github/repo-context";
 import { readWorkspaceActivity } from "@/lib/workspace-records";
 
@@ -57,7 +57,7 @@ export async function buildEngineeringGraph(input: {
 }): Promise<EngineeringGraph> {
   let token: string | null = null;
   try {
-    token = await createInstallationToken(input.installationId);
+    token = await createInstallationTokenForRepo(input.installationId, input.fullName);
     const [commits, pulls, activity] = await Promise.all([
       // All branches, not just the default — otherwise a feature branch's
       // commit (the one a failed deployment was cut from) is not a node, and

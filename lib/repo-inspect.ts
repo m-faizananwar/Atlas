@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createInstallationToken, getRepositoryFile, revokeInstallationToken } from "@/lib/github/app";
+import { createInstallationTokenForRepo, getRepositoryFile, revokeInstallationToken } from "@/lib/github/app";
 import { CUSTOM_IMAGES, STACKS, type Stack, type StackId } from "@/lib/stacks";
 
 /**
@@ -77,7 +77,7 @@ export async function inspectRepository(input: {
   });
 
   try {
-    token = await createInstallationToken(input.installationId);
+    token = await createInstallationTokenForRepo(input.installationId, input.fullName);
 
     const detected = await detectStack(token, input.fullName);
     if (!detected) {
