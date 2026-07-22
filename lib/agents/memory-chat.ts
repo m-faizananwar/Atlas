@@ -74,7 +74,23 @@ export async function chatWithMemory(input: {
 
   try {
     token = await createInstallationToken(input.installationId);
-    const activeToken = token;
+    // Re-mintable token. A long agent run can outlive an installation token,
+    // and an app restart (a deploy) mid-request can invalidate it — either
+    // surfaces as a GitHub 401 "Bad credentials". On a 401 we mint a fresh
+    // token once and retry, so a transient credential blip self-heals instead
+    // of reaching the user as a dead end.
+    let activeToken = token;
+    const is401 = (error: unknown) =>
+      error instanceof Error && (error.message.includes("401") || /bad credentials/i.test(error.message));
+    const ghCall = async <T>(fn: (t: string) => Promise<T>): Promise<T> => {
+      try {
+        return await fn(activeToken);
+      } catch (error) {
+        if (!is401(error)) throw error;
+        activeToken = token = await createInstallationToken(input.installationId);
+        return await fn(activeToken);
+      }
+    };
 
     const recallMemories = tool({
       name: "recall_incidents_and_repairs",
@@ -114,7 +130,7 @@ export async function chatWithMemory(input: {
       execute: async ({ branch, limit }) => {
         const count = limit ?? 20;
         const fetchCommits = (ref?: string) =>
-          listRecentCommits({ token: activeToken, fullName: input.fullName, branch: ref, limit: count });
+          ghCall((t) => listRecentCommits({ token: t, fullName: input.fullName, branch: ref, limit: count }));
         const requested = branch || input.defaultBranch;
         try {
           let rows = await fetchCommits(requested);
@@ -146,11 +162,9 @@ export async function chatWithMemory(input: {
         "List pull requests across all states, newest first, with merged status. Use for questions about changes, reviews, and what shipped.",
       parameters: z.object({ limit: z.number().nullable() }),
       execute: async ({ limit }) => {
-        const rows = await listPullRequests({
-          token: activeToken,
-          fullName: input.fullName,
-          limit: limit ?? 20,
-        });
+        const rows = await ghCall((t) =>
+          listPullRequests({ token: t, fullName: input.fullName, limit: limit ?? 20 }),
+        );
         rows.forEach((pr) => citations.add(`PR #${pr.number}`));
         return JSON.stringify(rows);
       },
@@ -161,7 +175,14 @@ export async function chatWithMemory(input: {
       description: "List the repository's file tree so you know which paths exist before reading one.",
       parameters: z.object({}),
       execute: async () => {
-        const paths = await listRepositoryTree(activeToken, input.fullName, input.defaultBranch);
+        let paths = await listRepositoryTree(activeToken, input.fullName, input.defaultBranch);
+        // listRepositoryTree swallows errors and returns [], so a transient 401
+        // looks identical to an empty repository. Re-mint once and retry so a
+        // credential blip is not reported to the user as "no files".
+        if (paths.length === 0) {
+          activeToken = token = await createInstallationToken(input.installationId);
+          paths = await listRepositoryTree(activeToken, input.fullName, input.defaultBranch);
+        }
         return JSON.stringify(paths.slice(0, 400));
       },
     });
@@ -188,8 +209,8 @@ export async function chatWithMemory(input: {
     let indexPromise: Promise<Embedded<Doc>[]> | null = null;
     const buildCorpus = async (): Promise<Embedded<Doc>[]> => {
       const [commits, pulls, activity, notes] = await Promise.all([
-        listCommitsAcrossBranches({ token: activeToken, fullName: input.fullName }),
-        listPullRequests({ token: activeToken, fullName: input.fullName, limit: 40 }),
+        ghCall((t) => listCommitsAcrossBranches({ token: t, fullName: input.fullName })),
+        ghCall((t) => listPullRequests({ token: t, fullName: input.fullName, limit: 40 })),
         readWorkspaceActivity(input.provider, input.workspaceId),
         listWorkspaceNotes(input.provider, input.workspaceId),
       ]);
