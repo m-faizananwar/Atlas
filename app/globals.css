@@ -605,54 +605,60 @@
   .workspace-header,.auth-form-glass,.app-glass-panel,.app-card,.app-sidebar { background-color: #0d1111; }
 }
 
-/* ── Landing hover polish: cards warm up and lift, buttons come alive ──────── */
-@layer utilities {
-  .glass-inset,
-  .loop-card,
-  .principle-card,
-  .hero-eyebrow {
-    transition:
-      transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-      border-color 0.3s ease,
-      background 0.3s ease,
-      box-shadow 0.3s ease;
-  }
+/* ── Landing hover polish: cards warm up and lift, buttons come alive ──────────
+   Deliberately UNLAYERED (top level), matching the base .glass-* styles. If
+   these live in @layer utilities they lose the cascade to the unlayered base
+   rules and the hover background/border/glow silently do nothing. */
+.glass-inset,
+.loop-card,
+.principle-card,
+.hero-eyebrow {
+  transition:
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.3s ease,
+    background 0.3s ease,
+    box-shadow 0.3s ease;
+}
 
-  /* Inner cards get a clear green background warm-up + a small lift. */
-  .glass-inset:hover {
-    transform: translateY(-2px);
-    border-color: rgb(134 245 194 / 0.32);
-    background: linear-gradient(145deg, rgb(214 247 224 / 0.1), rgb(0 0 0 / 0.1));
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.1),
-      0 22px 55px -30px rgb(134 245 194 / 0.4);
-  }
+/* Inner cards get a clear green background warm-up + a lift. */
+.glass-inset:hover {
+  transform: translateY(-3px);
+  border-color: rgb(134 245 194 / 0.45);
+  background: linear-gradient(145deg, rgb(134 245 194 / 0.16), rgb(0 0 0 / 0.08));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 26px 60px -28px rgb(134 245 194 / 0.5);
+}
 
-  /* Larger content cards lift a little further and glow green. */
-  .loop-card:hover,
-  .principle-card:hover {
-    transform: translateY(-4px);
-    border-color: rgb(134 245 194 / 0.3);
-    box-shadow:
-      inset 0 1px 0 var(--glass-highlight),
-      0 34px 90px -40px rgb(134 245 194 / 0.42);
-  }
+/* Larger content cards lift further and glow green. */
+.loop-card:hover,
+.principle-card:hover {
+  transform: translateY(-5px);
+  border-color: rgb(134 245 194 / 0.4);
+  background:
+    linear-gradient(135deg, rgb(134 245 194 / 0.08), transparent 40%),
+    rgb(12 15 15 / 0.62);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 40px 100px -38px rgb(134 245 194 / 0.5);
+}
 
-  .hero-eyebrow:hover {
-    border-color: rgb(134 245 194 / 0.35);
-    background: rgb(214 247 224 / 0.07);
-  }
+.hero-eyebrow:hover {
+  border-color: rgb(134 245 194 / 0.4);
+  background: rgb(134 245 194 / 0.08);
+}
 
-  /* Buttons: a touch of scale + brightness on top of the existing lift. */
-  .liquid-button:hover {
-    transform: translateY(-2px) scale(1.02);
-  }
-  .liquid-button-primary:hover {
-    filter: brightness(1.04);
-  }
-  .liquid-button-secondary:hover {
-    border-color: rgb(134 245 194 / 0.3);
-  }
+/* Buttons: scale + brightness on top of the existing lift. */
+.liquid-button:hover {
+  transform: translateY(-3px) scale(1.03);
+}
+.liquid-button-primary:hover {
+  filter: brightness(1.06);
+  box-shadow: inset 0 1px 0 #fff, 0 24px 50px -14px rgb(134 245 194 / 0.95);
+}
+.liquid-button-secondary:hover {
+  border-color: rgb(134 245 194 / 0.4);
+  background: rgb(134 245 194 / 0.1);
 }
 
 /* Respect reduced motion: keep the colour shift, drop the movement. */
