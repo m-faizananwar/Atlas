@@ -21,7 +21,7 @@ The engineer supervises. Not debugs.
 The guest sandbox above needs no login. To try the authenticated features on a real GitHub repository, sign in at [147-224-166-107.nip.io/login](https://147-224-166-107.nip.io/login) with:
 
 - **Email:** `***REMOVED***`
-- **Password:** `***REMOVED***`
+- **Password:** _shared privately in the Devpost submission notes (not committed to this repo)_
 
 The workspace already has a repository (Flowra) connected, so there is nothing to set up. Once you are in, open **Repositories** to run Release Commander and prove a finding into a real draft pull request, or **Engineering Memory** to ask questions grounded in the repository's real history.
 
