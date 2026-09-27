@@ -14,16 +14,11 @@ The engineer supervises. Not debugs.
 
 - **Sandbox (no account):** [147-224-166-107.nip.io/demo](https://147-224-166-107.nip.io/demo) - click *Deploy* and watch the whole loop with real GPT-5.6 and real Codex.
 - **Proof it repairs real code:** [Flowra PR #2](https://github.com/m-faizananwar/Flowra/pull/2) - ProofPatch cloned an actual production app, reproduced a real build failure, let Codex fix it, and opened this pull request **only after a genuine red-to-green proof**.
-- **Full workspace (test account below):** sign in to run Release Commander, ProofPatch, the Infrastructure Architect, and Engineering Memory on a live connected repository.
+- **Full workspace:** the authenticated features — Release Commander, ProofPatch, the Infrastructure Architect, Engineering Memory — run against a GitHub repository you connect yourself. Create an account at `/signup`, authorize a repository, and Atlas builds its workspace automatically.
 
-### For judges: test account
-
-The guest sandbox above needs no login. To try the authenticated features on a real GitHub repository, sign in at [147-224-166-107.nip.io/login](https://147-224-166-107.nip.io/login) with:
-
-- **Email:** `***REMOVED***`
-- **Password:** _shared privately in the Devpost submission notes (not committed to this repo)_
-
-The workspace already has a repository (Flowra) connected, so there is nothing to set up. Once you are in, open **Repositories** to run Release Commander and prove a finding into a real draft pull request, or **Engineering Memory** to ask questions grounded in the repository's real history.
+> The shared evaluation account used during Build Week judging has been retired. Run the
+> authenticated features on your own account and your own repository — [Getting started](#getting-started)
+> takes about five minutes.
 
 ### The closed loop
 
