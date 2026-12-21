@@ -1,5 +1,7 @@
 # Atlas
 
+[![License](https://img.shields.io/badge/License-MIT-green)](https://github.com/m-faizananwar/Atlas/blob/main/LICENSE) ![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white) ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white) ![Supabase](https://img.shields.io/badge/Supabase-Auth-3FCF8E?logo=supabase&logoColor=white) ![OpenAI](https://img.shields.io/badge/OpenAI-GPT--5.6%20%2B%20Codex-412991?logo=openai&logoColor=white) ![SQLite](https://img.shields.io/badge/SQLite-identity-003B57?logo=sqlite&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
+
 > **The AI Operating System for Software Delivery.** Deploy. Break. Watch AI investigate, prove a fix, and recover - in minutes, with evidence.
 
 *OpenAI Build Week 2026 - Developer Tools track. Built with Codex and GPT-5.6.*
